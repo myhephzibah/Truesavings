@@ -1,7 +1,7 @@
 // Saves the app on the device so it opens with no internet.
 // When you change any file, change the version so every device picks it up.
-const CACHE = 'my-spending-v21';
-const FILES = ['./', 'index.html', 'app.js', 'parse.js', 'content.js', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
+const CACHE = 'my-spending-v35';
+const FILES = ['./', 'app.js', 'parse.js', 'content.js', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'pdf.min.js', 'pdf.worker.min.js', 'christmas.png', 'newyear.png'];
 
 importScripts('content.js');
@@ -33,15 +33,17 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+  // Opening the app always gets the saved front page, whatever ending the address has
+  const front = e.request.mode === 'navigate' && /\/(index(\.html)?)?$/.test(new URL(e.request.url).pathname);
+  e.respondWith(caches.match(front ? './' : e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
 });
 
 /* Messages outside the app. The words are chosen here, on the device, from content.js */
 function words(day) {
-  const d = new Date(), md = day || String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), m = (CONTENT.messages || {})[md];
+  const d = new Date(), md = day || String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), m = (CONTENT.messages || {})[md] || (!day && d.getDay() === 5 && (CONTENT.messages || {}).friday);
   if (m) return m;
   const v = CONTENT.verses.day, n = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5) + 1, w = v[((n % v.length) + v.length) % v.length];
-  return { title: '{name}, a word for your money today', body: `“${w[1]}” ${w[0]}.${w[2] ? ' ' + w[2] : ''}` };
+  return { title: !w[3] || w[3] === 'Money' ? '{name}, a word for your money today' : '{name}, a word on ' + (w[3] === 'Christ' ? 'Christ' : w[3].toLowerCase()) + ' for you today', body: `“${w[1]}” ${w[0]}.${w[2] ? ' ' + w[2] : ''}` };
 }
 async function say(m, daily) {
   if (daily) { const c = await caches.open('ts-messages'); await c.put('last', new Response(new Date().toDateString())); }

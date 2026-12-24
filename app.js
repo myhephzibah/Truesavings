@@ -10,9 +10,16 @@ var _a;
       undo();
     } }));
     tt = setTimeout(() => $("toast").hidden = true, undo ? 9e3 : 5e3);
+  }, setDark2 = function(k) {
+    try {
+      localStorage.setItem("my-spending-dark", k);
+    } catch {
+    }
+    document.documentElement.dataset.dark = k;
+    barTint2(ui.tab === "home");
   }, barTint2 = function(sun) {
     document.querySelectorAll("meta[name=theme-color]").forEach((m) => {
-      m.content = sun ? "#D9480F" : theme === "dark" || !theme && /dark/.test(m.media) ? "#0E0E11" : "#F4F4F8";
+      m.content = sun ? "#D9480F" : theme === "dark" || !theme && /dark/.test(m.media) ? DARK[darkNow()][2] : "#F4F4F8";
     });
   }, setTheme2 = function(t) {
     theme = t;
@@ -28,6 +35,56 @@ var _a;
     D().innerHTML = `<div class="stackv"><h2 style="margin:0">Currency and appearance</h2><div id="vbox">${viewBox()}</div><button id="vx" class="go">Done</button></div>`;
     $("vx").onclick = () => D().close();
     if (!D().open) D().showModal();
+  }, glide2 = function(from, moved) {
+    document.querySelector("nav").style.setProperty("--i", SUB[ui.tab] ? 4 : ORDER.indexOf(ui.tab));
+    const m = $("main");
+    if (moved) {
+      m.classList.remove("inL", "inR", "fresh");
+      if (from !== null && !calm()) {
+        void m.offsetWidth;
+        m.classList.add(place(ui.tab) >= place(from) ? "inR" : "inL", "fresh");
+      }
+    }
+    const b = m.querySelector(".sky .big"), end = b && b.textContent, n = end && !end.includes("•") && +end.replace(/[^\d.]/g, "");
+    if (n && end !== wasBig && !calm()) {
+      const pre = end.match(/^[^\d]*/)[0], dec = (end.split(".")[1] || "").length, t0 = performance.now(), D0 = 650;
+      const go = (t) => {
+        if (!b.isConnected) return;
+        const k = Math.min(1, (t - t0) / D0), e = 1 - Math.pow(1 - k, 4);
+        b.textContent = k === 1 ? end : pre + (n * e).toLocaleString("en-GB", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        if (k < 1) requestAnimationFrame(go);
+      };
+      b.style.minWidth = b.offsetWidth + "px";
+      requestAnimationFrame(go);
+    }
+    if (ui.tab === "home") wasBig = end || "";
+    runStrip2();
+    watchArt();
+  }, runStrip2 = function() {
+    stripT.forEach(clearInterval);
+    stripT = [];
+    document.querySelectorAll(".strip").forEach((s) => {
+      if (s.children.length < 2) return;
+      const dots = s.parentNode.querySelectorAll(".dots i"), last = s.children.length - 1, w = () => s.children[1].offsetLeft - s.children[0].offsetLeft, at = () => s.scrollLeft + s.clientWidth >= s.scrollWidth - 4 ? last : Math.round(s.scrollLeft / w()), slow = s.classList.contains("live");
+      let hold = 0, tick = 0;
+      const wait = () => {
+        hold = Date.now() + 9e3;
+        tick = 0;
+      };
+      s.onscroll = () => {
+        const n = at();
+        dots.forEach((d, i) => d.classList.toggle("on", i === n));
+      };
+      s.onpointerdown = s.ontouchstart = s.onfocusin = s.onpointermove = wait;
+      if (!calm()) stripT.push(setInterval(() => {
+        const b = s.getBoundingClientRect();
+        if (Date.now() < hold || document.hidden || $("dlg").open || b.bottom < 60 || b.top > innerHeight - 80 || s.scrollWidth <= s.clientWidth + 4) return;
+        if (++tick < (slow ? at() === 0 && s.firstElementChild.classList.contains("word") ? 9 : 6 : 5)) return;
+        tick = 0;
+        const n = at();
+        s.scrollTo({ left: n >= last ? 0 : (n + 1) * w(), behavior: "smooth" });
+      }, 1e3));
+    });
   }, draw2 = function() {
     season2();
     const lk = locked(), cur = SUB[ui.tab] ? "more" : ui.tab;
@@ -35,7 +92,7 @@ var _a;
     document.body.classList.toggle("lk", lk);
     document.body.dataset.tab = lk ? "" : ui.tab;
     barTint2(lk || ui.tab === "home");
-    const moved = ui.tab !== wasTab;
+    const from = wasTab, moved = ui.tab !== wasTab;
     wasTab = ui.tab;
     $("nav").innerHTML = `<span class="brand">${logo(38)}</span>` + TABS.map((t) => `<button data-tab="${t[0]}" class="${{ add: "plus", more: ui.tab === "rec" ? "inrec" : "" }[t[0]] || ""}" ${cur === t[0] ? 'aria-current="page"' : ""}>${svg(t[2])}${t[1]}</button>`).join("") + `<span class="side">${MORE.slice(-1).map((m) => `<button data-tab="${m[0]}" ${ui.tab === m[0] ? 'aria-current="page"' : ""}>${svg(I[m[3]])}${m[1]}</button>`).join("")}</span>`;
     if (lk) {
@@ -58,11 +115,7 @@ var _a;
     const top = (note ? `<p class="dim" style="margin-bottom:14px">${esc(note)}</p>` : "") + (demo && !plain ? '<div class="row flat sb sample"><span class="dim">Sample figures, not yours</span><button data-act="demo-off">Clear the sample</button></div>' : "");
     homeTop = top + (seg ? `<div class="bar1">${pager(all)}${seg}</div>` : "");
     $("main").innerHTML = !ready ? top + '<p class="dim">Opening your records…</p>' : ui.tab === "home" ? vHome2(all) : top + (seg ? `<div class="bar1">${pager(all)}${seg}</div>` : "") + ({ home: vHome2, ana: vAna2, list: vList2, add: vAdd2, save: vSave2, more: vMore2, ask: vAsk2, inv: vInv2, abr: vAbr2, occ: vOcc2, rem: vRem2, fx: vFx2, stm: vStm2, rec: vRec2 }[ui.tab] || vHome2)(all);
-    if (moved && SUB[ui.tab]) {
-      $("main").classList.remove("push");
-      void $("main").offsetWidth;
-      $("main").classList.add("push");
-    }
+    glide2(from, moved, all);
     if (ui.tab === "list") drawList2();
     if ($("pace")) drawPace2(all);
     if ($("abf")) abrCalc();
@@ -131,14 +184,13 @@ var _a;
     const cd = deals().find((e) => e.left && e.n0 !== null && e.n0 <= 7);
     if (cd) add("user", "i8", `Return ${esc(fxm(cd.left))} to ${esc(cd.c)}`, cd.n0 < 0 ? "This is late" : cd.n0 === 0 ? "Due today" : `Due ${F(cd.by, { weekday: "long", day: "numeric", month: "long" })}`, 'data-tab="fx"');
     if (canNote() && !notesOn() && Notification.permission !== "denied") add("chat", "i7", "Turn on messages", "A scripture and a saving step each morning", 'data-act="noteon"');
-    if (wp.due - wp.done >= 1) add("save", "i2", `Save ${esc(amt(wp.due - wp.done))} this week`, "To stay on your savings plan", 'data-tab="save"');
     if (all.length && !(set.budget && set.budget._)) add("gear", "i3", "Set a monthly budget", "See what is safe to spend each day", 'data-act="budget"');
     if (!(set.goals || []).length) add("save", "i4", "Add a savings target", "Rent, a trip, school or an emergency fund", 'data-act="goal"');
     if (!set.name || !set.photo) add("user", "i5", set.name ? "Add your photo" : "Add your name and photo", "Make the app yours", 'data-tab="rec"');
-    return l.length ? `<section class="panel full"><h2 style="margin-bottom:4px">To do</h2>${l.slice(0, 3).join("")}</section>` : "";
+    return l.length ? `<section class="panel full"><h2 style="margin-bottom:4px">To do</h2>${l.slice(0, 2).join("")}</section>` : "";
   }, vHome2 = function(all) {
     const fc = !set.plain && { xmas: ["christmas", "Christmas is a season to share love", "Send a Christmas wish"], newyear: ["newyear", "A new year, a fresh start", "Send a New Year wish"] }[fest()], card = fc ? `<section class="cheer full"><div class="gra">${scene2(fc[0])}</div><div><h2>${fc[1]}</h2><button data-wish="${fc[0]}">${fc[2]}</button></div></section>` : "";
-    if (!all.length) return `<div class="grid g2"><div class="full"><section class="sky" style="padding-bottom:40px">${rise([22, 38, 56, 76, 100], 2)}${homeTop}<h2>See where your money goes</h2><p style="max-width:34ch">Add your bank statement PDF. The app reads it here on your device and shows what to save each week.</p><div class="row"><button class="go2" data-act="pick">Choose PDF</button><button class="ghost" data-act="demo">Try a sample</button></div></section></div><div class="full">${shortcuts()}</div>${foryou()}${todo2(all, { due: 0, done: 0 }, 0)}${card}${scripture2()}</div>`;
+    if (!all.length) return `<div class="grid g2"><div class="full"><section class="sky" style="padding-bottom:40px">${rise([22, 38, 56, 76, 100], 2)}${homeTop}<h2>See where your money goes</h2><p style="max-width:34ch">Add your bank statement PDF. The app reads it here on your device and shows what to save each week.</p><div class="row"><button class="go2" data-act="pick">Choose PDF</button><button class="ghost" data-act="demo">Try a sample</button></div></section></div>${card}${liveCard2(all)}<div class="full">${shortcuts()}</div>${foryou()}${todo2(all, { due: 0, done: 0 }, 0)}</div>`;
     const k = ui.sel[ui.mode], w = ui.mode === "w", p = period2(all, k), c = byCat(p.list), late = days(all[0].d, isoOf(/* @__PURE__ */ new Date())) - 1, bal = balance2(all), wp = weekPlan(all), u = w ? "week" : "month";
     const first2 = keyOf(all[all.length - 1].d), last = keyOf(all[0].d);
     let end = k;
@@ -154,15 +206,14 @@ var _a;
     const rest = p.bud - p.spent, tot = p.spent || 1, reg = regulars2(all).slice(0, 5), top = c.length ? c[0][1] : 1;
     const big = p.list.filter((r) => r.o && !NOT.has(r.c) && (!ui.cat || r.c === ui.cat)).sort((x, y) => y.o - x.o).slice(0, 6);
     return `<div class="grid g2">
-  <div class="full"><section class="sky">${rise(ks.slice(-5).map((q) => to[q] || 0), 2)}${homeTop}<p class="f">Spent this ${u}</p><p class="big num">${esc(amt(p.spent))}</p><p class="f">${esc(cmp)}</p>
+  <div class="full"><section class="sky"><span class="sheen"></span>${rise(ks.slice(-5).map((q) => to[q] || 0), 2)}${homeTop}<p class="f">Spent this ${u}</p><p class="big num">${esc(amt(p.spent))}</p><p class="f">${esc(cmp)}</p>
   ${p.bud ? `<div class="meter"><i style="width:${Math.min(100, p.spent / p.bud * 100)}%"></i></div><p>${rest < 0 ? `<b>${esc(amt(-rest))} over</b> your ${esc(amt(p.bud))} budget` : `<b>${esc(amt(rest))} left</b>${p.left > 0 ? `. Safe to spend <b>${esc(amt(rest / p.left))} a day</b>` : ` of ${esc(amt(p.bud))}`}`}</p>` : '<button class="go2" data-act="budget">Set a budget</button>'}</section>
   <div class="duo"><button data-tab="ana">${tile("down", "i3")}<span class="dim">${bal ? "Balance, " + F(bal.d, { day: "numeric", month: "short" }) : "Money in this " + u}</span><b class="num">${esc(amt(bal ? bal.v : p.got))}</b><span class="dim">${bal ? esc(amt(p.got)) + " came in" : "See the analysis"}</span></button><button data-act="saved">${tile("save", "i2")}<span class="dim">Saved this week</span><b class="num">${esc(amt(wp.done))}</b><span class="dim">${wp.due >= 1 ? `of ${esc(amt(wp.due))}. Tap to add` : "Tap to add savings"}</span></button></div></div>
+  ${card}${liveCard2(all, p)}
   <div class="full">${shortcuts()}</div>
-  ${todo2(all, wp, late)}
   ${foryou()}
-  <div class="kpis full"><div class="kpi"><span class="dim">Money in</span><b class="num">${esc(amt(p.got))}</b></div><div class="kpi"><span class="dim">Spent per day</span><b class="num">${esc(amt(p.spent / Math.max(1, p.n)))}</b></div><div class="kpi"><span class="dim">Payments made</span><b class="num">${p.list.filter((r) => r.o && !NOT.has(r.c)).length}</b></div><div class="kpi"><span class="dim">Saved this ${u}</span><b class="num">${esc(amt(p.saved))}</b></div></div>
+  ${todo2(all, wp, late)}
   <section class="panel full"><div class="row flat sb" style="margin-bottom:4px"><h2>Latest transactions</h2><button class="txt" data-act="all">See all</button></div>${all.slice(0, 4).map(tx).join("")}</section>
-  ${card}${scripture2()}
   <div class="col"><section class="panel"><h2>What to know</h2>${facts2(all, p, c)}</section>
   <section class="panel"><div class="row sb" style="margin-bottom:12px"><h2>Where it went</h2><button class="txt" data-act="budget">Budgets</button></div>${c.map(([q, v]) => {
       const lim = (set.budget && set.budget[q] || 0) * (w ? 12 / 52 : 1);
@@ -303,7 +354,7 @@ var _a;
     if (rv && rv.rows) return vReview2();
     const t = isoOf(/* @__PURE__ */ new Date());
     return `<div class="stackv"><div class="ask"><h2>${rv && rv.err ? "Could not read that one" : "Choose your statement"}</h2><p>${rv && rv.err ? esc(rv.err) : "Pick the PDF from your phone or computer. You can choose several, and overlapping dates are only counted once." + (matchMedia("(hover:hover)").matches ? " On a computer you can also drag it onto this window." : "")}</p><button class="go" data-act="pick">Choose PDF</button>${rv && rv.err && (lastPages || lastImgs) ? askBtn() : ""}</div>
-  <form class="panel stackv" id="cash" style="max-width:560px"><h2>Add cash</h2><label>Type<select id="cway"><option value="o">I spent it</option><option value="i">I received it</option></select></label><label>What was it?<input id="cx" required maxlength="120"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount${inCur()}<input id="ca" inputmode="decimal" required></label><label style="flex:1">Date<input id="cd" type="date" value="${t}" max="${t}" required></label></div><label id="ccl">Category<select id="cc"><option value="">Choose for me</option>${cats().filter((c) => c !== "Money in").map((c) => `<option>${esc(c)}</option>`).join("")}</select></label><button class="go">Save</button></form></div>`;
+  <form class="panel stackv" id="cash" style="max-width:560px"><h2>Add cash</h2><div class="way" role="group" aria-label="Type"><button type="button" data-way="o" aria-pressed="true">Expenses</button><button type="button" data-way="i" aria-pressed="false">Received</button><input type="hidden" id="cway" value="o"></div><label>What was it?<input id="cx" required maxlength="120"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount${inCur()}<input id="ca" inputmode="decimal" required></label><label style="flex:1">Date<input id="cd" type="date" value="${t}" max="${t}" required></label></div><label id="ccl">Category<select id="cc"><option value="">Choose for me</option>${cats().filter((c) => c !== "Money in").map((c) => `<option>${esc(c)}</option>`).join("")}</select></label><button class="go">Save</button></form></div>`;
   }, vReview2 = function() {
     const n = rv.rows.filter((r) => r.on), dup = rv.rows.filter((r) => r.dup).length, good = rv.checked && rv.ok >= rv.checked * 0.97;
     const opt = cats();
@@ -315,10 +366,12 @@ var _a;
   ${rv.rows.length > rv.shown ? `<button data-act="rv-more">Show the other ${rv.rows.length - rv.shown}</button>` : ""}
   <div class="row sticky" style="flex-wrap:nowrap"><button data-act="rv-off">Discard</button><button class="go" data-act="save" ${n.length ? "" : "disabled"}>Save ${n.length}</button></div></div>`;
   }, getApp2 = function() {
-    D().innerHTML = `<div class="stackv">${logo(44)}<h2 style="margin:0">Get the app</h2><p>It takes little space and works without the internet after the first time.</p><div id="gbox">${getSteps()}</div><button id="gx">Close</button></div>`;
+    const ios = isIos && !inChat;
+    D().innerHTML = `<div class="stackv" style="text-align:center"><img src="icon-192.png" alt="" width="76" height="76" style="border-radius:20px;margin:0 auto"><h2 style="margin:0;font-size:24px">Install TRUESAVINGS</h2><div id="gbox">${ios ? `${step2("M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1", "Tap Share")}${step2("M4 4h16v16H4zM12 8v8M8 12h8", "Add to Home Screen")}<p class="dim" style="margin-top:12px">No Share button? Tap ••• first.</p>` : getSteps()}</div><button id="gx">Not now</button>${ios ? `<span class="down" aria-hidden="true">${svg("M12 4v15M5 12l7 7 7-7")}</span>` : ""}</div>`;
     $("gx").onclick = () => D().close();
     if (!D().open) D().showModal();
     D().scrollTop = 0;
+    document.activeElement.blur();
   }, dropStatement2 = function(f) {
     const l = rows().filter((r) => r.f === f);
     D().innerHTML = `<div class="stackv"><h2>Remove this statement?</h2><p style="overflow-wrap:anywhere">${esc(f)}</p><p>Its ${l.length} transactions will be removed from the app.</p><button class="bad" id="dy">Remove</button><button class="go" id="dn">Keep it</button></div>`;
@@ -345,7 +398,7 @@ var _a;
     const st = demo ? [] : statements(all), dm = (d) => F(d, { day: "numeric", month: "short", year: "numeric" });
     const own = store && store.name === "db";
     return `<div class="grid g2"><section class="panel full"><h2>Currency and appearance</h2>${viewBox()}</section><section class="panel stackv full"><h2 style="margin:0">You</h2><div class="row">${ava(84)}<div class="row"><button data-act="photo">${set.photo ? "Change photo" : "Add a photo"}</button>${set.photo ? '<button data-act="nophoto">Remove</button>' : ""}</div></div><label>Your name<input id="pname" maxlength="40" value="${esc(set.name || "")}" autocomplete="given-name"></label>
-  <label class="chk"><input type="checkbox" id="tverse" ${set.noverse ? "" : "checked"}>Show a daily scripture</label><label class="chk"><input type="checkbox" id="tfest" ${set.plain ? "" : "checked"}>Christmas and New Year themes</label><div class="row"><button data-greet="christmas">Preview Christmas greeting</button><button data-greet="newyear">Preview New Year greeting</button></div></section><div class="col"><section class="panel"><h2>Statements on record</h2>${st.map((q) => `<div class="fact">${tile("list")}<p style="flex:1;overflow-wrap:anywhere">${esc(q.f)}<br><span class="dim">${dm(q.a)} to ${dm(q.z)}, ${q.n} transactions<br>${esc(amt(q.i))} in, ${esc(amt(q.o))} out</span></p><button data-st="${esc(q.f)}" aria-label="Remove ${esc(q.f)}">Remove</button></div>`).join("") || '<p class="dim">None yet. Each statement you add is listed here.</p>'}<p class="dim" style="margin-top:12px">Only the transactions are kept, as a record in the app. The PDF is read once and never stored here, so you can delete your own copy after saving.</p></section>
+  <label class="chk"><input type="checkbox" id="tverse" ${set.noverse ? "" : "checked"}>Show a daily scripture</label><label class="chk"><input type="checkbox" id="tword" ${set.wordOff ? "" : "checked"}>Pop it up once a day when I open the app</label><label class="chk"><input type="checkbox" id="tfest" ${set.plain ? "" : "checked"}>Christmas and New Year themes</label><div class="row"><button data-act="wordnow">Preview daily scripture</button><button data-greet="christmas">Preview Christmas greeting</button><button data-greet="newyear">Preview New Year greeting</button></div></section><div class="col"><section class="panel"><h2>Statements on record</h2>${st.map((q) => `<div class="fact">${tile("list")}<p style="flex:1;overflow-wrap:anywhere">${esc(q.f)}<br><span class="dim">${dm(q.a)} to ${dm(q.z)}, ${q.n} transactions<br>${esc(amt(q.i))} in, ${esc(amt(q.o))} out</span></p><button data-st="${esc(q.f)}" aria-label="Remove ${esc(q.f)}">Remove</button></div>`).join("") || '<p class="dim">None yet. Each statement you add is listed here.</p>'}<p class="dim" style="margin-top:12px">Only the transactions are kept, as a record in the app. The PDF is read once and never stored here, so you can delete your own copy after saving.</p></section>
   ${lockPanel()}<section class="panel stackv"><h2 style="margin:0">Backup</h2><p>${all.length ? `${all.length} transactions, ${F(all[all.length - 1].d, { day: "numeric", month: "short", year: "numeric" })} to ${F(all[0].d, { day: "numeric", month: "short", year: "numeric" })}${demo ? " (sample)" : ""}.` : "Nothing saved yet."}${all.length && !demo ? set.backed ? ` Last backup: ${F(set.backed, { day: "numeric", month: "long", year: "numeric" })}.` : " Not backed up yet." : ""}</p>
   <button class="go" data-act="backup" ${all.length && !demo ? "" : "disabled"}>Back up my records</button><button data-act="restore">Restore a backup</button><p class="dim">The backup is one small file with your transactions, budgets and savings targets. Keep it somewhere safe, such as Google Drive or your email. Restore it on another phone or computer to copy your records there. It is not locked, so do not share it.</p></section></div>
   <div class="col">${prompter || deskApp ? `<section class="panel stackv"><h2 style="margin:0">Install as an app</h2><p>It opens in its own window with its own icon.</p><button class="go" data-act="install">Install on this device</button></section>` : ""}
@@ -378,13 +431,58 @@ Keep it private.
     };
     D().showModal();
     D().scrollTop = 0;
+  }, bioSheet2 = function(raw, after) {
+    let id = null;
+    const salt = rand(32), end = () => {
+      raw = null;
+      D().oncancel = null;
+      D().close();
+      if (after) after();
+    };
+    D().innerHTML = `<div class="stackv" style="text-align:center"><span class="bigic">${svg(I.finger)}</span><h2 style="font-size:24px;margin:0">Open with your ${bioName()}</h2><p id="bt">No typing next time. Your ${isIos ? "face or finger" : "fingerprint"} stays inside this phone. TRUESAVINGS never sees it or stores it.</p><p class="bad" role="alert" id="be"></p><button class="go" id="b1">Turn it on</button><button id="b2">Not now</button></div>`;
+    $("b2").onclick = end;
+    D().oncancel = (e) => {
+      e.preventDefault();
+      end();
+    };
+    $("b1").onclick = async () => {
+      $("b1").disabled = true;
+      $("be").textContent = "";
+      try {
+        let secret = null;
+        if (!id) {
+          const c = await navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { id: location.hostname, name: "TRUESAVINGS" }, user: { id: rand(16), name: auth.user, displayName: first() || auth.user }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" }, timeout: 6e4, extensions: { prf: { eval: { first: salt } } } } });
+          id = new Uint8Array(c.rawId);
+          secret = prfOf(c);
+          const p = c.getClientExtensionResults().prf;
+          if (!secret && p && p.enabled === false) throw { code: "no" };
+          if (!secret) {
+            $("bt").textContent = "Almost done. Touch once more to finish.";
+            $("b1").textContent = "Finish";
+            $("b1").disabled = false;
+            return;
+          }
+        } else {
+          secret = await bioAsk(id, salt);
+          if (!secret) throw { code: "no" };
+        }
+        await bioSave(id, salt, secret, raw);
+        toast2(isIos ? "Face ID or Touch ID is on" : "Fingerprint is on");
+        end();
+        draw2();
+      } catch (e) {
+        $("be").textContent = e && e.code === "no" ? `This phone or browser cannot keep your records safe this way yet. Update it${isIos ? " to iOS 18 or later" : " and use Chrome"}, or carry on with your password.` : "That did not go through. Try again, or tap Not now.";
+        $("b1").disabled = false;
+      }
+    };
+    if (!D().open) D().showModal();
   }, vLogin2 = function() {
     if (wantSign) return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Welcome</h2><p style="margin-top:8px">Create your sign-in to keep your records private on this device.</p></section><form class="panel stackv" id="signf"><label>Your name<input id="sname" maxlength="40" autocomplete="given-name"></label><label>Email or username<input id="luser" maxlength="80" autocomplete="username" autocapitalize="off" required></label>${passBox("lpass", "Password, at least 8 characters", "new-password")}${showBox}${stayBox}<p class="bad" role="alert">${esc(loginMsg)}</p><button class="go">Create my sign-in</button><p class="dim">Let your phone or browser save the password when it asks. Next, you get a recovery code in case you forget it.</p></form><button data-act="skipsign">Not now</button>${getBtn()}</div>`;
-    return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Welcome back</h2><p style="margin-top:8px">Sign in to open your records.</p></section><form class="panel stackv" id="logf"><label>Email or username<input id="luser" autocomplete="username" autocapitalize="off" value="${esc(auth ? auth.user : "")}" required></label>${passBox("lpass", "Password", "current-password")}${showBox}${stayBox}<p class="bad" role="alert">${esc(loginMsg)}</p><button class="go">Sign in</button></form><button class="txt" data-act="forgot">Forgot your password?</button>${getBtn()}</div>`;
+    return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Welcome back</h2><p style="margin-top:8px">Sign in to open your records.</p></section>${auth && auth.b ? `<button class="bio" data-act="bioin">${svg(I.finger)}<span>Open with ${isIos ? "" : "my "}${bioName()}</span></button>` : ""}<form class="panel stackv" id="logf"><label>Email or username<input id="luser" autocomplete="username" autocapitalize="off" value="${esc(auth ? auth.user : "")}" required></label>${passBox("lpass", "Password", "current-password")}${showBox}${stayBox}<p class="bad" role="alert">${esc(loginMsg)}</p><button class="go">Sign in</button></form><button class="txt" data-act="forgot">Forgot your password?</button>${getBtn()}</div>`;
   }, lockDlg2 = function(kind) {
-    const K = { on: ["Protect with a password", "Turn on"], change: ["Change your password", "Change password"], off: ["Turn off the password?", "Turn off"], code: ["Make a new recovery code", "Make a new code"] }[kind];
+    const K = { on: ["Protect with a password", "Turn on"], change: ["Change your password", "Change password"], off: ["Turn off the password?", "Turn off"], bio: [`Use your ${bioName()}`, "Continue"], code: ["Make a new recovery code", "Make a new code"] }[kind];
     let made = "";
-    D().innerHTML = `<form class="stackv"><h2>${K[0]}</h2>${kind === "off" ? "<p>Anyone who opens this app on this device will see your records.</p>" : ""}<label ${kind === "on" ? "" : "hidden"}>Email or username<input id="du" autocomplete="username" autocapitalize="off" value="${esc(auth ? auth.user : "")}" required></label>${kind === "on" ? "" : passBox("d1", "Your current password", "current-password")}${kind === "off" || kind === "code" ? "" : passBox("d2", "New password, at least 8 characters", "new-password")}${showBox}${kind === "on" ? '<p class="dim">Next, you get a recovery code in case you forget it.</p>' : ""}<p class="bad" role="alert" id="de"></p><button class="go">${K[1]}</button><button type="button" id="dc">Close</button></form>`;
+    D().innerHTML = `<form class="stackv"><h2>${K[0]}</h2>${kind === "off" ? "<p>Anyone who opens this app on this device will see your records.</p>" : ""}<label ${kind === "on" ? "" : "hidden"}>Email or username<input id="du" autocomplete="username" autocapitalize="off" value="${esc(auth ? auth.user : "")}" required></label>${kind === "on" ? "" : passBox("d1", "Your current password", "current-password")}${kind === "off" || kind === "code" || kind === "bio" ? "" : passBox("d2", "New password, at least 8 characters", "new-password")}${showBox}${kind === "on" ? '<p class="dim">Next, you get a recovery code in case you forget it.</p>' : ""}<p class="bad" role="alert" id="de"></p><button class="go">${K[1]}</button><button type="button" id="dc">Close</button></form>`;
     $("dc").onclick = () => D().close();
     D().firstChild.onsubmit = async (e) => {
       e.preventDefault();
@@ -404,6 +502,10 @@ Keep it private.
             b.disabled = false;
             return;
           }
+          if (kind === "bio") {
+            bioSheet2(raw);
+            return;
+          }
           if (kind === "off") await lockOff();
           else if (kind === "code") {
             const n = await addCode(raw, auth);
@@ -411,12 +513,13 @@ Keep it private.
             auth = n.a;
             made = n.code;
           } else {
-            const a = { ...await wrap(raw, auth.user, $("d2").value), r: auth.r };
+            const a = { ...await wrap(raw, auth.user, $("d2").value), r: auth.r, ...auth.b ? { b: auth.b } : {} };
             await rewrite([["auth", a]]);
             auth = a;
             if (tabs) tabs.postMessage(1);
           }
         }
+        fresh = null;
         D().close();
         draw2();
         if (made) showCode2(made);
@@ -468,8 +571,13 @@ Keep it private.
         ready = true;
         draw2();
         showCode2(code, () => {
-          shared();
-          greet2();
+          const go = () => {
+            shared();
+            greet2();
+          }, raw2 = fresh;
+          fresh = null;
+          if (bioOk && raw2) bioSheet2(raw2, go);
+          else go();
         });
         toast2("New password set. Your old code no longer works.");
       } catch {
@@ -533,8 +641,8 @@ Keep it private.
     for (const r of sp) dw[(day(r.d).getDay() + 6) % 7] += r.o;
     const dn = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], dt = Math.max(1, ...dw), bd = dw.indexOf(Math.max(...dw));
     const ch = pv && pv.o ? Math.round((out - pv.o) / pv.o * 100) : null;
-    return `<div class="stackv"><div class="seg wide" role="group" aria-label="Period">${Object.entries(RG).map(([k, v]) => `<button data-rg="${k}" aria-pressed="${A2.r === k}">${v}</button>`).join("")}</div>
-  ${g.s ? `<div class="per" style="margin:0"><button data-ag="-1" aria-label="Previous" ${g.s <= g.lo ? "disabled" : ""}>‹</button><b>${g.name}</b><button data-ag="1" aria-label="Next" ${g.s >= g.hi ? "disabled" : ""}>›</button></div>` : A2.r === "c" ? `<div class="row flat"><label style="flex:1">From<input type="date" id="an-a" value="${A2.a}"></label><label style="flex:1">To<input type="date" id="an-b" value="${A2.b}"></label></div>` : ""}
+    return `<div class="stackv"><div class="seg wide six" role="group" aria-label="Period">${Object.entries(RG).map(([k, v]) => `<button data-rg="${k}" aria-pressed="${A2.r === k}">${v}</button>`).join("")}</div>
+  ${g.s ? `<div class="per" style="margin:0"><button data-ag="-1" aria-label="Previous" ${g.s <= g.lo ? "disabled" : ""}>${svg("M15 5l-7 7 7 7")}</button><b>${g.name}</b><button data-ag="1" aria-label="Next" ${g.s >= g.hi ? "disabled" : ""}>${svg("M9 5l7 7-7 7")}</button></div>` : A2.r === "c" ? `<div class="row flat"><label style="flex:1">From<input type="date" id="an-a" value="${A2.a}"></label><label style="flex:1">To<input type="date" id="an-b" value="${A2.b}"></label></div>` : ""}
   <label>Show<select id="an-c"><option value="">Everything</option>${cats().map((c) => `<option ${c === A2.c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label></div>
   <div class="grid g2" style="margin-top:14px"><section class="hero stackv full"><div><p class="f">${A2.c ? esc(A2.c) + ", " : "Spent, "}${esc(g.name)}</p><p class="big num">${esc(amt(A2.c && !out ? inn : out))}</p><p class="f">${ch == null ? `${n} day${n > 1 ? "s" : ""} of records` : `${ch === 0 ? "About the same as" : `${Math.abs(ch)}% ${ch > 0 ? "more" : "less"} than`} ${end < g.b ? "the same days " : ""}the ${RG[A2.r].toLowerCase()} before`}</p></div></section>
   <div class="kpis full"><div class="kpi"><span class="dim">Money in</span><b class="num">${esc(amt(inn))}</b></div><div class="kpi"><span class="dim">Left over</span><b class="num ${inn - out < 0 ? "bad" : ""}">${esc(amt(inn - out))}</b></div><div class="kpi"><span class="dim">Average per week</span><b class="num">${esc(amt(n < 7 ? out : out / n * 7))}</b></div><div class="kpi"><span class="dim">Saved</span><b class="num">${esc(amt(sv))}</b></div></div>
@@ -564,6 +672,7 @@ Keep it private.
   <section><h2 class="mhead" style="margin:0 4px;color:var(--ink);font-size:18px">Places to grow money</h2><p class="dim" style="margin:2px 4px 12px">${checked()}, from lower risk to higher.</p><div class="pics two">${CONTENT.invest.map((v, i) => picTile(INVP[i] || "inv", esc(v.name), esc(v.rate), `data-inv="${i}"`).replace("</b>", `</b><span class="l${v.level}">${RISK[v.level]}</span>`)).join("")}</div></section></div>
   <div class="col"><section class="panel stackv"><h2 style="margin:0">Train and get certified</h2><label>Search for a course or exam<input id="cq" type="search" maxlength="80" autocomplete="off" placeholder="SAP MM, Power BI, PMP…" value="${esc(ui.cq || "")}"></label><div id="cres" class="stackv">${certList2()}</div><details><summary>Naira for one dollar: ${rate.toLocaleString("en-GB")}</summary><label>Change the rate<input id="usd" inputmode="decimal" value="${rate}"></label></details><p class="dim">${checked()}. Prices change, so confirm on the official site before you pay.</p></section>
   <button class="ask" data-tab="abr" style="border:0;text-align:left;display:flex;align-items:center;gap:14px">${tile("globe")}<span><b>Study abroad or save for an MSc</b><br><span class="dim">Costs, steps and scholarships</span></span></button>
+  ${(CONTENT.lessons || []).length ? `<section class="panel" id="lessons"><h2>Money lessons</h2>${CONTENT.lessons.map((l, i) => `<details><summary>${tile(l.icon || "book", "t" + (i % 4 + 1))}<span><b>${esc(l.t)}</b><span class="dim">${esc(l.s || "")}</span></span></summary>${(l.p || []).map((x) => `<p>${esc(x)}</p>`).join("")}${l.ex ? `<p class="grs"><b>Example:</b> ${esc(l.ex)}</p>` : ""}${l.step ? `<p><b>Try today:</b> ${esc(l.step)}</p>` : ""}</details>`).join("")}<p class="dim">General lessons, not personal advice.</p></section>` : ""}
   <section class="panel"><h2>Videos on keeping and saving money</h2>${CONTENT.videos.map((v) => `<div class="fact">${tile("play")}<p>${A(v[0], "https://www.youtube.com/watch?v=" + v[1])}</p></div>`).join("")}<p class="dim">On YouTube, from independent creators. They are not our advice.</p></section></div></div></div>`;
   }, certAll2 = function() {
     if (certs) return certs;
@@ -691,7 +800,7 @@ Keep it private.
       ui.sel = s;
       return q.head.due;
     })() : 0;
-    return `<div class="grid g2">${notePanel()}<section class="panel stackv"><h2 style="margin:0">Set an alarm</h2><p>Your phone’s calendar rings the reminder, even when this app is closed.</p><label>Remind me to<select id="rk"><option value="save">Save the week’s amount</option><option value="word">Read a money scripture</option><option value="stm">Add my bank statement</option></select></label><div class="row flat"><label style="flex:1">Day<select id="rd">${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => `<option value="${i}" ${i === 4 ? "selected" : ""}>${d}</option>`).join("")}</select></label><label style="flex:1">Time<input type="time" id="rt" value="18:00"></label></div><button class="go" data-act="ics">Add to phone calendar</button><button data-act="gcal">Add to Google Calendar</button><p class="dim">Phone calendar: open the small file it saves, then tap Add. Google Calendar: check the details, then tap Save. To get an email as well, open the event there and add an Email notification. To stop a reminder, delete it in your calendar.</p></section>
+    return `<div class="grid g2">${notePanel()}<section class="panel stackv full"><h2 style="margin:0">Daily scripture on your phone</h2><p>Puts the next 90 days in your phone’s calendar. Each one pops up at the time you choose, even without internet.</p><label>Time<input type="time" id="qt" value="07:00"></label><button class="go" data-act="wordcal">Add 90 days of scriptures</button></section><section class="panel stackv"><h2 style="margin:0">Set an alarm</h2><p>Your phone’s calendar rings the reminder, even when this app is closed.</p><label>Remind me to<select id="rk"><option value="save">Save the week’s amount</option><option value="word">Read a money scripture</option><option value="stm">Add my bank statement</option></select></label><div class="row flat"><label style="flex:1">Day<select id="rd">${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => `<option value="${i}" ${i === 4 ? "selected" : ""}>${d}</option>`).join("")}</select></label><label style="flex:1">Time<input type="time" id="rt" value="18:00"></label></div><button class="go" data-act="ics">Add to phone calendar</button><button data-act="gcal">Add to Google Calendar</button><p class="dim">Phone calendar: open the small file it saves, then tap Add. Google Calendar: check the details, then tap Save. To get an email as well, open the event there and add an Email notification. To stop a reminder, delete it in your calendar.</p></section>
   <section class="panel stackv"><h2 style="margin:0">What it will say</h2><p>${p >= 1 ? `This week’s savings plan is <b>${esc(amt(p))}</b>. ` : ""}The savings reminder tells you to open the app for the week’s exact amount, because it changes with what you receive.</p><p class="dim">For a birthday, use Remind me on the Birthdays and gifts page.</p></section></div>`;
   }, remOf2 = function() {
     const k = $("rk").value, t = $("rt").value || "18:00", wd = +$("rd").value, now = /* @__PURE__ */ new Date();
@@ -798,7 +907,7 @@ Keep it private.
     if (mineView) {
       const O = log.filter((e) => !FT[e.t][2] || e.t === "cf"), L = O.filter((e) => e.d >= from), sumT = (l, ...k) => l.filter((e) => k.includes(e.t)).reduce((s, e) => s + e.a, 0);
       const inc = sumT(L, "p", "i", "cf"), lost = sumT(L, "l"), cost = sumT(L, "x"), put = sumT(O, "oi") - sumT(O, "ow"), bal = put + sumT(O, "p") - sumT(O, "l") - sumT(O, "x"), wins = L.filter((e) => e.t === "p").length, tr = wins + L.filter((e) => e.t === "l").length;
-      return `<div class="stackv">${tabs2}<div class="seg wide" role="group" aria-label="Period">${[["w", "This week"], ["m", "This month"], ["a", "All time"]].map((o) => `<button data-fp="${o[0]}" aria-pressed="${per === o[0]}">${o[1]}</button>`).join("")}</div><div class="grid g2"><section class="hero full"><p class="f">My result</p><p class="big num">${esc(m(inc - lost - cost))}</p><p class="f">${tr ? `${wins} of ${tr} trades in profit` : "Add your trades to see how you are doing"}</p></section>
+      return `<div class="stackv">${tabs2}<div class="seg wide six" role="group" aria-label="Period">${[["w", "This week"], ["m", "This month"], ["a", "All time"]].map((o) => `<button data-fp="${o[0]}" aria-pressed="${per === o[0]}">${o[1]}</button>`).join("")}</div><div class="grid g2"><section class="hero full"><p class="f">My result</p><p class="big num">${esc(m(inc - lost - cost))}</p><p class="f">${tr ? `${wins} of ${tr} trades in profit` : "Add your trades to see how you are doing"}</p></section>
     <div class="kpis full"><div class="kpi"><span class="dim">Money I put in</span><b class="num">${esc(m(put))}</b></div><div class="kpi"><span class="dim">My trading balance</span><b class="num ${bal < 0 ? "bad" : ""}">${esc(m(bal))}</b></div><div class="kpi"><span class="dim">Income</span><b class="num">${esc(m(inc))}</b></div><div class="kpi"><span class="dim">Losses and costs</span><b class="num">${esc(m(lost + cost))}</b></div></div>
     <div class="col"><form class="panel stackv" id="fxf"><h2 style="margin:0">Add to my own book</h2><label>What happened?<select id="ft">${["p", "l", "x", "i", "oi", "ow"].map((k) => `<option value="${k}">${FT[k][0]}</option>`).join("")}</select></label><div class="row flat"><label style="flex:1">Amount (${esc(fx.cur)})<input id="fa" inputmode="decimal" required></label><label style="flex:1">Date<input type="date" id="fd" value="${t}" max="${t}" required></label></div><label>Note<input id="fn" maxlength="60" placeholder="Optional, such as EUR/USD"></label><button class="go">Save entry</button>${curBox}</form></div>
     <div class="col">${entries(L, "Nothing in this period.")}</div></div></div>`;
@@ -811,9 +920,8 @@ Keep it private.
     return `<div class="grid g2"><section class="ask full"><h2>The easiest routine</h2><p>Once a week, download the last 7 days as a PDF and add it here. Dates that overlap are counted once, so it never matters if you go back too far. For daily tracking, do the same for today.</p><div class="row"><button class="go" data-act="pick">Add a statement</button><button data-tab="rem">Remind me weekly</button></div></section>
   ${CONTENT.banks.map((b) => `<section class="panel"><h2>${esc(b.n)}</h2><ol>${b.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></section>`).join("")}<p class="dim full">Menus change, so names may differ slightly. Your bank app cannot send statements here by itself. On Android you can open the PDF in your email, tap Share and choose TRUESAVINGS. Never give this app or anyone your bank PIN or password.</p></div>`;
   }, scripture2 = function() {
-    if (set.noverse) return "";
-    const v = verse(), u = navigator.userAgent, b = CONTENT.bible, get = /Android/.test(u) ? ["Get the Bible app", b.android] : /iPhone|iPad/.test(u) ? ["Get the Bible app", b.ios] : ["Get the Bible app", b.web];
-    return `<section class="panel word full"><p class="q">${esc(v[1])}</p><p class="dim">${esc(v[0])}, World English Bible</p>${v[2] ? `<p><b>Today:</b> ${esc(v[2])}</p>` : ""}<p class="row">${A("Read it in YouVersion", "https://www.bible.com/search/bible?query=" + encodeURIComponent(v[0]))}${A(...get)}<button class="txt" data-act="vshare">Share</button></p></section>`;
+    const v = verse();
+    return set.noverse ? "" : `<div class="lc word"><p class="tp">${esc(topic(v))}</p><p class="q${v[1].length > 120 ? " long" : ""}">${esc(v[1])}</p><p class="ref">${esc(v[0])} (BSB)</p>${v[2] ? `<p class="dim">${esc(v[2])}</p>` : ""}<p class="wl">${A("Read on YouVersion Bible app", nlt(v[0]))}<button class="txt" data-act="vshare">Share</button></p></div>`;
   }, season2 = function() {
     document.documentElement.dataset.fest = set.plain ? "" : fest();
   }, scene2 = function(k) {
@@ -825,12 +933,79 @@ Keep it private.
   ${H.map((v, i) => slant(103 + i * 22, 206 - v, 206, C[i], i > 4)).join("")}<path d="M193 206h14v14h-14z" fill="#7A4B00"/><g transform="translate(200 20)"><circle r="24" fill="#FFC667" opacity=".22"/><path d="${STAR}" fill="#FFC667"/></g>
   <g fill="#fff"><circle cx="134" cy="160" r="4.500"/><circle cx="178" cy="112" r="4.500"/><circle cx="222" cy="150" r="4.500"/><circle cx="266" cy="176" r="4.500"/></g><g fill="#053844"><circle cx="200" cy="82" r="4.500"/><circle cx="200" cy="130" r="4.500"/><circle cx="200" cy="176" r="4.500"/></g><g fill="#FFC667"><circle cx="156" cy="184" r="4.500"/><circle cx="178" cy="164" r="4.500"/><circle cx="244" cy="122" r="4.500"/><circle cx="222" cy="98" r="4.500"/></g>
   <path d="M0 208q90-18 200-6t200-8v36H0z" fill="#fff"/><g><path d="M86 190h34v26H86z" fill="#00622C"/><path d="M99 190h8v26h-8z" fill="#FFC667"/><path d="M103 190c-14 0-16-13-7-13 5 0 7 7 7 13 0-6 2-13 7-13 9 0 7 13-7 13z" fill="#FFC667"/><path d="M286 184h28v32h-28z" fill="${R}"/><path d="M286 196h28v7h-28z" fill="#fff"/><path d="M297 184h6v32h-6z" fill="#fff"/></g></svg>`;
+  }, liveCard2 = function(all, p) {
+    const l = [], t = isoOf(/* @__PURE__ */ new Date()), add = (c, ic, k, big, small, btn, d) => l.push(`<div class="lc ${c}"><span class="lci">${svg(I[ic])}</span><p class="lck">${k}</p><p class="lcb">${big}</p><p>${small}</p><button ${d}>${btn}</button></div>`), sc = scripture2();
+    if (sc) l.push(sc);
+    const wp = all.length ? weekPlan(all) : { due: 0, done: 0 }, left = wp.due - wp.done, end = plus(monday(t), 6), g = needOf().filter((x) => x.r > 0).sort((x, y) => x.by < y.by ? -1 : 1)[0];
+    if (left >= 1) add("c1", "save", "Time to save", `${esc(amt(left))} this week`, days(t, end) === 1 ? "Today is the last day of the week." : `${days(t, end)} days left. ${wp.done ? esc(amt(wp.done)) + " saved so far." : "Start with any amount."}`, "I have saved", 'data-act="saved"');
+    else if (wp.due >= 1) add("c1", "ok", "Well done", "This week’s saving is done", `You saved ${esc(amt(wp.done))}. Anything extra goes further.`, "Add more", 'data-act="saved"');
+    if (g) add("c4", "save", "Your target", esc(g.n), `${esc(amt(g.r))} to go. Put aside ${esc(amt(g.per))} a week to be ready by ${F(g.by, { day: "numeric", month: "long" })}.`, "See my targets", 'data-tab="save"');
+    else if (left < 1) add("c1", "save", "Time to save", "What are you saving for?", "Rent, school, a trip or an emergency fund. Pick one and see the weekly amount.", "Add a target", 'data-act="goal"');
+    const cd = deals().find((e) => e.left && e.n0 !== null && e.n0 <= 14), o = (set.occ || []).map((q) => ({ ...q, on: nextOf(q.md) })).sort((x, y) => x.on < y.on ? -1 : 1)[0], reg = all.length ? regulars2(all).filter((q) => q.next >= t && days(t, q.next) <= 11)[0] : null;
+    if (cd) add("c2", "cal", "Reminder", `Return ${esc(fxm(cd.left))} to ${esc(cd.c)}`, cd.n0 < 0 ? "This is late." : `Due ${nice(cd.by)}.`, "Open trader book", 'data-tab="fx"');
+    else if (o && days(t, o.on) <= 46) add("c2", "gift", "Reminder", `${esc(o.n)} is ${nice(o.on)}`, o.items.length ? `${o.items.length} gift${o.items.length > 1 ? "s" : ""} planned.` : "No gift chosen yet.", o.items.length ? "See the plan" : "Get gift ideas", 'data-tab="occ"');
+    else if (reg) add("c2", "cal", "Coming up", `${esc(amt(reg.v))} to ${esc(reg.x.slice(0, 26))}`, `Usually leaves your account ${nice(reg.next)}.`, "Set a reminder", 'data-tab="rem"');
+    else add("c2", "cal", "Reminder", "Never miss a saving day", "Let your phone remind you, even when the app is closed.", "Set a reminder", 'data-tab="rem"');
+    if (p && p.bud && p.left > 0) {
+      const rest = p.bud - p.spent;
+      add("c3", "cash", "Safe to spend", rest > 0 ? `${esc(amt(rest / p.left))} a day` : "Over your budget", rest > 0 ? `${esc(amt(rest))} left for the next ${p.left} day${p.left > 1 ? "s" : ""}.` : `By ${esc(amt(-rest))}. Go gently for the rest of the ${ui.mode === "w" ? "week" : "month"}.`, "See my spending", 'data-tab="ana"');
+    }
+    return `<section class="full"><div class="strip live" tabindex="-1" aria-label="For you today">${l.join("")}</div>${l.length > 1 ? `<div class="dots" aria-hidden="true">${l.map((_, i) => `<i ${i ? "" : 'class="on"'}></i>`).join("")}</div>` : ""}</section>`;
+  }, dailyWord2 = function(force) {
+    if (!ready || $("dlg").open || locked() || demo || rv || busy || !force && (set.noverse || set.wordOff || !rows().length)) return;
+    const t = isoOf(/* @__PURE__ */ new Date());
+    if (!force && set.wordDay === t) return;
+    const v = verse(), wp = rows().length ? weekPlan(rows()) : { due: 0, done: 0 }, left = wp.due - wp.done;
+    D().innerHTML = `<div class="dw"><p class="dwd">${F(t, { weekday: "long", day: "numeric", month: "long" })}</p><p class="dwt">${esc(topic(v))}</p><p class="dwq${v[1].length > 130 ? " long" : ""}">${esc(v[1])}</p><p class="dwr">${esc(v[0])} <a href="${esc(nlt(v[0]))}" target="_blank" rel="noopener">Read on YouVersion Bible app</a></p>${v[2] ? `<p class="dws">${esc(v[2])}</p>` : ""}${left >= 1 ? `<button class="dwb" id="w3">Save ${esc(amt(left))} this week</button>` : ""}<div class="row flat" style="justify-content:center;gap:10px"><button class="dwg" id="w1">Share</button><button class="${left >= 1 ? "dwg" : "dwb"}" id="w2">Continue</button></div></div>`;
+    if (!force && !demo) {
+      set.wordDay = t;
+      store.settings().catch(() => {
+      });
+    }
+    $("w1").onclick = () => acts.vshare();
+    $("w2").onclick = () => D().close();
+    if ($("w3")) $("w3").onclick = () => {
+      D().close();
+      ui.tab = "save";
+      draw2();
+      scrollTo(0, 0);
+    };
+    D().showModal();
+    D().classList.add("dwd0");
+    D().scrollTop = 0;
+    document.activeElement.blur();
+  }, lookSheet2 = function() {
+    const now = () => isDark() ? darkNow() : "light", paint = () => D().querySelectorAll("[data-look]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.look === now()));
+    lookSeen = true;
+    try {
+      localStorage.setItem("my-spending-look", "1");
+    } catch {
+    }
+    D().innerHTML = `<div class="stackv"><div><h2 style="font-size:24px;margin:0">Choose your colour</h2><p class="dim" style="margin-top:4px">Tap one to see it.</p></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lookg"><stop offset="0" stop-color="#D2430D"/><stop offset=".58" stop-color="#D02A2E"/><stop offset="1" stop-color="#A81350"/></linearGradient></defs></svg><div class="looks" role="group" aria-label="Colour">${Object.keys(LOOKS).map((k) => `<button type="button" data-look="${k}" aria-pressed="${k === now()}">${mini(k)}<span>${LOOKS[k][0]}</span></button>`).join("")}</div><button class="go" id="lk">Continue</button><p class="dim" style="text-align:center">Change it any time: tap the ${esc(shown()[0])} button on Home.</p></div>`;
+    D().querySelectorAll("[data-look]").forEach((b) => b.onclick = () => {
+      const k = b.dataset.look;
+      if (k === "light") setTheme2("light");
+      else {
+        setDark2(k);
+        setTheme2("dark");
+      }
+      paint();
+    });
+    D().addEventListener("close", () => {
+      draw2();
+      greet2();
+    }, { once: true });
+    $("lk").onclick = () => D().close();
+    D().showModal();
+    D().scrollTop = 0;
+    $("lk").blur();
   }, greet2 = function(force) {
+    if (!force && ready && !$("dlg").open && !locked() && !looked()) return lookSheet2();
     if (!ready || $("dlg").open || locked()) return;
     const t = isoOf(/* @__PURE__ */ new Date()), md = t.slice(5), k = force || (md === "12-25" ? "christmas" : md >= "01-01" && md <= "01-03" ? "newyear" : "");
-    if (!k) return;
+    if (!k) return dailyWord2();
     const key = k + t.slice(0, 4);
-    if (!force && (set.greeted || []).includes(key)) return;
+    if (!force && (set.greeted || []).includes(key)) return dailyWord2();
     const g = CONTENT.greetings[k], v = CONTENT.verses[k === "christmas" ? "xmas" : "newyear"][0], y = k === "christmas" ? t.slice(0, 4) : String(+t.slice(0, 4) - 1), l = demo ? [] : rows().filter((r) => r.d.startsWith(y)), sv = savedIn(l), nm = first();
     const [hello, rest] = g.title.split("{name}"), top = nm ? hello.replace(/,\s*$/, "") : hello.replace(/,\s*$/, "") + (rest || "");
     D().innerHTML = `<div class="gr g-${k}">${k === "christmas" ? flakes() : ""}<div class="grh"><p class="g1a">${esc(top)}</p>${nm ? `<h2>${esc(nm)}${esc(rest || "")}</h2>` : ""}</div><div class="gra">${scene2(k)}</div>
@@ -1061,7 +1236,7 @@ Keep it private.
     });
     return m;
   };
-  var toast = toast2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, todo = todo2, vHome = vHome2, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, markSaved = markSaved2, vAdd = vAdd2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, greet = greet2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, vAsk = vAsk2, review = review2, edit = edit2, sampleData = sampleData2;
+  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, glide = glide2, runStrip = runStrip2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, todo = todo2, vHome = vHome2, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, markSaved = markSaved2, vAdd = vAdd2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, liveCard = liveCard2, dailyWord = dailyWord2, lookSheet = lookSheet2, greet = greet2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, vAsk = vAsk2, review = review2, edit = edit2, sampleData = sampleData2;
   const $ = (id) => document.getElementById(id), S = Statement;
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const PDFJS = window.PWA ? "" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -1287,6 +1462,7 @@ Keep it private.
   const logo = (h, white) => `<svg class="logo" role="img" aria-label="TRUESAVINGS by HEPHZIBAH" viewBox="0 0 534.0 84" style="height:${h}px">${white ? '<g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="#fff"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="#fff"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="#fff" opacity=".8"/><path transform="translate(144.4 59) scale(.155)" fill-rule="evenodd" d="M0.5 0V96H26.1V59.1H37.5V96H63.2V0H37.5V34.8H26.1V0ZM71 0V96H122.8V73.5H96.7V57.6H121V36.1H96.7V22.2H122.5V0ZM127.7 0V96H153.4V65.2H157C178 65.2 189 53 189 32.5S178 0 157 0ZM153.4 21.8H156.2C161.8 21.8 163.8 25.2 163.8 32.6S161.8 43.4 156.2 43.4H153.4ZM192.1 0V96H217.7V59.1H228.7V96H254.3V0H228.7V34.8H217.7V0ZM260.8 0V22.2H287L259.9 74V96H315.1V73.6H288.2L314.2 22.2V0ZM320.5 0V96H344.4V0ZM351 0V96H381C402 96 413.2 86 413.2 67C413.2 56.5 409.5 49 401.5 45C408.5 41 412 35 412 25.5C412 8.5 401 0 380 0ZM376.5 21.3H380C384.8 21.3 386.6 23.6 386.6 28.6S384.8 35.9 380 35.9H376.5ZM376.5 57H380C385.5 57 387.7 59.9 387.7 65.7S385.5 74.4 380 74.4H376.5ZM430 0L412 96H436L440 81.4H453.8L457.2 96H481.5L465 0ZM447.4 29.5L451.8 59.9H443.2ZM485 0V96H510.7V59.1H521.3V96H546.9V0H521.3V34.8H510.7V0Z" fill="#fff"/>' : '<g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="var(--ink)"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="var(--ink)"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="var(--ink)" opacity=".8"/><path transform="translate(144.4 59) scale(.155)" fill-rule="evenodd" d="M0.5 0V96H26.1V59.1H37.5V96H63.2V0H37.5V34.8H26.1V0ZM71 0V96H122.8V73.5H96.7V57.6H121V36.1H96.7V22.2H122.5V0ZM127.7 0V96H153.4V65.2H157C178 65.2 189 53 189 32.5S178 0 157 0ZM153.4 21.8H156.2C161.8 21.8 163.8 25.2 163.8 32.6S161.8 43.4 156.2 43.4H153.4ZM192.1 0V96H217.7V59.1H228.7V96H254.3V0H228.7V34.8H217.7V0ZM260.8 0V22.2H287L259.9 74V96H315.1V73.6H288.2L314.2 22.2V0ZM320.5 0V96H344.4V0ZM351 0V96H381C402 96 413.2 86 413.2 67C413.2 56.5 409.5 49 401.5 45C408.5 41 412 35 412 25.5C412 8.5 401 0 380 0ZM376.5 21.3H380C384.8 21.3 386.6 23.6 386.6 28.6S384.8 35.9 380 35.9H376.5ZM376.5 57H380C385.5 57 387.7 59.9 387.7 65.7S385.5 74.4 380 74.4H376.5ZM430 0L412 96H436L440 81.4H453.8L457.2 96H481.5L465 0ZM447.4 29.5L451.8 59.9H443.2ZM485 0V96H510.7V59.1H521.3V96H546.9V0H521.3V34.8H510.7V0Z" fill="var(--leaf)"/>'}</svg>`;
   const svg = (p) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
   const I = {
+    finger: "M7 20c1-2 1.500-4 1.500-7a3.500 3.500 0 017 0c0 3 0 5-1 8M12 12.500c0 4-.5 6-1.500 8.500M5 16.500c.5-1.500.5-2.500.5-3.500a6.500 6.500 0 0111-4.700M18.300 11c.3 2.500.2 5-.3 7.500M4 8a9.500 9.500 0 0114-2.500",
     half: "M12 3a9 9 0 100 18 9 9 0 000-18M12 3v18M12 8h7M12 12h9M12 16h7",
     sun: "M12 8a4 4 0 100 8 4 4 0 000-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19",
     moon: "M20 14A8.500 8.500 0 0110 4a8.500 8.500 0 1010 10z",
@@ -1334,6 +1510,17 @@ Keep it private.
     }
   };
   let theme = themeNow();
+  const DARK = { blue: ["Royal blue", "linear-gradient(160deg,#3E74FF,#142EA6)", "#142EA6"], green: ["Emerald", "linear-gradient(160deg,#16915B,#07402C)", "#07402C"], ruby: ["Ruby", "linear-gradient(160deg,#C23A68,#560D2E)", "#560D2E"], purple: ["Purple", "linear-gradient(160deg,#6A56D6,#2A1468)", "#2A1468"], black: ["Black", "linear-gradient(160deg,#4A4A55,#000)", "#0C0C10"] };
+  const darkNow = () => {
+    try {
+      const k = localStorage.getItem("my-spending-dark");
+      return DARK[k] ? k : "blue";
+    } catch {
+      return document.documentElement.dataset.dark || "blue";
+    }
+  };
+  document.documentElement.dataset.dark = darkNow();
+  const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark";
   if (theme) {
     const v = theme;
     document.documentElement.dataset.theme = v;
@@ -1341,13 +1528,69 @@ Keep it private.
   const viewBox = () => {
     const s = set.show || set.cur, k = showRate(s);
     return `<div class="stackv"><div><p class="vl">Appearance</p><div class="seg" role="group" aria-label="Appearance">${[["", "Auto", "half"], ["light", "Light", "sun"], ["dark", "Dark", "moon"]].map((t) => `<button type="button" data-theme-set="${t[0]}" aria-pressed="${theme === t[0]}">${svg(I[t[2]])}${t[1]}</button>`).join("")}</div><p class="dim" style="margin-top:6px">Auto follows your phone or computer.</p></div>
+  ${`<div><p class="vl">Dark mode colour</p><div class="sw" role="group" aria-label="Dark mode colour">${Object.entries(DARK).map(([k2, v]) => `<button type="button" data-dark-set="${k2}" aria-pressed="${darkNow() === k2}"><i style="background:${v[1]}"></i>${v[0]}</button>`).join("")}</div></div>`}
   <label>Show amounts in<select id="vshow">${Object.entries(MONEY).map(([c, m]) => `<option value="${c}" ${c === s ? "selected" : ""}>${c} ${m[0]}</option>`).join("")}</select></label>
   ${s !== set.cur ? `<label>${esc(set.cur)} for ${esc(s)}1<input id="vrate" inputmode="decimal" value="${k || ""}" placeholder="Enter today’s rate"></label><p class="dim">${k ? `Your records stay in ${esc(set.cur)}, and you still type amounts in ${esc(set.cur)}. ${set.srates && set.srates[s] ? "This is your own rate." : `Rate checked ${F(CONTENT.checked, { day: "numeric", month: "long", year: "numeric" })}. Change it when it moves.`}` : `Enter the rate and your amounts will show in ${esc(s)}.`}</p>` : ""}</div>`;
   };
   const viewDraw = () => {
     if (D().open && $("vbox")) $("vbox").innerHTML = viewBox();
   };
-  let wasTab = null, homeTop = "";
+  let wasTab = null, homeTop = "", wasBig = "";
+  const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches, ORDER = ["home", "ana", "add", "save", "more"], MAIN = ["home", "ana", "save", "more"];
+  const place = (t) => SUB[t] ? 5 : ORDER.indexOf(t);
+  let stripT = [];
+  {
+    let x = 0, y = 0, t = 0, ok = false, drag = null;
+    document.addEventListener("touchstart", (e) => {
+      const p = e.touches[0];
+      x = p.clientX;
+      y = p.clientY;
+      t = Date.now();
+      drag = null;
+      const d = $("dlg");
+      if (d.open) {
+        ok = false;
+        if (!d.oncancel && innerWidth < 700 && d.scrollTop <= 0 && y - d.getBoundingClientRect().top < 70 && !e.target.closest("button,input,a")) drag = d;
+        return;
+      }
+      ok = e.touches.length === 1 && !locked() && !busy && !rv && x > 26 && x < innerWidth - 26 && !e.target.closest(".strip,.scroll,.seg,.chips,#pace,input,select,textarea,.sticky");
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (drag) {
+        const d = Math.max(0, e.touches[0].clientY - y);
+        drag.style.transition = "none";
+        drag.style.transform = `translateY(${d}px)`;
+      }
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      const p = e.changedTouches[0], dx = p.clientX - x, dy = p.clientY - y;
+      if (drag) {
+        const d = drag;
+        drag = null;
+        d.style.transition = "transform .22s cubic-bezier(.22,1,.36,1)";
+        if (dy > 90) {
+          d.style.transform = "translateY(100%)";
+          setTimeout(() => {
+            d.close();
+            d.style.transform = d.style.transition = "";
+          }, 190);
+        } else {
+          d.style.transform = "";
+          setTimeout(() => {
+            d.style.transition = "";
+          }, 230);
+        }
+        return;
+      }
+      if (!ok || Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - t > 600) return;
+      const to = SUB[ui.tab] ? dx > 0 ? "more" : "" : ui.tab === "add" ? dx > 0 ? "ana" : "save" : MAIN[MAIN.indexOf(ui.tab) + (dx < 0 ? 1 : -1)];
+      if (!to) return;
+      ui.tab = to;
+      ui.shown = 60;
+      draw2();
+      scrollTo(0, 0);
+    }, { passive: true });
+  }
   const lastKey = (all) => {
     const a = keyOf(all[0].d), t = keyOf(isoOf(/* @__PURE__ */ new Date()));
     return ui.tab === "save" && t > a ? t : a;
@@ -1355,7 +1598,7 @@ Keep it private.
   const svgTick = '<svg viewBox="0 8 100 86" width="30" height="26" aria-hidden="true"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="var(--ink)"/></svg>';
   const pager = (all) => {
     const k = ui.sel[ui.mode], last = lastKey(all), first2 = keyOf(all[all.length - 1].d);
-    return `<div class="per"><button data-go="-1" aria-label="Previous" ${k <= first2 ? "disabled" : ""}>‹</button><b>${label(k)}</b><button data-go="1" aria-label="Next" ${k >= last ? "disabled" : ""}>›</button></div>`;
+    return `<div class="per"><button data-go="-1" aria-label="Previous" ${k <= first2 ? "disabled" : ""}>${svg("M15 5l-7 7 7 7")}</button><b>${label(k)}</b><button data-go="1" aria-label="Next" ${k >= last ? "disabled" : ""}>${svg("M9 5l7 7-7 7")}</button></div>`;
   };
   const savedIn = (l) => l.reduce((t, r) => t + (r.c === SAVE ? r.o : 0), 0);
   const byCat = (l) => {
@@ -1384,8 +1627,19 @@ Keep it private.
     }
   };
   const ACT = [["Add PDF", "plus", "i1", 'data-act="pick"'], ["Add cash", "cash", "i2", 'data-act="cash"'], ["Budgets", "gear", "i3", 'data-act="budget"'], ["New target", "save", "i4", 'data-act="goal"'], ["Invest", "up", "i5", 'data-tab="inv"'], ["Study abroad", "globe", "i6", 'data-tab="abr"'], ["Gifts", "gift", "i8", 'data-tab="occ"'], ["Ask", "chat", "i7", 'data-tab="ask"']];
-  const foryou = () => `<section class="full"><h2 class="shead">Grow and enjoy</h2><div class="strip">${[["inv", "Grow your money", "Bills, bonds, gold, land", 'data-tab="inv"'], ["abr", "Study abroad", "Plan your MSc money", 'data-tab="abr"'], ["bill", "Get certified", "SAP, Microsoft and more", 'data-tab="inv"'], ["occ", "Plan a gift", "Ideas with prices", 'data-tab="occ"'], ["fx", "Trader book", "Clients and your trades", 'data-tab="fx"']].map((x) => picTile(...x)).join("")}</div></section>`;
-  const shortcuts = () => `<div class="acts">${ACT.map((x) => `<button class="act" ${x[3]}>${tile(x[1], x[2])}${x[0]}</button>`).join("")}</div>`;
+  const foryou = () => `<section class="full"><h2 class="shead">Grow and enjoy</h2><div class="strip" tabindex="-1">${[["inv", "Grow your money", "Bills, bonds, gold, land", 'data-tab="inv"'], ["abr", "Study abroad", "Plan your MSc money", 'data-tab="abr"'], ["bill", "Get certified", "SAP, Microsoft and more", 'data-tab="inv"'], ["occ", "Plan a gift", "Ideas with prices", 'data-tab="occ"'], ["fx", "Trader book", "Clients and your trades", 'data-tab="fx"']].map((x) => picTile(...x)).join("")}</div><div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div></section>`;
+  const P2 = {
+    plus: '<path d="M8 3h11l7 7v16a3 3 0 01-3 3H8a3 3 0 01-3-3V6a3 3 0 013-3z" opacity=".45"/><path d="M19 3l7 7h-5a2 2 0 01-2-2zM14.200 14h3.600v3.700h3.700v3.600h-3.700V25h-3.600v-3.700h-3.700v-3.600h3.700z"/>',
+    cash: '<path d="M6 6h20a3 3 0 013 3v10H9a3 3 0 01-3-3z" opacity=".45"/><path d="M5 11h19a3 3 0 013 3v9a3 3 0 01-3 3H5a3 3 0 01-3-3v-9a3 3 0 013-3zm9.500 3.700a3.800 3.800 0 100 7.600 3.800 3.800 0 000-7.600z" fill-rule="evenodd"/>',
+    gear: '<path d="M14 5a12 12 0 1012.900 13.500H16a2 2 0 01-2-2z" opacity=".5"/><path d="M18 3a12 12 0 0111 11.500H19.500A1.500 1.500 0 0118 13z"/>',
+    save: '<path d="M16 3a13 13 0 100 26 13 13 0 000-26zm0 4.500a8.500 8.500 0 110 17 8.500 8.500 0 010-17z" fill-rule="evenodd" opacity=".45"/><path d="M16 11.500a4.500 4.500 0 104.500 4.500h-2L27 7.500V4l-3 .5L16.500 12z"/>',
+    up: '<path d="M4 20l6-3.500V28H5.500A1.500 1.500 0 014 26.500zM13 15l6-3.500V28h-6z" opacity=".5"/><path d="M22 10l6-3.500v20a1.500 1.500 0 01-1.500 1.500H22zM4 13.500L13.500 7l4 2L25 3.500h-4V1h8v7.500h-2.500V5.500L18 12l-4.300-2.100L5.500 15.500z"/>',
+    globe: '<path d="M8 15.500l8 3.800 8-3.800V22c0 2.500-4 4.500-8 4.500S8 24.500 8 22z" opacity=".5"/><path d="M16 4.500L31 11l-15 7L1 11zM27.500 13.500l2-1V21a1 1 0 01-2 0z"/>',
+    gift: '<path d="M5 16h22v10a3 3 0 01-3 3H8a3 3 0 01-3-3z" opacity=".5"/><path d="M4.500 9h23A1.500 1.500 0 0129 10.500V15H3v-4.500A1.500 1.500 0 014.500 9zM14.300 15h3.400v14h-3.400zM16 9c-6 0-8.500-2-8.500-4.300C7.500 1 14 .5 16 9zm0 0c6 0 8.500-2 8.500-4.300C24.500 1 18 .5 16 9z"/>',
+    chat: '<path d="M12 11h15a3 3 0 013 3v9a3 3 0 01-3 3v4l-5-4H12a3 3 0 01-3-3v-9a3 3 0 013-3z" opacity=".5"/><path d="M5 3h15a3 3 0 013 3v8a3 3 0 01-3 3h-9l-5 4v-4H5a3 3 0 01-3-3V6a3 3 0 013-3zm3 5.500a1.600 1.600 0 100 3.200 1.600 1.600 0 000-3.200zm4.600 0a1.600 1.600 0 100 3.200 1.600 1.600 0 000-3.200zm4.600 0a1.600 1.600 0 100 3.200 1.600 1.600 0 000-3.200z" fill-rule="evenodd"/>'
+  };
+  const tile2 = (n, c) => `<span class="tile ${c}"><svg class="p2" viewBox="0 0 32 32" aria-hidden="true">${P2[n]}</svg></span>`;
+  const shortcuts = () => `<div class="acts">${ACT.map((x) => `<button class="act" ${x[3]}>${tile2(x[1], x[2])}${x[0]}</button>`).join("")}</div>`;
   let ro;
   const income = (r) => r.i > 0 && !NOT.has(r.c);
   const needOf = () => {
@@ -1400,7 +1654,7 @@ Keep it private.
   const copy = (o) => typeof structuredClone === "function" ? structuredClone(o) : JSON.parse(JSON.stringify(o));
   const D = () => {
     const d = $("dlg");
-    if (!d.open && d.classList.contains("gd")) d.classList.remove("gd");
+    if (!d.open) d.classList.remove("gd", "dwd0");
     return d;
   }, nv = (id) => Math.round(parseFloat(String($(id).value).replace(/[^\d.]/g, "")) * 100) / 100 || 0;
   async function keep(msg, quiet) {
@@ -1420,6 +1674,7 @@ Keep it private.
   let prompter = null, deskApp = null;
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
+    if (/SamsungBrowser/.test(navigator.userAgent)) return;
     prompter = e;
     if (ui.tab === "rec") draw2();
     if ($("gbox")) $("gbox").innerHTML = getSteps();
@@ -1432,9 +1687,27 @@ Keep it private.
   const inApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, canGet = () => !!window.PWA && !inApp();
   const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
   const UA = navigator.userAgent, isAnd = /Android/.test(UA), inChat = /FBAN|FBAV|Instagram|; wv\)|musical_ly|TikTok|Snapchat|Twitter|Line\//.test(UA);
+  const samsung = /SamsungBrowser/.test(UA);
   const inChrome = () => "intent://" + location.host + location.pathname + "?get#Intent;scheme=https;package=com.android.chrome;end";
-  const getHow = () => inChat ? isAnd ? ["Tap Open in Chrome above.", "Tap Install now."] : ["Tap the three dots or the compass icon on this page.", "Choose Open in browser, or Open in Safari.", "Follow the steps shown there."] : isIos ? ["Tap the Share button, the square with an arrow pointing up. If you do not see it, open this page in Safari.", "Scroll down and tap Add to Home Screen, then Add.", "Open TRUESAVINGS from its new icon and create your sign-in there."] : /SamsungBrowser/.test(UA) ? ["Tap the menu with three lines at the bottom right.", "Tap Add page to, then Home screen.", "Open TRUESAVINGS from its new icon."] : isAnd ? ["Tap the three dots, or the browser’s menu.", "Tap Install app or Add to Home screen.", "Open TRUESAVINGS from its new icon."] : ["Open this page in Chrome or Edge.", "Click the install icon at the right of the address bar, or open the three-dot menu and choose Install.", "Open TRUESAVINGS from its new icon."];
-  const getSteps = () => prompter ? '<button class="go" data-act="install" style="width:100%">Install now</button>' : `${inChat && isAnd ? `<a class="btn" href="${inChrome()}" style="margin-bottom:14px">Open in Chrome</a>` : ""}<ol style="margin:0;padding-left:22px;display:grid;gap:10px">${getHow().map((s) => `<li>${s}</li>`).join("")}</ol><p class="dim" style="margin-top:12px">You can also use it here without installing. Tap Close.</p>`;
+  const getHow = () => inChat ? isAnd ? ["Tap Open in Chrome above.", "Tap Install now."] : ["Tap the three dots or the compass icon on this page.", "Choose Open in browser, or Open in Safari.", "Follow the steps shown there."] : isIos ? [`Tap the Share button <span class="k">${svg("M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1")}</span> at the bottom or top of the screen. If you do not see it, tap the three dots first.`, `Scroll down and tap <b>Add to Home Screen</b> <span class="k">${svg("M4 4h16v16H4zM12 8v8M8 12h8")}</span>, then <b>Add</b>.`, "Open TRUESAVINGS from its new icon and create your sign-in there."] : samsung ? ["Tap <b>Open in Chrome</b> above.", "In Chrome, tap <b>Install now</b>, or the three dots and then <b>Add to Home screen</b>.", "Open TRUESAVINGS from its new icon."] : isAnd ? ["Tap the three dots, or the browser’s menu.", "Tap Install app or Add to Home screen.", "Open TRUESAVINGS from its new icon."] : ["Open this page in Chrome or Edge.", "Click the install icon at the right of the address bar, or open the three-dot menu and choose Install.", "Open TRUESAVINGS from its new icon."];
+  const getSteps = () => prompter ? '<button class="go" data-act="install" style="width:100%">Install now</button>' : `${samsung ? '<p style="margin-bottom:14px">Samsung’s browser may block the install. Chrome works.</p>' : ""}${(inChat || samsung) && isAnd ? `<a class="btn" href="${inChrome()}" style="margin-bottom:14px">Open in Chrome</a>` : ""}<ol style="margin:0;padding-left:22px;display:grid;gap:10px">${getHow().map((s) => `<li>${s}</li>`).join("")}</ol>`;
+  const step2 = (ic, t) => `<div class="ins"><span class="k big">${svg(ic)}</span><b>${t}</b></div>`;
+  const offerApp = () => {
+    if (!canGet() || !(isIos || isAnd)) return;
+    try {
+      if (localStorage.getItem("my-spending-offered")) return;
+    } catch {
+      return;
+    }
+    setTimeout(() => {
+      if (D().open || rv || busy || /INPUT/.test(document.activeElement.tagName)) return;
+      try {
+        localStorage.setItem("my-spending-offered", "1");
+      } catch {
+      }
+      getApp2();
+    }, 1500);
+  };
   const getBtn = () => canGet() ? '<button data-act="getapp">Get the app on this device</button>' : "";
   const statements = (all) => {
     var _a2, _b;
@@ -1500,6 +1773,7 @@ Keep it private.
     await rewrite([...out, ["auth", a], ["key", stay ? k : void 0]]);
     auth = a;
     ck = k;
+    fresh = raw;
     if (tabs) tabs.postMessage(1);
     return code;
   }
@@ -1508,6 +1782,51 @@ Keep it private.
     auth = null;
     ck = null;
     if (tabs) tabs.postMessage(1);
+  }
+  let bioOk = false, fresh = null;
+  if (canLock() && window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then((v) => {
+    bioOk = v;
+    if (v && ui.tab === "rec" && !locked()) draw2();
+  }).catch(() => {
+  });
+  const bioName = () => isIos ? "Face ID or Touch ID" : "fingerprint", rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+  const bioKey = async (secret) => {
+    const m = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: new TextEncoder().encode("truesavings") }, m, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  };
+  const prfOf = (c) => {
+    const p = c && c.getClientExtensionResults().prf;
+    return p && p.results && p.results.first ? p.results.first : null;
+  };
+  const bioAsk = (id, salt) => navigator.credentials.get({ publicKey: { challenge: rand(32), rpId: location.hostname, allowCredentials: [{ type: "public-key", id, transports: ["internal"] }], userVerification: "required", timeout: 6e4, extensions: { prf: { eval: { first: salt } } } } }).then(prfOf);
+  async function bioSave(id, salt, secret, raw) {
+    const x = { ...auth, b: { id: b64(id), salt: b64(salt), box: await seal(b64(raw), await bioKey(secret)) } };
+    await rewrite([["auth", x], ["key", void 0]]);
+    auth = x;
+    if (tabs) tabs.postMessage(1);
+  }
+  async function bioIn() {
+    loginMsg = "";
+    try {
+      const s = await bioAsk(un64(auth.b.id), un64(auth.b.salt));
+      if (!s) throw 0;
+      ck = await aes(un64(await unseal(auth.b.box, await bioKey(s))));
+    } catch {
+      ck = null;
+      loginMsg = `Your ${bioName()} was not accepted. Try again, or use your password.`;
+      draw2();
+      return;
+    }
+    await enter();
+  }
+  async function bioOff() {
+    const x = { ...auth };
+    delete x.b;
+    await rewrite([["auth", x]]);
+    auth = x;
+    if (tabs) tabs.postMessage(1);
+    draw2();
+    toast2("Turned off. Use your password to sign in.");
   }
   const passBox = (id, l, ac) => `<label>${l}<input type="password" id="${id}" autocomplete="${ac}" minlength="${ac === "new-password" ? 8 : 1}" required></label>`;
   const showBox = '<label class="chk"><input type="checkbox" data-show>Show password</label>';
@@ -1556,15 +1875,20 @@ Keep it private.
       draw2();
       scrollTo(0, 0);
       showCode2(code, () => {
-        shared();
-        greet2();
+        const go = () => {
+          shared();
+          greet2();
+        }, raw = fresh;
+        fresh = null;
+        if (bioOk && raw) bioSheet2(raw, go);
+        else go();
       });
     } catch {
       loginMsg = "That could not be saved on this device. Please try again.";
       draw2();
     }
   }
-  const lockPanel = () => canLock() && !demo ? `<section class="panel stackv"><h2 style="margin:0">Sign-in</h2>${auth ? `<p>Signed in as <b>${esc(auth.user)}</b>. Your records are locked with your password on this device.</p><button class="go" data-act="signout">Sign out</button><button data-act="lchange">Change password</button><button data-act="lcode">${auth.r ? "Make a new recovery code" : "Make a recovery code"}</button><button data-act="loff">Turn off the password</button>` : '<p>Add a password so only you can open your records on this device.</p><button class="go" data-act="lon">Protect with a password</button>'}</section>` : "";
+  const lockPanel = () => canLock() && !demo ? `<section class="panel stackv"><h2 style="margin:0">Sign-in</h2>${auth ? `<p>Signed in as <b>${esc(auth.user)}</b>. Your records are locked with your password on this device.</p>${auth.b ? `<p class="good"><b>${isIos ? "Face ID or Touch ID" : "Fingerprint"} is on.</b></p><button data-act="biooff">Turn off ${bioName()}</button>` : bioOk ? `<button class="go" data-act="bioon">Use ${isIos ? "" : "my "}${bioName()}</button>` : ""}<button data-act="signout">Sign out</button><button data-act="lchange">Change password</button><button data-act="lcode">${auth.r ? "Make a new recovery code" : "Make a recovery code"}</button><button data-act="loff">Turn off the password</button>` : '<p>Add a password so only you can open your records on this device.</p><button class="go" data-act="lon">Protect with a password</button>'}</section>` : "";
   const RG = { w: "Week", m: "Month", q: "Quarter", y: "Year", a: "All", c: "Dates" };
   const addM = (s, n) => {
     const t = day(s);
@@ -1580,24 +1904,47 @@ Keep it private.
   const mine2 = () => set.name || "";
   const ava = (z = 44) => set.photo ? `<img class="ava" src="${esc(set.photo)}" alt="Your photo" width="${z}" height="${z}" style="width:${z}px;height:${z}px">` : `<span class="ava" style="width:${z}px;height:${z}px">${mine2() ? esc(mine2()[0].toUpperCase()) : svg(I.user)}</span>`;
   const PIC = {
-    list: '<rect width="160" height="104" fill="#CFE9EF"/><rect x="0" y="84" width="160" height="20" rx="0" fill="#B4DAE3" /><path d="M52 14H108V88l-7-5-7 5-7-5-7 5-7-5-7 5-7-5-7 5z" fill="#fff" /><circle cx="65" cy="30" r="6" fill="#F05323"/><path d="M77 27H98M77 34H90" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="65" cy="49" r="6" fill="#0B6478"/><path d="M77 46H98M77 53H86" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="65" cy="68" r="6" fill="#F7A93B"/><path d="M77 65H98M77 72H93" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="116" cy="66" r="15" fill="#053844"/><circle cx="116" cy="66" r="10" fill="#9CD2DE"/><path d="M127 77L138 88" fill="none" stroke="#053844" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />',
-    ask: '<rect width="160" height="104" fill="#FCD9C8"/><path d="M26 22H100a10 10 0 0110 10V58a10 10 0 01-10 10H56L40 82V68H26A10 10 0 0116 58V32A10 10 0 0126 22z" fill="#053844" /><path d="M34 38H92M34 50H74" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><path d="M84 50H136a9 9 0 019 9V79a9 9 0 01-9 9H130v11L117 88H84a9 9 0 01-9-9V59a9 9 0 019-9z" fill="#F05323" /><circle cx="95" cy="69" r="4" fill="#fff"/><circle cx="110" cy="69" r="4" fill="#fff"/><circle cx="125" cy="69" r="4" fill="#fff"/>',
-    stm: '<rect width="160" height="104" fill="#D8EFE0"/><rect x="0" y="86" width="160" height="18" rx="0" fill="#BFE2CB" /><rect x="53" y="8" width="54" height="88" rx="9" fill="#053844" /><rect x="58" y="16" width="44" height="70" rx="3" fill="#fff" /><circle cx="80" cy="91" r="2.5" fill="#6A8C94"/><path d="M66 24H88l8 8V60H66z" fill="#FFE3D8" /><path d="M88 24v8h8z" fill="#F05323" /><path d="M72 40H90M72 47H86" fill="none" stroke="#F05323" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="80" cy="72" r="11" fill="#00622C"/><path d="M80 66V78M75 73L80 78L85 73" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><path d="M18 58c0-14 14-14 14 0 0 10-7 14-7 28h0c0-14-7-18-7-28z" fill="#6DBE8B" /><path d="M128 64c0-12 12-12 12 0 0 8-6 10-6 22 0-12-6-14-6-22z" fill="#6DBE8B" />',
-    rem: '<rect width="160" height="104" fill="#FFEBD0"/><rect x="0" y="88" width="160" height="16" rx="0" fill="#FBDDB4" /><rect x="34" y="22" width="76" height="68" rx="8" fill="#fff" /><path d="M34 40V30a8 8 0 018-8H102a8 8 0 018 8V40z" fill="#E8383D" /><path d="M52 16V28M92 16V28" fill="none" stroke="#053844" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><rect x="43" y="48" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="43" y="61" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="43" y="74" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="58" y="48" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="58" y="61" width="9" height="8" rx="2" fill="#F7A93B" /><rect x="58" y="74" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="73" y="48" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="73" y="61" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="73" y="74" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="88" y="48" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="88" y="61" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="88" y="74" width="9" height="8" rx="2" fill="#DCE8EA" /><path d="M116 44c12 0 16 9 16 20 0 8 3 10 6 14H94c3-4 6-6 6-14 0-11 4-20 16-20z" fill="#053844" /><circle cx="116" cy="42" r="4" fill="#053844"/><path d="M109 81a7 7 0 0014 0z" fill="#F05323" />',
-    inv: '<rect width="160" height="104" fill="#2B1F75"/><rect x="0" y="90" width="160" height="14" rx="0" fill="#1D1454" /><path d="M22 72L40 84V90H22z" fill="#F7A93B" /><path d="M46 62L64 50V90H46z" fill="#F05323" /><path d="M70 48L88 34V90H70z" fill="#E8383D" /><path d="M94 34L112 18V90H94z" fill="#fff" /><circle cx="134" cy="34" r="14" fill="#F7A93B"/><circle cx="134" cy="34" r="10.36" fill="#FFC667"/><path d="M130.36 38.480000000000004V29.52L137.64 38.480000000000004V29.52M127.7 34H140.3" fill="none" stroke="#8A5200" stroke-width="1.82" stroke-linecap="round" stroke-linejoin="round" /><path d="M134 90V70" fill="none" stroke="#6DBE8B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /><path d="M134 72c0-10 8-14 16-14 0 10-6 14-16 14z" fill="#6DBE8B" /><path d="M134 78c0-8-7-12-14-12 0 9 6 12 14 12z" fill="#3F9A62" />',
-    abr: '<rect width="160" height="104" fill="#BFE3EC"/><circle cx="80" cy="104" r="56" fill="#0B6478"/><path d="M44 74c12-8 20 2 30-4s6-14 16-16 18 6 26 4c14 12 20 28 20 46H26c2-12 8-22 18-30z" fill="#3F9A62" /><path d="M96 66c-10 6-2 14-12 18s-6 12-2 20h40c4-14-8-40-26-38z" fill="#2E7F4E" /><path d="M20 60C40 30 80 14 116 26" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 8"/><path d="M112 14l28 6c5 1 5 7 0 7l-13 0-10 14h-6l4-15-9-1-5 6h-4l2-9-3-9h4l5 6 9 0z" fill="#fff" /><path d="M54 34L80 24L106 34L80 44z" fill="#053844" /><path d="M64 39V50c8 6 24 6 32 0V39L80 45z" fill="#0A4A57" /><path d="M104 35V50" fill="none" stroke="#F7A93B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="104" cy="52" r="3.5" fill="#F7A93B"/>',
-    fx: '<rect width="160" height="104" fill="#1B1B24"/><path d="M14 30H146M14 52H146M14 74H146" fill="none" stroke="#3A3A47" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /><path d="M24 56V90" fill="none" stroke="#E8383D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="19" y="62" width="10" height="20" rx="2" fill="#E8383D" /><path d="M42 50V84" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="37" y="56" width="10" height="20" rx="2" fill="#6DBE8B" /><path d="M60 40V72" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="55" y="46" width="10" height="18" rx="2" fill="#6DBE8B" /><path d="M78 44V76" fill="none" stroke="#E8383D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="73" y="50" width="10" height="18" rx="2" fill="#E8383D" /><path d="M96 30V66" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="91" y="36" width="10" height="20" rx="2" fill="#6DBE8B" /><path d="M114 22V54" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="109" y="28" width="10" height="18" rx="2" fill="#6DBE8B" /><path d="M132 12V44" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="127" y="18" width="10" height="18" rx="2" fill="#6DBE8B" /><path d="M20 82L44 68L64 58L82 62L100 44L118 34L136 20" fill="none" stroke="#F7A93B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />',
-    occ: '<rect width="160" height="104" fill="#FBD3CC"/><rect x="0" y="88" width="160" height="16" rx="0" fill="#F5B9AF" /><path d="M118 40c0-12 20-12 20 0 0 9-6 13-10 16-4-3-10-7-10-16z" fill="#F7A93B" /><path d="M128 57C124 68 132 76 127 88" fill="none" stroke="#053844" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /><path d="M22 34c0-11 18-11 18 0 0 8-5 12-9 14-4-2-9-6-9-14z" fill="#0B6478" /><path d="M31 49C35 62 27 72 32 88" fill="none" stroke="#053844" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="52" y="50" width="56" height="40" rx="4" fill="#E8383D" /><rect x="47" y="40" width="66" height="14" rx="4" fill="#F05323" /><rect x="74" y="40" width="12" height="50" rx="0" fill="#fff" /><path d="M80 40C62 40 56 22 68 20c8 0 12 12 12 20zM80 40C98 40 104 22 92 20c-8 0-12 12-12 20z" fill="#fff" /><circle cx="80" cy="38" r="5" fill="#F7A93B"/>',
-    how: '<rect width="160" height="104" fill="#D5EBF0"/><rect x="22" y="16" width="116" height="68" rx="8" fill="#053844" /><rect x="28" y="22" width="104" height="56" rx="4" fill="#0F5060" /><circle cx="80" cy="50" r="18" fill="#F05323"/><path d="M74 40L92 50L74 60z" fill="#fff" /><rect x="30" y="90" width="100" height="5" rx="2.5" fill="#9FC9D3" /><rect x="30" y="90" width="46" height="5" rx="2.5" fill="#F05323" /><circle cx="76" cy="92.5" r="6" fill="#F05323"/>',
-    share: '<rect width="160" height="104" fill="#E3F1D9"/><path d="M52 52L104 26M52 52L104 78" fill="none" stroke="#053844" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /><circle cx="48" cy="52" r="18" fill="#00622C"/><circle cx="108" cy="24" r="14" fill="#F05323"/><circle cx="108" cy="80" r="14" fill="#F7A93B"/><path d="M36 48L58 41L52 63L46 55z" fill="#fff"/><path d="M108 18V30M102 24H114" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><path d="M103 80L107 84L114 76" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />',
-    get: '<rect width="160" height="104" fill="#D5EBF0"/><rect x="56" y="10" width="48" height="86" rx="9" fill="#053844" /><rect x="61" y="18" width="38" height="66" rx="3" fill="#fff" /><path d="M66 60L73 66V74H66z" fill="#F7A93B" /><path d="M75 56L82 51V74H75z" fill="#F05323" /><path d="M84 47L93 39V74H84z" fill="#E8383D" /><circle cx="116" cy="70" r="15" fill="#00622C"/><path d="M116 62V78M110 72L116 78L122 72" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />',
+    list: '<rect width="160" height="104" fill="#CFE9EF"/><rect x="0" y="84" width="160" height="20" rx="0" fill="#B4DAE3" /><path d="M52 14H108V88l-7-5-7 5-7-5-7 5-7-5-7 5-7-5-7 5z" fill="#fff" /><circle cx="65" cy="30" r="6" fill="#F05323"/><path d="M77 27H98M77 34H90" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="65" cy="49" r="6" fill="#0B6478"/><path d="M77 46H98M77 53H86" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="65" cy="68" r="6" fill="#F7A93B"/><path d="M77 65H98M77 72H93" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><g class="look"><circle cx="116" cy="66" r="15" fill="#053844"/><circle cx="116" cy="66" r="10" fill="#9CD2DE"/><path d="M127 77L138 88" fill="none" stroke="#053844" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g>',
+    ask: '<rect width="160" height="104" fill="#FCD9C8"/><path d="M26 22H100a10 10 0 0110 10V58a10 10 0 01-10 10H56L40 82V68H26A10 10 0 0116 58V32A10 10 0 0126 22z" fill="#053844" /><path d="M34 38H92M34 50H74" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><g class="bob"><path d="M84 50H136a9 9 0 019 9V79a9 9 0 01-9 9H130v11L117 88H84a9 9 0 01-9-9V59a9 9 0 019-9z" fill="#F05323" /><circle class="ty ty1" cx="95" cy="69" r="4" fill="#fff"/><circle class="ty ty2" cx="110" cy="69" r="4" fill="#fff"/><circle class="ty ty3" cx="125" cy="69" r="4" fill="#fff"/></g>',
+    stm: '<rect width="160" height="104" fill="#D8EFE0"/><rect x="0" y="86" width="160" height="18" rx="0" fill="#BFE2CB" /><rect x="53" y="8" width="54" height="88" rx="9" fill="#053844" /><rect x="58" y="16" width="44" height="70" rx="3" fill="#fff" /><circle cx="80" cy="91" r="2.5" fill="#6A8C94"/><path d="M66 24H88l8 8V60H66z" fill="#FFE3D8" /><path d="M88 24v8h8z" fill="#F05323" /><path d="M72 40H90M72 47H86" fill="none" stroke="#F05323" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="80" cy="72" r="11" fill="#00622C"/><g class="drop"><path d="M80 66V78M75 73L80 78L85 73" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></g><path d="M18 58c0-14 14-14 14 0 0 10-7 14-7 28h0c0-14-7-18-7-28z" fill="#6DBE8B" /><path d="M128 64c0-12 12-12 12 0 0 8-6 10-6 22 0-12-6-14-6-22z" fill="#6DBE8B" />',
+    rem: '<rect width="160" height="104" fill="#FFEBD0"/><rect x="0" y="88" width="160" height="16" rx="0" fill="#FBDDB4" /><rect x="34" y="22" width="76" height="68" rx="8" fill="#fff" /><path d="M34 40V30a8 8 0 018-8H102a8 8 0 018 8V40z" fill="#E8383D" /><path d="M52 16V28M92 16V28" fill="none" stroke="#053844" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><rect x="43" y="48" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="43" y="61" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="43" y="74" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="58" y="48" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="58" y="61" width="9" height="8" rx="2" fill="#F7A93B" /><rect x="58" y="74" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="73" y="48" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="73" y="61" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="73" y="74" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="88" y="48" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="88" y="61" width="9" height="8" rx="2" fill="#DCE8EA" /><rect x="88" y="74" width="9" height="8" rx="2" fill="#DCE8EA" /><g class="ring"><path d="M116 44c12 0 16 9 16 20 0 8 3 10 6 14H94c3-4 6-6 6-14 0-11 4-20 16-20z" fill="#053844" /><circle cx="116" cy="42" r="4" fill="#053844"/><path d="M109 81a7 7 0 0014 0z" fill="#F05323" /></g>',
+    inv: '<rect width="160" height="104" fill="#2B1F75"/><rect x="0" y="90" width="160" height="14" rx="0" fill="#1D1454" /><path class="m1 d0" d="M22 72L40 84V90H22z" fill="#F7A93B" /><path class="m1 d1" d="M46 62L64 50V90H46z" fill="#F05323" /><path class="m1 d2" d="M70 48L88 34V90H70z" fill="#E8383D" /><path class="m1 d3" d="M94 34L112 18V90H94z" fill="#fff" /><g class="spin"><circle cx="134" cy="34" r="14" fill="#F7A93B"/><circle cx="134" cy="34" r="10.36" fill="#FFC667"/><path d="M130.36 38.480000000000004V29.52L137.64 38.480000000000004V29.52M127.7 34H140.3" fill="none" stroke="#8A5200" stroke-width="1.82" stroke-linecap="round" stroke-linejoin="round" /></g><g class="sway"><path d="M134 90V70" fill="none" stroke="#6DBE8B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /><path d="M134 72c0-10 8-14 16-14 0 10-6 14-16 14z" fill="#6DBE8B" /><path d="M134 78c0-8-7-12-14-12 0 9 6 12 14 12z" fill="#3F9A62" /></g>',
+    abr: '<rect width="160" height="104" fill="#BFE3EC"/><circle cx="80" cy="104" r="56" fill="#0B6478"/><path d="M44 74c12-8 20 2 30-4s6-14 16-16 18 6 26 4c14 12 20 28 20 46H26c2-12 8-22 18-30z" fill="#3F9A62" /><path d="M96 66c-10 6-2 14-12 18s-6 12-2 20h40c4-14-8-40-26-38z" fill="#2E7F4E" /><path d="M20 60C40 30 80 14 116 26" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 8"/><g class="fly"><path d="M112 14l28 6c5 1 5 7 0 7l-13 0-10 14h-6l4-15-9-1-5 6h-4l2-9-3-9h4l5 6 9 0z" fill="#fff" /></g><g class="bob"><path d="M54 34L80 24L106 34L80 44z" fill="#053844" /><path d="M64 39V50c8 6 24 6 32 0V39L80 45z" fill="#0A4A57" /><path d="M104 35V50" fill="none" stroke="#F7A93B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="104" cy="52" r="3.5" fill="#F7A93B"/></g>',
+    fx: '<rect width="160" height="104" fill="#1B1B24"/><path d="M14 30H146M14 52H146M14 74H146" fill="none" stroke="#3A3A47" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /><path d="M24 56V90" fill="none" stroke="#E8383D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="19" y="62" width="10" height="20" rx="2" fill="#E8383D" /><path d="M42 50V84" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="37" y="56" width="10" height="20" rx="2" fill="#6DBE8B" /><path d="M60 40V72" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="55" y="46" width="10" height="18" rx="2" fill="#6DBE8B" /><path d="M78 44V76" fill="none" stroke="#E8383D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="73" y="50" width="10" height="18" rx="2" fill="#E8383D" /><path d="M96 30V66" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="91" y="36" width="10" height="20" rx="2" fill="#6DBE8B" /><path d="M114 22V54" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="109" y="28" width="10" height="18" rx="2" fill="#6DBE8B" /><path d="M132 12V44" fill="none" stroke="#6DBE8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="127" y="18" width="10" height="18" rx="2" fill="#6DBE8B" /><path class="line" d="M20 82L44 68L64 58L82 62L100 44L118 34L136 20" fill="none" stroke="#F7A93B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />',
+    occ: '<rect width="160" height="104" fill="#FBD3CC"/><rect x="0" y="88" width="160" height="16" rx="0" fill="#F5B9AF" /><g class="bob"><path d="M118 40c0-12 20-12 20 0 0 9-6 13-10 16-4-3-10-7-10-16z" fill="#F7A93B" /><path d="M128 57C124 68 132 76 127 88" fill="none" stroke="#053844" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></g><g class="bob2"><path d="M22 34c0-11 18-11 18 0 0 8-5 12-9 14-4-2-9-6-9-14z" fill="#0B6478" /><path d="M31 49C35 62 27 72 32 88" fill="none" stroke="#053844" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></g><rect x="52" y="50" width="56" height="40" rx="4" fill="#E8383D" /><rect x="47" y="40" width="66" height="14" rx="4" fill="#F05323" /><rect x="74" y="40" width="12" height="50" rx="0" fill="#fff" /><path d="M80 40C62 40 56 22 68 20c8 0 12 12 12 20zM80 40C98 40 104 22 92 20c-8 0-12 12-12 20z" fill="#fff" /><circle cx="80" cy="38" r="5" fill="#F7A93B"/>',
+    how: '<rect width="160" height="104" fill="#D5EBF0"/><rect x="22" y="16" width="116" height="68" rx="8" fill="#053844" /><rect x="28" y="22" width="104" height="56" rx="4" fill="#0F5060" /><g class="beat"><circle cx="80" cy="50" r="18" fill="#F05323"/><path d="M74 40L92 50L74 60z" fill="#fff" /></g><rect x="30" y="90" width="100" height="5" rx="2.5" fill="#9FC9D3" /><rect x="30" y="90" width="46" height="5" rx="2.5" fill="#F05323" /><circle cx="76" cy="92.5" r="6" fill="#F05323"/>',
+    share: '<rect width="160" height="104" fill="#E3F1D9"/><path d="M52 52L104 26M52 52L104 78" fill="none" stroke="#053844" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /><circle cx="48" cy="52" r="18" fill="#00622C"/><circle cx="108" cy="24" r="14" fill="#F05323"/><circle cx="108" cy="80" r="14" fill="#F7A93B"/><g class="beat"><path d="M36 48L58 41L52 63L46 55z" fill="#fff"/></g><path d="M108 18V30M102 24H114" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><path d="M103 80L107 84L114 76" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />',
+    get: '<rect width="160" height="104" fill="#D5EBF0"/><rect x="56" y="10" width="48" height="86" rx="9" fill="#053844" /><rect x="61" y="18" width="38" height="66" rx="3" fill="#fff" /><path d="M66 60L73 66V74H66z" fill="#F7A93B" /><path d="M75 56L82 51V74H75z" fill="#F05323" /><path d="M84 47L93 39V74H84z" fill="#E8383D" /><circle cx="116" cy="70" r="15" fill="#00622C"/><g class="drop"><path d="M116 62V78M110 72L116 78L122 72" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" /></g>',
     bill: '<rect width="160" height="104" fill="#D8EFE0"/><rect x="26" y="22" width="108" height="62" rx="5" fill="#fff" /><rect x="31" y="27" width="98" height="52" rx="3" fill="none" stroke="#6DBE8B" stroke-width="2"/><path d="M44 40H92M44 50H82" fill="none" stroke="#053844" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /><path d="M44 66H70" fill="none" stroke="#9DB6BC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="110" cy="58" r="13" fill="#F05323"/><circle cx="110" cy="58" r="8" fill="#F7A93B"/><path d="M103 68L100 86L110 80L120 86L117 68z" fill="#F05323" />',
-    bond: '<rect width="160" height="104" fill="#CFE9EF"/><rect x="0" y="88" width="160" height="16" rx="0" fill="#B4DAE3" /><path d="M80 14L132 38H28z" fill="#053844" /><rect x="32" y="40" width="96" height="7" rx="0" fill="#0B6478" /><rect x="38" y="49" width="11" height="30" rx="0" fill="#fff" /><rect x="61" y="49" width="11" height="30" rx="0" fill="#fff" /><rect x="88" y="49" width="11" height="30" rx="0" fill="#fff" /><rect x="111" y="49" width="11" height="30" rx="0" fill="#fff" /><rect x="28" y="80" width="104" height="8" rx="0" fill="#053844" /><circle cx="80" cy="30" r="5" fill="#F7A93B"/><circle cx="134" cy="76" r="12" fill="#F7A93B"/><circle cx="134" cy="76" r="8.879999999999999" fill="#FFC667"/><path d="M130.88 79.84V72.16L137.12 79.84V72.16M128.6 76H139.4" fill="none" stroke="#8A5200" stroke-width="1.56" stroke-linecap="round" stroke-linejoin="round" />',
+    bond: '<rect width="160" height="104" fill="#CFE9EF"/><rect x="0" y="88" width="160" height="16" rx="0" fill="#B4DAE3" /><path d="M80 14L132 38H28z" fill="#053844" /><rect x="32" y="40" width="96" height="7" rx="0" fill="#0B6478" /><rect x="38" y="49" width="11" height="30" rx="0" fill="#fff" /><rect x="61" y="49" width="11" height="30" rx="0" fill="#fff" /><rect x="88" y="49" width="11" height="30" rx="0" fill="#fff" /><rect x="111" y="49" width="11" height="30" rx="0" fill="#fff" /><rect x="28" y="80" width="104" height="8" rx="0" fill="#053844" /><circle cx="80" cy="30" r="5" fill="#F7A93B"/><g class="spin"><circle cx="134" cy="76" r="12" fill="#F7A93B"/><circle cx="134" cy="76" r="8.879999999999999" fill="#FFC667"/><path d="M130.88 79.84V72.16L137.12 79.84V72.16M128.6 76H139.4" fill="none" stroke="#8A5200" stroke-width="1.56" stroke-linecap="round" stroke-linejoin="round" /></g>',
     fund: '<rect width="160" height="104" fill="#FFEBD0"/><rect x="0" y="86" width="160" height="18" rx="0" fill="#FBDDB4" /><path d="M28 86v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="44" cy="81" rx="16" ry="5" fill="#F7A93B"/><path d="M28 78v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="44" cy="73" rx="16" ry="5" fill="#F7A93B"/><path d="M28 70v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="44" cy="65" rx="16" ry="5" fill="#FFC667"/><path d="M64 86v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="80" cy="81" rx="16" ry="5" fill="#F7A93B"/><path d="M64 78v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="80" cy="73" rx="16" ry="5" fill="#F7A93B"/><path d="M64 70v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="80" cy="65" rx="16" ry="5" fill="#F7A93B"/><path d="M64 62v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="80" cy="57" rx="16" ry="5" fill="#F7A93B"/><path d="M64 54v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="80" cy="49" rx="16" ry="5" fill="#FFC667"/><path d="M100 86v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="116" cy="81" rx="16" ry="5" fill="#F7A93B"/><path d="M100 78v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="116" cy="73" rx="16" ry="5" fill="#F7A93B"/><path d="M100 70v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="116" cy="65" rx="16" ry="5" fill="#F7A93B"/><path d="M100 62v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="116" cy="57" rx="16" ry="5" fill="#F7A93B"/><path d="M100 54v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="116" cy="49" rx="16" ry="5" fill="#F7A93B"/><path d="M100 46v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="116" cy="41" rx="16" ry="5" fill="#F7A93B"/><path d="M100 38v-5h32v5a16 5 0 01-32 0z" fill="#D98718" /><ellipse cx="116" cy="33" rx="16" ry="5" fill="#FFC667"/><path d="M40 48L78 34L116 14" fill="none" stroke="#F05323" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" /><path d="M121 8L122 22L109 17z" fill="#F05323" />',
-    gold: '<rect width="160" height="104" fill="#3B2A10"/><path d="M50 56H78L86 78H42z" fill="#F7A93B" /><path d="M50 56H78L74 50H54z" fill="#FFD78A" /><path d="M86 56H114L122 78H78z" fill="#E8962A" /><path d="M86 56H114L110 50H90z" fill="#FFD78A" /><path d="M68 32H96L104 54H60z" fill="#FFBE55" /><path d="M68 32H96L92 26H72z" fill="#FFE3AE" /><path d="M122 22V34M116 28H128M36 34V42M32 38H40" fill="none" stroke="#FFE3AE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />',
-    land: '<rect width="160" height="104" fill="#BFE3EC"/><circle cx="132" cy="22" r="10" fill="#F7A93B"/><path d="M0 62C40 46 90 74 160 52V104H0z" fill="#6DBE8B" /><path d="M0 80C50 62 100 92 160 74V104H0z" fill="#3F9A62" /><rect x="56" y="46" width="42" height="32" rx="0" fill="#fff" /><path d="M50 48L77 26L104 48z" fill="#E8383D" /><rect x="71" y="58" width="12" height="20" rx="0" fill="#053844" /><rect x="86" y="53" width="8" height="8" rx="0" fill="#9CD2DE" /><path d="M118 60V84" fill="none" stroke="#7A4B00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /><circle cx="118" cy="52" r="12" fill="#00622C"/><rect x="16" y="58" width="22" height="14" rx="2" fill="#F7A93B" /><path d="M27 72V86" fill="none" stroke="#7A4B00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />'
+    gold: '<rect width="160" height="104" fill="#3B2A10"/><path d="M50 56H78L86 78H42z" fill="#F7A93B" /><path d="M50 56H78L74 50H54z" fill="#FFD78A" /><path d="M86 56H114L122 78H78z" fill="#E8962A" /><path d="M86 56H114L110 50H90z" fill="#FFD78A" /><path d="M68 32H96L104 54H60z" fill="#FFBE55" /><path d="M68 32H96L92 26H72z" fill="#FFE3AE" /><g class="tw"><path d="M122 22V34M116 28H128M36 34V42M32 38H40" fill="none" stroke="#FFE3AE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></g>',
+    land: '<rect width="160" height="104" fill="#BFE3EC"/><g class="beat"><circle cx="132" cy="22" r="10" fill="#F7A93B"/></g><path d="M0 62C40 46 90 74 160 52V104H0z" fill="#6DBE8B" /><path d="M0 80C50 62 100 92 160 74V104H0z" fill="#3F9A62" /><rect x="56" y="46" width="42" height="32" rx="0" fill="#fff" /><path d="M50 48L77 26L104 48z" fill="#E8383D" /><rect x="71" y="58" width="12" height="20" rx="0" fill="#053844" /><rect x="86" y="53" width="8" height="8" rx="0" fill="#9CD2DE" /><path d="M118 60V84" fill="none" stroke="#7A4B00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /><circle cx="118" cy="52" r="12" fill="#00622C"/><rect x="16" y="58" width="22" height="14" rx="2" fill="#F7A93B" /><path d="M27 72V86" fill="none" stroke="#7A4B00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />'
   };
-  const pic = (k) => `<svg class="art" viewBox="0 0 160 104" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PIC[k]}</svg>`;
+  const mix = (c, t, k) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - k) + t * k).toString(16).padStart(2, "0")).join(""), full = (c) => c.length === 4 ? "#" + [...c.slice(1)].map((q) => q + q).join("") : c;
+  {
+    const s = /* @__PURE__ */ new Set();
+    Object.values(PIC).forEach((t) => t.replace(/fill="(#[0-9A-Fa-f]{3,6})"/g, (_, c) => s.add(full(c))));
+    const st = (o, c) => `<stop offset="${o}" stop-color="${c}"/>`, lit = (c) => c.toLowerCase() === "#ffffff" ? st(0, "#ffffff") + st(1, "#DDE3F2") : st(0, mix(c, 255, 0.24)) + st(0.5, c) + st(1, mix(c, 0, 0.22));
+    document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>${[...s].map((c) => `<linearGradient id="f${c.slice(1)}" x1="0" y1="0" x2=".35" y2="1">${lit(c)}</linearGradient><radialGradient id="b${c.slice(1)}" cx=".3" cy="0" r="1.150">${st(0, mix(c, 255, 0.34))}${st(0.55, c)}${st(1, mix(c, 0, 0.16))}</radialGradient>`).join("")}<linearGradient id="fgloss" x1="0" y1="0" x2="0" y2="1">${'<stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>'}</linearGradient><filter id="fsh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2.500" stdDeviation="2.200" flood-color="#0A0A28" flood-opacity=".26"/></filter></defs></svg>`);
+  }
+  const PICS = Object.fromEntries(Object.entries(PIC).map(([k, t]) => {
+    const i = t.indexOf("/>") + 2, lit = (q) => q.replace(/fill="(#[0-9A-Fa-f]{3,6})"/g, (_, c) => `fill="url(#f${full(c).slice(1)})"`);
+    return [k, t.slice(0, i).replace(/fill="(#[0-9A-Fa-f]{3,6})"/, (_, c) => `fill="url(#b${full(c).slice(1)})"`) + `<g filter="url(#fsh)">${lit(t.slice(i))}</g>`];
+  }));
+  const pic = (k) => `<svg class="art" viewBox="0 0 160 104" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PICS[k]}</svg>`;
+  const seeArt = "IntersectionObserver" in window ? new IntersectionObserver((l) => l.forEach((e) => e.target.classList.toggle(e.target.classList.contains("art") ? "on" : "seen", e.isIntersecting)), { threshold: 0.5 }) : null;
+  const watchArt = () => {
+    if (seeArt) {
+      seeArt.disconnect();
+      document.querySelectorAll("#main .art,.live .lc:not(.word)").forEach((x) => seeArt.observe(x));
+    }
+    document.querySelectorAll("input[type=range]").forEach((x) => {
+      const f = () => x.style.setProperty("--p", (x.value - x.min) / ((x.max || 100) - x.min) * 100 + "%");
+      f();
+      x.addEventListener("input", f);
+    });
+  };
   const picTile = (k, t, s, d) => `<button class="pt" ${d}>${pic(k)}<span><b>${t}</b><span class="dim">${s}</span></span></button>`;
   const A = (t, u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
   const checked = () => `Checked ${F(CONTENT.checked, { day: "numeric", month: "long", year: "numeric" })}`;
@@ -1732,7 +2079,7 @@ Keep it private.
     toast2("Messages are off.");
     draw2();
   }
-  const notePanel = () => !window.PWA ? "" : `<section class="panel stackv full"><h2 style="margin:0">Messages outside the app</h2><p>One message a day, even when the app is closed: a scripture and a step for saving, with a greeting by name at Christmas and New Year. Your first name stays on this device.</p>${notesOn() ? '<p class="good"><b>Messages are on.</b></p><button data-act="noteoff">Turn off messages</button>' : canNote() ? '<button class="go" data-act="noteon">Turn on messages</button>' : `<p class="dim">${isIos && !inApp() ? "On iPhone, install the app first, then open it from its icon and come back here." : inApp() ? "This device cannot show them yet. Use a calendar reminder below instead." : "Install the app first, then open it from its icon and come back here."}</p>${canGet() ? '<button data-act="getapp">Get the app</button>' : ""}`}${"Notification" in window && "serviceWorker" in navigator ? '<button data-act="notetest">Show me the Christmas message</button>' : ""}</section>`;
+  const notePanel = () => !window.PWA ? "" : `<section class="panel stackv full"><h2 style="margin:0">Messages outside the app</h2><p>One message each morning, even when the app is closed: a scripture and a step for saving. Friday is savings day.</p>${notesOn() ? '<p class="good"><b>Messages are on.</b></p><button data-act="noteoff">Turn off messages</button>' : canNote() ? '<button class="go" data-act="noteon">Turn on messages</button>' : `<p class="dim">${isIos && !inApp() ? "On iPhone, install the app first, then open it from its icon and come back here." : inApp() ? "This device cannot show them yet. Use a calendar reminder below instead." : "Install the app first, then open it from its icon and come back here."}</p>${canGet() ? '<button data-act="getapp">Get the app</button>' : ""}`}${"Notification" in window && "serviceWorker" in navigator ? '<button data-act="notetest">Show me the Christmas message</button>' : ""}</section>`;
   const REM = { save: ["Save money", "Weekly"], word: ["Daily scripture", "Daily"], stm: ["Add my statement", "Weekly"] };
   const stamp = (d, t) => d.replace(/-/g, "") + "T" + t.replace(":", "") + "00", half = (t) => {
     const [h, m] = t.split(":").map(Number), q = Math.min(h * 60 + m + 15, 1439);
@@ -1780,6 +2127,43 @@ Keep it private.
     if (f) return v[f][f === "xmas" ? 0 : (+t.slice(8) - 1) % 3];
     return v.day[(n % v.day.length + v.day.length) % v.day.length];
   };
+  const BK = { Proverbs: "PRO", Luke: "LUK", Matthew: "MAT", Mark: "MRK", John: "JHN", Romans: "ROM", "1 Corinthians": "1CO", "2 Corinthians": "2CO", Galatians: "GAL", Ephesians: "EPH", Philippians: "PHP", Colossians: "COL", "1 Thessalonians": "1TH", "1 Timothy": "1TI", "2 Timothy": "2TI", Hebrews: "HEB", James: "JAS", "1 John": "1JN", Psalm: "PSA", Isaiah: "ISA", Jeremiah: "JER", Lamentations: "LAM", Nehemiah: "NEH", Habakkuk: "HAB", Numbers: "NUM", Joshua: "JOS", Deuteronomy: "DEU", Ecclesiastes: "ECC" };
+  const nlt = (ref) => {
+    const m = /^(.+) (\d+):(\d+)$/.exec(ref);
+    return m && BK[m[1]] ? `https://www.bible.com/bible/116/${BK[m[1]]}.${m[2]}.${m[3]}.NLT` : "https://www.bible.com/search/bible?query=" + encodeURIComponent(ref);
+  };
+  const topic = (v) => v[3] || "Christ", verseOn = (d) => {
+    const l = CONTENT.verses.day, n = days("2026-01-01", d);
+    return l[(n % l.length + l.length) % l.length];
+  };
+  async function wordCal() {
+    const at = $("qt") ? $("qt").value || "07:00" : "07:00", t = isoOf(/* @__PURE__ */ new Date()), u = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]|\.\d+/g, ""), fold = (s) => {
+      const o = [];
+      let l = "";
+      for (const ch of s) {
+        if (new TextEncoder().encode(l + ch).length > 73) {
+          o.push(l);
+          l = " ";
+        }
+        l += ch;
+      }
+      o.push(l);
+      return o.join("\r\n");
+    }, L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TRUESAVINGS//EN", "X-WR-CALNAME:Daily scripture"];
+    for (let i = 1; i <= 90; i++) {
+      const d = plus(t, i), v = verseOn(d);
+      L.push("BEGIN:VEVENT", `UID:word-${d}@my-spending`, "DTSTAMP:" + u, "DTSTART:" + stamp(d, at), "DTEND:" + stamp(d, half(at)), fold("SUMMARY:" + icsText(`${v[1]} ${v[0]}`)), fold("DESCRIPTION:" + icsText(`${v[2]}
+
+YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT0M", fold("DESCRIPTION:" + icsText(`${v[1]} ${v[0]}`)), "END:VALARM", "END:VEVENT");
+    }
+    L.push("END:VCALENDAR", "");
+    try {
+      await give("Daily scriptures.ics", new Blob([L.join("\r\n")], { type: "text/calendar" }));
+      toast2("Open the file, then tap Add All.");
+    } catch {
+      toast2("The file was not saved.");
+    }
+  }
   const first = () => (set.name || "").split(" ")[0];
   const slant = (x, t, b, f, m) => `<path d="M${x} ${t + (m ? 0 : 10)}L${x + 18} ${t + (m ? 10 : 0)}V${b}H${x}Z" fill="${f}"/>`;
   const burst = (x, y, q, f, n = 12) => Array.from({ length: n }, (_, i) => {
@@ -1788,6 +2172,23 @@ Keep it private.
   }).join("");
   const STAR = "M0-15l4.300 9.600 10.500 1.100-7.900 7 2.300 10.300L0 7.700l-9.200 5.300 2.300-10.300-7.900-7 10.500-1.100z";
   const flakes = () => `<div class="snow" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37 + 9) % 100}%;width:${3 + i % 4}px;height:${3 + i % 4}px;animation-duration:${7 + i % 6}s;animation-delay:-${i * 1.7 % 9}s"></i>`).join("")}</div>`;
+  const nice = (d) => {
+    const n = days(isoOf(/* @__PURE__ */ new Date()), d) - 1;
+    return n === 0 ? "today" : n === 1 ? "tomorrow" : n < 7 ? "on " + F(d, { weekday: "long" }) : `in ${n} days`;
+  };
+  const LOOKS = { light: ["Light", "#F4F4F8", "#fff", "#D9DAE6"], blue: ["Royal blue", "#0A1B70", "#16309A", "#3E63E0"], green: ["Emerald", "#032318", "#0A3B2A", "#1F6E50"], ruby: ["Ruby", "#33061B", "#54102E", "#8A2F55"], purple: ["Purple", "#1A1145", "#2A1E68", "#5A48B8"], black: ["Black", "#000", "#17171B", "#44444F"] };
+  const mini = (k) => {
+    const [, b, c, l] = LOOKS[k];
+    return `<svg viewBox="0 0 90 112" aria-hidden="true"><rect width="90" height="112" rx="16" fill="${b}"/><path d="M0 16A16 16 0 0116 0H74A16 16 0 0190 16V42Q90 50 82 50H8Q0 50 0 42Z" fill="url(#lookg)"/><rect x="9" y="13" width="22" height="4" rx="2" fill="#fff" opacity=".8"/><rect x="9" y="22" width="46" height="9" rx="3" fill="#fff"/><rect x="8" y="40" width="74" height="22" rx="8" fill="${c}"/><rect x="14" y="47" width="22" height="3" rx="1.500" fill="${l}"/><rect x="14" y="53" width="15" height="4" rx="2" fill="${k === "light" ? "#17171C" : "#fff"}"/><rect x="48" y="47" width="22" height="3" rx="1.500" fill="${l}"/><rect x="48" y="53" width="12" height="4" rx="2" fill="${k === "light" ? "#17171C" : "#fff"}"/>${["#F05323", "#0F9A58", "#2F74EA", "#7C45E8"].map((q, i) => `<rect x="${9 + i * 19}" y="71" width="14" height="14" rx="5" fill="${q}"/>`).join("")}<rect x="8" y="94" width="74" height="12" rx="6" fill="${c}"/><circle cx="45" cy="100" r="5" fill="#E8383D"/></svg>`;
+  };
+  let lookSeen = false;
+  const looked = () => {
+    try {
+      return lookSeen || !!localStorage.getItem("my-spending-look");
+    } catch {
+      return lookSeen;
+    }
+  };
   async function shareText(o, copied) {
     try {
       if (navigator.share) {
@@ -2110,10 +2511,10 @@ Keep it private.
     }
     const ok = (r) => r && typeof r.id === "string" && /^\d{4}-\d\d-\d\d$/.test(r.d) && Number.isFinite(r.o) && Number.isFinite(r.i) && (r.o > 0 || r.i > 0);
     const list = Object.values(j.months).flat().filter(ok).map((r) => ({ id: r.id, d: r.d, x: String(r.x || "").slice(0, 160), o: r.o, i: r.i, b: Number.isFinite(r.b) ? r.b : null, c: String(r.c || "Other").slice(0, 40), f: String(r.f || "").slice(0, 60) }));
-    const have = new Set(demo ? [] : rows().map((r) => r.id)), fresh = list.filter((r) => !have.has(r.id));
+    const have = new Set(demo ? [] : rows().map((r) => r.id)), fresh2 = list.filter((r) => !have.has(r.id));
     try {
       if (demo) endDemo();
-      if (fresh.length) await change(fresh.map((put) => ({ put })));
+      if (fresh2.length) await change(fresh2.map((put) => ({ put })));
       const n = j.set, num = (v) => Number.isFinite(v) && v > 0;
       if (!have.size) {
         if (n.budget) set.budget = Object.fromEntries(Object.entries(n.budget).filter((e) => num(e[1])));
@@ -2133,7 +2534,7 @@ Keep it private.
       set.rules = { ...n.rules || {}, ...set.rules };
       await store.settings();
       draw2();
-      toast2(`${fresh.length} transactions restored${list.length > fresh.length ? `, ${list.length - fresh.length} were already here` : ""}`);
+      toast2(`${fresh2.length} transactions restored${list.length > fresh2.length ? `, ${list.length - fresh2.length} were already here` : ""}`);
     } catch (e) {
       toast2(why(e));
     }
@@ -2215,6 +2616,11 @@ Keep it private.
     getapp: () => getApp2(),
     client: () => clientEdit2(),
     noteon: () => noteOn(),
+    wordcal: () => wordCal(),
+    wordnow: () => dailyWord2(true),
+    bioon: () => lockDlg2("bio"),
+    biooff: () => bioOff(),
+    bioin: () => bioIn(),
     noteoff: () => noteOff(),
     notetest: () => noteTest(),
     view: viewSheet2,
@@ -2281,7 +2687,18 @@ Keep it private.
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
     const d = b.dataset;
-    if ("themeSet" in d) {
+    if (d.way) {
+      $("cway").value = d.way;
+      b.parentNode.querySelectorAll("[data-way]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      $("ccl").hidden = d.way === "i";
+    } else if (d.darkSet) {
+      setDark2(d.darkSet);
+      if (!isDark()) {
+        setTheme2("dark");
+        draw2();
+      }
+      viewDraw();
+    } else if ("themeSet" in d) {
       setTheme2(d.themeSet);
       draw2();
       viewDraw();
@@ -2417,6 +2834,9 @@ Keep it private.
     } else if (t.id === "tfest") {
       set.plain = !t.checked;
       keep();
+    } else if (t.id === "tword") {
+      set.wordOff = !t.checked;
+      keep();
     } else if ("show" in t.dataset) t.closest("form").querySelectorAll("input[autocomplete$=password]").forEach((i) => i.type = t.checked ? "text" : "password");
     else if (t.id === "usd") {
       const v = nv("usd");
@@ -2442,8 +2862,6 @@ Keep it private.
     } else if (t.id === "spread") {
       set.spread = +t.value;
       keep();
-    } else if (t.id === "cway") {
-      $("ccl").hidden = t.value === "i";
     } else if (t.id === "vshow") {
       set.show = t.value === set.cur ? "" : t.value;
       await keep("", 1);
@@ -2586,8 +3004,14 @@ Keep it private.
     }
     if (location.hash === "#get" || /[?&]get\b/.test(location.search)) {
       history.replaceState(null, "", "./");
-      if (canGet()) getApp2();
-    }
+      if (canGet()) {
+        try {
+          localStorage.setItem("my-spending-offered", "1");
+        } catch {
+        }
+        getApp2();
+      }
+    } else if (!q) offerApp();
   };
   let today0 = isoOf(/* @__PURE__ */ new Date());
   document.addEventListener("visibilitychange", () => {
