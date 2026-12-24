@@ -1,8 +1,8 @@
 // Saves the app on the device so it opens with no internet.
 // When you change any file, change the version so every device picks it up.
-const CACHE = 'my-spending-v12';
+const CACHE = 'my-spending-v13';
 const FILES = ['./', 'index.html', 'app.js', 'parse.js', 'content.js', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
-  'lib/pdf.min.js', 'lib/pdf.worker.min.js'];
+  'pdf.min.js', 'pdf.worker.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

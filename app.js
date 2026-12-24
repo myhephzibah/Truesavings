@@ -1,7 +1,7 @@
 {
 const $ = id => document.getElementById(id), S = Statement;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PDFJS = window.PWA ? 'lib/' : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PDFJS = window.PWA ? '' : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
 /* ---------- state ---------- */
 let months = {};                       // '2026-12' -> [rows]; a row is {id,d,x,o,i,b,c,f}
@@ -244,9 +244,9 @@ function vSave(all) {
   const q = plan(all), D = (s, e) => `${F(s, { day: 'numeric', month: 'short' })} to ${F(e, { day: 'numeric', month: 'short' })}`, h = q.head, left = Math.max(0, h.due - h.done), n = q.src.length, unit = q.w ? 'week' : 'month';
   const need = needOf(), needs = need.reduce((t, g) => t + g.per, 0);
   const free = q.in4 - q.out4, want = q.in4 * q.rate / 100, fits = free >= want;
-  return `${pager(all)}<div class="grid g2"><section class="hero stackv full"><div><p class="f">${q.cur ? 'Save this week' : 'Planned for that ' + unit}</p><p class="big num">${esc(amt(h.due))}</p>
-  <p class="f">${h.due ? `${q.rate}% of what you received, from ${n} payment${n > 1 ? 's' : ''} in, each spread over ${q.sp === 1 ? 'one week' : q.sp + ' weeks'}.` : `Nothing received in the ${q.sp === 1 ? 'week' : q.sp + ' weeks'} up to here. The next money that comes in, of any size, starts the plan.`}</p></div>
-  ${h.due || h.done ? `<div class="stackv" style="gap:8px"><div class="meter"><i style="width:${h.due ? Math.min(100, h.done / h.due * 100) : 100}%"></i></div><p><b>${esc(amt(h.done))} saved</b>${left >= 1 ? `, ${esc(amt(left))} to go.` : '. Done.'}${q.behind >= 1 ? ` You are also ${esc(amt(q.behind))} behind from the last 4 weeks.` : ''}</p></div>` : ''}${q.cur ? `<button data-act="saved">I have saved some</button>` : ''}</section>
+  return `${pager(all)}<div class="grid g2"><section class="hero stackv full"><div><p class="f">${!h.due && h.done ? (q.cur ? 'You have saved this week' : 'You saved that ' + unit) : q.cur ? 'Save this week' : 'Planned for that ' + unit}</p><p class="big num">${esc(amt(h.due || h.done))}</p>
+  <p class="f">${h.due ? `${q.rate}% of what you received, from ${n} payment${n > 1 ? 's' : ''} in, each spread over ${q.sp === 1 ? 'one week' : q.sp + ' weeks'}.` : `${h.done ? 'Well done. ' : ''}The app has no money received in the ${q.sp === 1 ? 'week' : q.sp + ' weeks'} up to here, so it cannot suggest an amount yet. Add your statement, or record money you received, and it will.`}</p></div>
+  ${h.due ? `<div class="stackv" style="gap:8px"><div class="meter"><i style="width:${h.due ? Math.min(100, h.done / h.due * 100) : 100}%"></i></div><p><b>${esc(amt(h.done))} saved</b>${left >= 1 ? `, ${esc(amt(left))} to go.` : '. Done.'}${q.behind >= 1 ? ` You are also ${esc(amt(q.behind))} behind from the last 4 weeks.` : ''}</p></div>` : ''}${!h.due ? '<button data-tab="add">Add money received</button>' : ''}${q.cur ? `<button data-act="saved">I have saved some${h.done ? ' more' : ''}</button>` : ''}</section>
   <div class="col"><section class="panel stackv"><h2 style="margin:0">Your plan</h2><label>Share of all money received to save: <b id="ratev" style="color:var(--ink);font-size:20px">${q.rate}%</b><input type="range" id="rate" min="1" max="60" value="${q.rate}"></label>
   <label>Spread each payment received over<select id="spread">${[[1, '1 week'], [2, '2 weeks'], [4, '4 weeks'], [8, '8 weeks']].map(o => `<option value="${o[0]}" ${o[0] === q.sp ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>
   ${q.in4 ? `<div class="fact" style="border:0;padding:0">${tile(fits ? 'ok' : 'warn', fits ? 'g' : 'w')}<p>In the last 4 weeks of your records you received ${esc(amt(q.in4))} and spent ${esc(amt(q.out4))}. ${fits ? `The ${esc(amt(free))} left covers saving ${q.rate}%.` : free > 0 ? `That leaves ${esc(amt(free))}, enough to save about ${Math.floor(free / q.in4 * 100)}%, not ${q.rate}%.` : 'Nothing was left over, so start with a small share or cut some spending.'}</p></div>` : ''}</section>
@@ -281,7 +281,7 @@ function vAdd() {
   if (rv && rv.rows) return vReview();
   const t = isoOf(new Date());
   return `<div class="stackv"><div class="ask"><h2>${rv && rv.err ? 'Could not read that one' : 'Choose your statement'}</h2><p>${rv && rv.err ? esc(rv.err) : 'Pick the PDF from your phone or computer. You can choose several, and overlapping dates are only counted once.' + (matchMedia('(hover:hover)').matches ? ' On a computer you can also drag it onto this window.' : '')}</p><button class="go" data-act="pick">Choose PDF</button>${rv && rv.err && (lastPages || lastImgs) ? askBtn() : ''}</div>
-  <form class="panel stackv" id="cash" style="max-width:560px"><h2>Add cash</h2><label>Type<select id="cway"><option value="o">I spent it</option><option value="i">I received it</option></select></label><label>What was it?<input id="cx" required maxlength="120"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount<input id="ca" inputmode="decimal" required></label><label style="flex:1">Date<input id="cd" type="date" value="${t}" max="${t}" required></label></div><label id="ccl">Category<select id="cc">${cats().filter(c => c !== 'Money in').map(c => `<option>${esc(c)}</option>`).join('')}</select></label><button class="go">Save</button></form></div>`;
+  <form class="panel stackv" id="cash" style="max-width:560px"><h2>Add cash</h2><label>Type<select id="cway"><option value="o">I spent it</option><option value="i">I received it</option></select></label><label>What was it?<input id="cx" required maxlength="120"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount<input id="ca" inputmode="decimal" required></label><label style="flex:1">Date<input id="cd" type="date" value="${t}" max="${t}" required></label></div><label id="ccl">Category<select id="cc"><option value="">Choose for me</option>${cats().filter(c => c !== 'Money in').map(c => `<option>${esc(c)}</option>`).join('')}</select></label><button class="go">Save</button></form></div>`;
 }
 const askBtn = () => window.PWA ? '' : `<button data-act="ai">Ask Claude to read it instead</button><p class="dim">This sends the statement's contents to Claude and uses your Claude allowance.</p>`;
 function vReview() {
@@ -930,8 +930,8 @@ document.addEventListener('submit', async e => {
   }
   if (e.target.id === 'cash') {
     e.preventDefault(); const v = Math.round(parseFloat($('ca').value.replace(/[^\d.]/g, '')) * 100) / 100; if (!(v > 0)) { toast('Enter the amount as a number.'); $('ca').focus(); return; }
-    const r = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: $('cd').value, x: $('cx').value.trim(), o: v, i: 0, b: null, c: $('cc').value, f: 'Cash' }; if ($('cway').value === 'i') { r.i = v; r.o = 0; r.c = 'Money in'; }
-    try { await change([{ put: r }]); draw(); toast(`${amt2(v)} saved`); } catch (x) { toast(why(x)); }
+    const r = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: $('cd').value, x: $('cx').value.trim(), o: v, i: 0, b: null, c: $('cc').value, f: 'Cash' }; if (!r.c) r.c = S.category(r, set.rules); if ($('cway').value === 'i') { r.i = v; r.o = 0; r.c = 'Money in'; }
+    try { await change([{ put: r }]); draw(); toast(r.i ? `${amt2(v)} received, recorded` : `${amt2(v)} recorded under ${r.c}`); } catch (x) { toast(why(x)); }
   }
 });
 document.addEventListener('dragover', e => e.preventDefault());
