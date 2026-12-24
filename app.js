@@ -75,17 +75,35 @@ var _a;
         const n = at();
         dots.forEach((d, i) => d.classList.toggle("on", i === n));
       };
-      s.onpointerdown = s.ontouchstart = s.onfocusin = s.onpointermove = wait;
+      s.onpointermove = s.onfocusin = wait;
+      s.onpointerdown = s.ontouchstart = () => {
+        still = true;
+      };
       if (!calm()) stripT.push(setInterval(() => {
         const b = s.getBoundingClientRect();
-        if (Date.now() < hold || document.hidden || $("dlg").open || b.bottom < 60 || b.top > innerHeight - 80 || s.scrollWidth <= s.clientWidth + 4) return;
+        if (still || Date.now() < hold || document.hidden || $("dlg").open || $("story").open || b.bottom < 60 || b.top > innerHeight - 80 || s.scrollWidth <= s.clientWidth + 4) return;
         if (++tick < (slow ? at() === 0 && s.firstElementChild.classList.contains("word") ? 9 : 6 : 5)) return;
         tick = 0;
         const n = at();
         s.scrollTo({ left: n >= last ? 0 : (n + 1) * w(), behavior: "smooth" });
       }, 1e3));
     });
+  }, backStep2 = function() {
+    if (going || !window.PWA) return;
+    const away2 = !locked() && ui.tab !== "home";
+    try {
+      if (away2 && !step1) {
+        history.pushState({ ts: 1 }, "", "./");
+        step1 = true;
+      } else if (!away2 && step1) {
+        step1 = false;
+        going = true;
+        history.back();
+      }
+    } catch {
+    }
   }, draw2 = function() {
+    backStep2();
     season2();
     const lk = locked(), cur = SUB[ui.tab] ? "more" : ui.tab;
     document.querySelector("nav").hidden = lk;
@@ -114,7 +132,7 @@ var _a;
     const plain = ["ask", "rec", "more", "inv", "abr", "occ", "rem", "fx", "stm"].includes(ui.tab);
     const top = (note ? `<p class="dim" style="margin-bottom:14px">${esc(note)}</p>` : "") + (demo && !plain ? '<div class="row flat sb sample"><span class="dim">Sample figures, not yours</span><button data-act="demo-off">Clear the sample</button></div>' : "");
     homeTop = top + (seg ? `<div class="bar1">${pager(all)}${seg}</div>` : "");
-    $("main").innerHTML = !ready ? top + '<p class="dim">Opening your records…</p>' : ui.tab === "home" ? vHome2(all) : top + (seg ? `<div class="bar1">${pager(all)}${seg}</div>` : "") + ({ home: vHome2, ana: vAna2, list: vList2, add: vAdd2, save: vSave2, more: vMore2, ask: vAsk2, inv: vInv2, abr: vAbr2, occ: vOcc2, rem: vRem2, fx: vFx2, stm: vStm2, rec: vRec2 }[ui.tab] || vHome2)(all);
+    $("main").innerHTML = !ready ? top + '<p class="dim">Opening your records…</p>' : ui.tab === "home" ? vHome2(all) : top + (seg ? `<div class="bar1">${pager(all)}${seg}</div>` : "") + ({ home: vHome2, ana: vAna2, list: vList2, add: vAdd2, save: vSave2, more: vMore2, ask: vAsk2, inv: vInv2, abr: vAbr2, occ: vOcc2, rem: vRem2, fx: vFx2, stm: vStm2, rec: vRec2, les: vLes2 }[ui.tab] || vHome2)(all);
     glide2(from, moved, all);
     if (ui.tab === "list") drawList2();
     if ($("pace")) drawPace2(all);
@@ -123,9 +141,9 @@ var _a;
     const [a, b] = span(k), latest = all[0].d, partial = latest < b && latest >= a, pk = step(k, -1), [pa, pb] = span(pk);
     const pEnd = partial ? [plus(pa, days(a, latest) - 1), pb].sort()[0] : pb;
     const list = all.filter((r) => r.d >= a && r.d <= b), was = all.filter((r) => r.d >= pa && r.d <= pEnd), oldest = all[all.length - 1].d;
-    const n = days(a > oldest ? a : oldest, partial ? latest : b), len = days(a, b), spent = sum(list, "o");
+    const n = days(a > oldest ? a : oldest, partial ? latest : b), len = days(a, b), spent = sum(list, "o"), now = isoOf(/* @__PURE__ */ new Date()), over = b < now;
     const bud = set.budget && set.budget._ ? set.budget._ * (mode === "w" ? 12 / 52 : 1) : 0;
-    return { list, was, a, b, pa, pb, partial, latest, spent, got: sum(list, "i"), saved: savedIn(list), prev: sum(was, "o"), hasPrev: oldest <= pa || was.length > 0 && oldest <= plus(pa, 3), n, len, left: partial ? days(latest, b) - 1 : 0, bud };
+    return { list, was, a, b, pa, pb, partial, latest, spent, got: sum(list, "i"), saved: savedIn(list), prev: sum(was, "o"), hasPrev: oldest <= pa || was.length > 0 && oldest <= plus(pa, 3), n, len, left: over ? 0 : days(now, b) - (latest >= now ? 1 : 0), over, stale: !over && days(latest, now) > 4, bud };
   }, balance2 = function(all) {
     const l = all.filter((r) => r.d === all[0].d && r.b != null), c = l.filter((r) => !l.some((q) => q !== r && Math.abs(q.b + q.o - q.i - r.b) < 0.011));
     return c.length === 1 ? { v: c[0].b, d: c[0].d } : null;
@@ -150,7 +168,7 @@ var _a;
     return out.sort((a, b) => a.next < b.next ? -1 : 1);
   }, facts2 = function(all, p, c) {
     const f = [], u = ui.mode === "w" ? "week" : "month", A2 = (v) => `<b class="num">${esc(amt(v))}</b>`, add = (i, t, k = "") => f.push(`<div class="fact">${tile(i, k)}<p>${t}</p></div>`);
-    if (p.partial && p.n >= 5 && ui.mode === "m") {
+    if (p.partial && !p.over && p.n >= 5 && ui.mode === "m") {
       const e = p.spent / p.n * p.len;
       add("up", `At this pace you will spend about ${A2(e)} by the end of the month${p.bud ? e > p.bud ? `, ${A2(e - p.bud)} over your budget` : ", inside your budget" : ""}.`, p.bud && e > p.bud ? "w" : "");
     }
@@ -190,7 +208,7 @@ var _a;
     return l.length ? `<section class="panel full"><h2 style="margin-bottom:4px">To do</h2>${l.slice(0, 2).join("")}</section>` : "";
   }, vHome2 = function(all) {
     const fc = !set.plain && { xmas: ["christmas", "Christmas is a season to share love", "Send a Christmas wish"], newyear: ["newyear", "A new year, a fresh start", "Send a New Year wish"] }[fest()], card = fc ? `<section class="cheer full"><div class="gra">${scene2(fc[0])}</div><div><h2>${fc[1]}</h2><button data-wish="${fc[0]}">${fc[2]}</button></div></section>` : "";
-    if (!all.length) return `<div class="grid g2"><div class="full"><section class="sky" style="padding-bottom:40px">${rise([22, 38, 56, 76, 100], 2)}${homeTop}<h2>See where your money goes</h2><p style="max-width:34ch">Add your bank statement PDF. The app reads it here on your device and shows what to save each week.</p><div class="row"><button class="go2" data-act="pick">Choose PDF</button><button class="ghost" data-act="demo">Try a sample</button></div></section></div>${card}${liveCard2(all)}<div class="full">${shortcuts()}</div>${foryou()}${todo2(all, { due: 0, done: 0 }, 0)}</div>`;
+    if (!all.length) return `<div class="grid g2"><div class="full"><section class="sky" style="padding-bottom:40px">${rise([22, 38, 56, 76, 100], 2)}${homeTop}<h2>See where your money goes</h2><p style="max-width:34ch">Add your bank statement PDF. The app reads it here on your device and shows what to save each week.</p><div class="row"><button class="go2" data-act="pick">Choose PDF</button><button class="ghost" data-act="demo">Try a sample</button></div></section></div>${card}${rings()}${liveCard2(all)}<div class="full">${shortcuts()}</div>${foryou()}${todo2(all, { due: 0, done: 0 }, 0)}</div>`;
     const k = ui.sel[ui.mode], w = ui.mode === "w", p = period2(all, k), c = byCat(p.list), late = days(all[0].d, isoOf(/* @__PURE__ */ new Date())) - 1, bal = balance2(all), wp = weekPlan(all), u = w ? "week" : "month";
     const first2 = keyOf(all[all.length - 1].d), last = keyOf(all[0].d);
     let end = k;
@@ -207,9 +225,9 @@ var _a;
     const big = p.list.filter((r) => r.o && !NOT.has(r.c) && (!ui.cat || r.c === ui.cat)).sort((x, y) => y.o - x.o).slice(0, 6);
     return `<div class="grid g2">
   <div class="full"><section class="sky"><span class="sheen"></span>${rise(ks.slice(-5).map((q) => to[q] || 0), 2)}${homeTop}<p class="f">Spent this ${u}</p><p class="big num">${esc(amt(p.spent))}</p><p class="f">${esc(cmp)}</p>
-  ${p.bud ? `<div class="meter"><i style="width:${Math.min(100, p.spent / p.bud * 100)}%"></i></div><p>${rest < 0 ? `<b>${esc(amt(-rest))} over</b> your ${esc(amt(p.bud))} budget` : `<b>${esc(amt(rest))} left</b>${p.left > 0 ? `. Safe to spend <b>${esc(amt(rest / p.left))} a day</b>` : ` of ${esc(amt(p.bud))}`}`}</p>` : '<button class="go2" data-act="budget">Set a budget</button>'}</section>
+  ${p.bud ? `<div class="meter"><i style="width:${Math.min(100, p.spent / p.bud * 100)}%"></i></div><p>${rest < 0 ? `<b>${esc(amt(-rest))} over</b> your ${esc(amt(p.bud))} budget` : `<b>${esc(amt(rest))} left</b>${p.left > 0 ? `. Safe to spend <b>${esc(amt(rest / p.left))} a day</b>${p.stale ? `, going by records up to ${F(p.latest, { day: "numeric", month: "short" })}` : ""}` : ` of ${esc(amt(p.bud))}`}`}</p>` : '<button class="go2" data-act="budget">Set a budget</button>'}</section>
   <div class="duo"><button data-tab="ana">${tile("down", "i3")}<span class="dim">${bal ? "Balance, " + F(bal.d, { day: "numeric", month: "short" }) : "Money in this " + u}</span><b class="num">${esc(amt(bal ? bal.v : p.got))}</b><span class="dim">${bal ? esc(amt(p.got)) + " came in" : "See the analysis"}</span></button><button data-act="saved">${tile("save", "i2")}<span class="dim">Saved this week</span><b class="num">${esc(amt(wp.done))}</b><span class="dim">${wp.due >= 1 ? `of ${esc(amt(wp.due))}. Tap to add` : "Tap to add savings"}</span></button></div></div>
-  ${card}${liveCard2(all, p)}
+  ${card}${rings()}${liveCard2(all, p)}
   <div class="full">${shortcuts()}</div>
   ${foryou()}
   ${todo2(all, wp, late)}
@@ -269,7 +287,7 @@ var _a;
     }
     for (const m of set.saved || []) mark[monday(m.d)] = (mark[monday(m.d)] || 0) + m.a;
     const wk = (s) => ({ s, e: plus(s, 6), due: due[s] || 0, done: Math.max(bank[s] || 0, mark[s] || 0), now: s === tw, past: s < tw }), weeks = [];
-    for (let s = monday(a); s <= b; s = plus(s, 7)) weeks.push(wk(s));
+    for (let s = w || monday(a) <= tw && b >= tw ? monday(a) : a > monday(a) ? plus(monday(a), 7) : a; s <= b; s = plus(s, 7)) weeks.push(wk(s));
     const cur = weeks.find((x) => x.now), head = cur || { due: weeks.reduce((t, x) => t + x.due, 0), done: weeks.reduce((t, x) => t + x.done, 0) };
     let behind = 0;
     if (cur) for (let j = 1; j <= 4; j++) {
@@ -354,7 +372,7 @@ var _a;
     if (rv && rv.rows) return vReview2();
     const t = isoOf(/* @__PURE__ */ new Date());
     return `<div class="stackv"><div class="ask"><h2>${rv && rv.err ? "Could not read that one" : "Choose your statement"}</h2><p>${rv && rv.err ? esc(rv.err) : "Pick the PDF from your phone or computer. You can choose several, and overlapping dates are only counted once." + (matchMedia("(hover:hover)").matches ? " On a computer you can also drag it onto this window." : "")}</p><button class="go" data-act="pick">Choose PDF</button>${rv && rv.err && (lastPages || lastImgs) ? askBtn() : ""}</div>
-  <form class="panel stackv" id="cash" style="max-width:560px"><h2>Add cash</h2><div class="way" role="group" aria-label="Type"><button type="button" data-way="o" aria-pressed="true">Expenses</button><button type="button" data-way="i" aria-pressed="false">Received</button><input type="hidden" id="cway" value="o"></div><label>What was it?<input id="cx" required maxlength="120"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount${inCur()}<input id="ca" inputmode="decimal" required></label><label style="flex:1">Date<input id="cd" type="date" value="${t}" max="${t}" required></label></div><label id="ccl">Category<select id="cc"><option value="">Choose for me</option>${cats().filter((c) => c !== "Money in").map((c) => `<option>${esc(c)}</option>`).join("")}</select></label><button class="go">Save</button></form></div>`;
+  <form class="panel stackv" id="cash" style="max-width:560px"><h2>Record money</h2><p class="dim" style="margin:-10px 0 0">For money that is not in your bank statement.</p><div class="way" role="group" aria-label="Type"><button type="button" data-way="o" aria-pressed="true">Expenses</button><button type="button" data-way="i" aria-pressed="false">Received</button><input type="hidden" id="cway" value="o"></div><label>What was it?<input id="cx" required maxlength="120"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount${inCur()}<input id="ca" inputmode="decimal" required></label><label style="flex:1">Date<input id="cd" type="date" value="${t}" max="${t}" required></label></div><label id="ccl">Category<select id="cc"><option value="">Choose for me</option>${cats().filter((c) => c !== "Money in").map((c) => `<option>${esc(c)}</option>`).join("")}</select></label><button class="go">Save</button></form></div>`;
   }, vReview2 = function() {
     const n = rv.rows.filter((r) => r.on), dup = rv.rows.filter((r) => r.dup).length, good = rv.checked && rv.ok >= rv.checked * 0.97;
     const opt = cats();
@@ -398,7 +416,7 @@ var _a;
     const st = demo ? [] : statements(all), dm = (d) => F(d, { day: "numeric", month: "short", year: "numeric" });
     const own = store && store.name === "db";
     return `<div class="grid g2"><section class="panel full"><h2>Currency and appearance</h2>${viewBox()}</section><section class="panel stackv full"><h2 style="margin:0">You</h2><div class="row">${ava(84)}<div class="row"><button data-act="photo">${set.photo ? "Change photo" : "Add a photo"}</button>${set.photo ? '<button data-act="nophoto">Remove</button>' : ""}</div></div><label>Your name<input id="pname" maxlength="40" value="${esc(set.name || "")}" autocomplete="given-name"></label>
-  <label class="chk"><input type="checkbox" id="tverse" ${set.noverse ? "" : "checked"}>Show a daily scripture</label><label class="chk"><input type="checkbox" id="tword" ${set.wordOff ? "" : "checked"}>Pop it up once a day when I open the app</label><label class="chk"><input type="checkbox" id="tfest" ${set.plain ? "" : "checked"}>Christmas and New Year themes</label><div class="row"><button data-act="wordnow">Preview daily scripture</button><button data-greet="christmas">Preview Christmas greeting</button><button data-greet="newyear">Preview New Year greeting</button></div></section><div class="col"><section class="panel"><h2>Statements on record</h2>${st.map((q) => `<div class="fact">${tile("list")}<p style="flex:1;overflow-wrap:anywhere">${esc(q.f)}<br><span class="dim">${dm(q.a)} to ${dm(q.z)}, ${q.n} transactions<br>${esc(amt(q.i))} in, ${esc(amt(q.o))} out</span></p><button data-st="${esc(q.f)}" aria-label="Remove ${esc(q.f)}">Remove</button></div>`).join("") || '<p class="dim">None yet. Each statement you add is listed here.</p>'}<p class="dim" style="margin-top:12px">Only the transactions are kept, as a record in the app. The PDF is read once and never stored here, so you can delete your own copy after saving.</p></section>
+  <label class="chk"><input type="checkbox" id="tverse" ${set.noverse ? "" : "checked"}>Show a daily scripture</label><label class="chk"><input type="checkbox" id="tword" ${set.wordOff ? "" : "checked"}>Open today’s stories once a day when I open the app</label><label class="chk"><input type="checkbox" id="tfest" ${set.plain ? "" : "checked"}>Christmas and New Year themes</label><div class="row"><button data-act="wordnow">Preview daily scripture</button><button data-greet="christmas">Preview Christmas greeting</button><button data-greet="newyear">Preview New Year greeting</button></div></section><div class="col"><section class="panel"><h2>Statements on record</h2>${st.map((q) => `<div class="fact">${tile("list")}<p style="flex:1;overflow-wrap:anywhere">${esc(q.f)}<br><span class="dim">${dm(q.a)} to ${dm(q.z)}, ${q.n} transactions<br>${esc(amt(q.i))} in, ${esc(amt(q.o))} out</span></p><button data-st="${esc(q.f)}" aria-label="Remove ${esc(q.f)}">Remove</button></div>`).join("") || '<p class="dim">None yet. Each statement you add is listed here.</p>'}<p class="dim" style="margin-top:12px">Only the transactions are kept, as a record in the app. The PDF is read once and never stored here, so you can delete your own copy after saving.</p></section>
   ${lockPanel()}<section class="panel stackv"><h2 style="margin:0">Backup</h2><p>${all.length ? `${all.length} transactions, ${F(all[all.length - 1].d, { day: "numeric", month: "short", year: "numeric" })} to ${F(all[0].d, { day: "numeric", month: "short", year: "numeric" })}${demo ? " (sample)" : ""}.` : "Nothing saved yet."}${all.length && !demo ? set.backed ? ` Last backup: ${F(set.backed, { day: "numeric", month: "long", year: "numeric" })}.` : " Not backed up yet." : ""}</p>
   <button class="go" data-act="backup" ${all.length && !demo ? "" : "disabled"}>Back up my records</button><button data-act="restore">Restore a backup</button><p class="dim">The backup is one small file with your transactions, budgets and savings targets. Keep it somewhere safe, such as Google Drive or your email. Restore it on another phone or computer to copy your records there. It is not locked, so do not share it.</p></section></div>
   <div class="col">${prompter || deskApp ? `<section class="panel stackv"><h2 style="margin:0">Install as an app</h2><p>It opens in its own window with its own icon.</p><button class="go" data-act="install">Install on this device</button></section>` : ""}
@@ -439,7 +457,7 @@ Keep it private.
       D().close();
       if (after) after();
     };
-    D().innerHTML = `<div class="stackv" style="text-align:center"><span class="bigic">${svg(I.finger)}</span><h2 style="font-size:24px;margin:0">Open with your ${bioName()}</h2><p id="bt">No typing next time. Your ${isIos ? "face or finger" : "fingerprint"} stays inside this phone. TRUESAVINGS never sees it or stores it.</p><p class="bad" role="alert" id="be"></p><button class="go" id="b1">Turn it on</button><button id="b2">Not now</button></div>`;
+    D().innerHTML = `<div class="stackv" style="text-align:center"><span class="bigic">${svg(I.finger)}</span><h2 style="font-size:24px;margin:0">Open with your ${bioName()}</h2><p id="bt">It comes up by itself each time you open the app, so there is no typing. Your ${isIos ? "face or finger" : "fingerprint"} stays inside this phone. TRUESAVINGS never sees it or stores it.</p><p class="bad" role="alert" id="be"></p><button class="go" id="b1">Turn it on</button><button id="b2">Not now</button></div>`;
     $("b2").onclick = end;
     D().oncancel = (e) => {
       e.preventDefault();
@@ -476,9 +494,26 @@ Keep it private.
       }
     };
     if (!D().open) D().showModal();
+  }, bioAuto2 = function() {
+    if (!wantLogin || !auth || !auth.b) return;
+    if (document.hidden) document.addEventListener("visibilitychange", bioAuto2, { once: true });
+    else bioIn(true);
+  }, splash2 = function(line, then) {
+    const o = $("spl");
+    if (o) o.remove();
+    const s = document.createElement("div");
+    s.id = "spl";
+    s.className = "hi";
+    s.innerHTML = SPL + `<p>${esc(line)}</p>`;
+    document.body.append(s);
+    setTimeout(() => {
+      s.remove();
+      then();
+    }, calm() ? 900 : 1900);
   }, vLogin2 = function() {
     if (wantSign) return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Welcome</h2><p style="margin-top:8px">Create your sign-in to keep your records private on this device.</p></section><form class="panel stackv" id="signf"><label>Your name<input id="sname" maxlength="40" autocomplete="given-name"></label><label>Email or username<input id="luser" maxlength="80" autocomplete="username" autocapitalize="off" required></label>${passBox("lpass", "Password, at least 8 characters", "new-password")}${showBox}${stayBox}<p class="bad" role="alert">${esc(loginMsg)}</p><button class="go">Create my sign-in</button><p class="dim">Let your phone or browser save the password when it asks. Next, you get a recovery code in case you forget it.</p></form><button data-act="skipsign">Not now</button>${getBtn()}</div>`;
-    return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Welcome back</h2><p style="margin-top:8px">Sign in to open your records.</p></section>${auth && auth.b ? `<button class="bio" data-act="bioin">${svg(I.finger)}<span>Open with ${isIos ? "" : "my "}${bioName()}</span></button>` : ""}<form class="panel stackv" id="logf"><label>Email or username<input id="luser" autocomplete="username" autocapitalize="off" value="${esc(auth ? auth.user : "")}" required></label>${passBox("lpass", "Password", "current-password")}${showBox}${stayBox}<p class="bad" role="alert">${esc(loginMsg)}</p><button class="go">Sign in</button></form><button class="txt" data-act="forgot">Forgot your password?</button>${getBtn()}</div>`;
+    if (auth && auth.b && !ui.pw) return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Welcome back</h2><p style="margin-top:8px">${isIos ? "Use Face ID or Touch ID to open your records." : "Touch the fingerprint sensor to open your records."}</p></section><section class="panel stackv" style="text-align:center;justify-items:center"><button class="fpb" data-act="bioin" aria-label="Open with ${isIos ? "" : "my "}${bioName()}">${svg(I.finger)}</button><p class="bad" role="alert">${esc(loginMsg)}</p><button data-act="usepw" style="width:100%">Use my password instead</button></section>${getBtn()}</div>`;
+    return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Welcome back</h2><p style="margin-top:8px">Sign in to open your records.</p></section>${auth && auth.b ? `<button data-act="usebio">${svg(I.finger)} Use my ${bioName()}</button>` : ""}<form class="panel stackv" id="logf"><label>Email or username<input id="luser" autocomplete="username" autocapitalize="off" value="${esc(auth ? auth.user : "")}" required></label>${passBox("lpass", "Password", "current-password")}${showBox}${stayBox}<p class="bad" role="alert">${esc(loginMsg)}</p><button class="go">Sign in</button></form><button class="txt" data-act="forgot">Forgot your password?</button>${getBtn()}</div>`;
   }, lockDlg2 = function(kind) {
     const K = { on: ["Protect with a password", "Turn on"], change: ["Change your password", "Change password"], off: ["Turn off the password?", "Turn off"], bio: [`Use your ${bioName()}`, "Continue"], code: ["Make a new recovery code", "Make a new code"] }[kind];
     let made = "";
@@ -656,7 +691,7 @@ Keep it private.
   ${n > 7 && out ? `<section class="panel"><h2>${dn[bd]} is your biggest spending day</h2>${dn.map((d, i) => `<div class="wk" style="padding:8px 0"><span>${d}</span><b class="num">${esc(amt(dw[i]))}</b><span class="meter"><i style="width:${dw[i] / dt * 100}%"></i></span></div>`).join("")}</section>` : ""}
   <button data-act="all">See the transactions</button></div></div>`;
   }, vMore2 = function() {
-    const T = { list: ["Transactions", "Search and correct"], ask: ["Ask", "Your money or the app"], stm: ["Get statements", "OPay, PalmPay and more"], rem: ["Reminders", "Messages and alarms"], inv: ["Invest and learn", "Rates and courses"], abr: ["Study abroad", "Save for an MSc"], fx: ["Trader book", "Clients and my trades"], occ: ["Birthdays and gifts", "Ideas and prices"] };
+    const T = { list: ["Transactions", "Search and correct"], ask: ["Ask", "Your money or the app"], stm: ["Get statements", "OPay, PalmPay and more"], rem: ["Reminders", "Messages and alarms"], les: ["Money lessons", "Learn and make a plan"], inv: ["Invest and learn", "Rates and courses"], abr: ["Study abroad", "Save for an MSc"], fx: ["Trader book", "Clients and my trades"], occ: ["Birthdays and gifts", "Ideas and prices"] };
     return `<div class="stackv"><button class="prof" data-tab="rec">${ava(60)}<span><b>${mine2() ? esc(mine2()) : "Add your name and photo"}</b><span class="dim">Profile and settings</span></span>${svg("M9 5l7 7-7 7")}</button>
   <div class="pics">${Object.entries(T).map(([k, v]) => picTile(k, v[0], v[1], `data-tab="${k}"`)).join("")}${howUrl() ? `<a class="pt" href="${esc(howUrl())}" target="_blank" rel="noopener">${pic("how")}<span><b>How to</b><span class="dim">Watch the lessons</span></span></a>` : picTile("how", "How to", "Get help with the app", 'data-q="How do I add my statement?"')}${window.PWA ? picTile("share", "Share", "Send it to a friend", 'data-act="share"') : ""}${canGet() ? picTile("get", "Get the app", "Install on this device", 'data-act="getapp"') : ""}</div>
   <div style="padding:14px 0">${logo(44).replace('class="logo"', 'class="logo mid"')}</div></div>`;
@@ -672,7 +707,7 @@ Keep it private.
   <section><h2 class="mhead" style="margin:0 4px;color:var(--ink);font-size:18px">Places to grow money</h2><p class="dim" style="margin:2px 4px 12px">${checked()}, from lower risk to higher.</p><div class="pics two">${CONTENT.invest.map((v, i) => picTile(INVP[i] || "inv", esc(v.name), esc(v.rate), `data-inv="${i}"`).replace("</b>", `</b><span class="l${v.level}">${RISK[v.level]}</span>`)).join("")}</div></section></div>
   <div class="col"><section class="panel stackv"><h2 style="margin:0">Train and get certified</h2><label>Search for a course or exam<input id="cq" type="search" maxlength="80" autocomplete="off" placeholder="SAP MM, Power BI, PMP…" value="${esc(ui.cq || "")}"></label><div id="cres" class="stackv">${certList2()}</div><details><summary>Naira for one dollar: ${rate.toLocaleString("en-GB")}</summary><label>Change the rate<input id="usd" inputmode="decimal" value="${rate}"></label></details><p class="dim">${checked()}. Prices change, so confirm on the official site before you pay.</p></section>
   <button class="ask" data-tab="abr" style="border:0;text-align:left;display:flex;align-items:center;gap:14px">${tile("globe")}<span><b>Study abroad or save for an MSc</b><br><span class="dim">Costs, steps and scholarships</span></span></button>
-  ${(CONTENT.lessons || []).length ? `<section class="panel" id="lessons"><h2>Money lessons</h2>${CONTENT.lessons.map((l, i) => `<details><summary>${tile(l.icon || "book", "t" + (i % 4 + 1))}<span><b>${esc(l.t)}</b><span class="dim">${esc(l.s || "")}</span></span></summary>${(l.p || []).map((x) => `<p>${esc(x)}</p>`).join("")}${l.ex ? `<p class="grs"><b>Example:</b> ${esc(l.ex)}</p>` : ""}${l.step ? `<p><b>Try today:</b> ${esc(l.step)}</p>` : ""}</details>`).join("")}<p class="dim">General lessons, not personal advice.</p></section>` : ""}
+  <button class="ask" data-tab="les" style="border:0;text-align:left;display:flex;align-items:center;gap:14px">${tile("book")}<span><b>Money lessons</b><br><span class="dim">Learn a rule, then make your own plan</span></span></button>
   <section class="panel"><h2>Videos on keeping and saving money</h2>${CONTENT.videos.map((v) => `<div class="fact">${tile("play")}<p>${A(v[0], "https://www.youtube.com/watch?v=" + v[1])}</p></div>`).join("")}<p class="dim">On YouTube, from independent creators. They are not our advice.</p></section></div></div></div>`;
   }, certAll2 = function() {
     if (certs) return certs;
@@ -709,6 +744,7 @@ Keep it private.
     const c = hits[i], v = c ? Math.ceil(ngnOf(c) / 1e3) * 1e3 || "" : "";
     D().innerHTML = `<form class="stackv"><h2>${c ? "Save for " + esc(c.n) : "Save for a course or exam"}</h2>${c ? "" : `<label>Course or exam<input id="pn" maxlength="40" value="${esc((ui.cq || "").slice(0, 40))}" required></label>`}<label>Exam or course fee (${esc(set.cur)})<input id="pa" inputmode="decimal" value="${v}" required></label><label>Training, books, travel<input id="pb" inputmode="decimal" placeholder="Optional"></label><label>I want to pay by<input type="date" id="pd" min="${plus(isoOf(/* @__PURE__ */ new Date()), 7)}" value="${plus(isoOf(/* @__PURE__ */ new Date()), 120)}" required></label><p id="pw"></p><button class="go">Add to savings targets</button><button type="button" id="px">Close</button></form>`;
     const calc = () => {
+      if (!$("pa")) return;
       const t = nv("pa") + nv("pb");
       $("pw").innerHTML = t ? weekly(t, $("pd").value) : "";
     };
@@ -933,6 +969,12 @@ Keep it private.
   ${H.map((v, i) => slant(103 + i * 22, 206 - v, 206, C[i], i > 4)).join("")}<path d="M193 206h14v14h-14z" fill="#7A4B00"/><g transform="translate(200 20)"><circle r="24" fill="#FFC667" opacity=".22"/><path d="${STAR}" fill="#FFC667"/></g>
   <g fill="#fff"><circle cx="134" cy="160" r="4.500"/><circle cx="178" cy="112" r="4.500"/><circle cx="222" cy="150" r="4.500"/><circle cx="266" cy="176" r="4.500"/></g><g fill="#053844"><circle cx="200" cy="82" r="4.500"/><circle cx="200" cy="130" r="4.500"/><circle cx="200" cy="176" r="4.500"/></g><g fill="#FFC667"><circle cx="156" cy="184" r="4.500"/><circle cx="178" cy="164" r="4.500"/><circle cx="244" cy="122" r="4.500"/><circle cx="222" cy="98" r="4.500"/></g>
   <path d="M0 208q90-18 200-6t200-8v36H0z" fill="#fff"/><g><path d="M86 190h34v26H86z" fill="#00622C"/><path d="M99 190h8v26h-8z" fill="#FFC667"/><path d="M103 190c-14 0-16-13-7-13 5 0 7 7 7 13 0-6 2-13 7-13 9 0 7 13-7 13z" fill="#FFC667"/><path d="M286 184h28v32h-28z" fill="${R}"/><path d="M286 196h28v7h-28z" fill="#fff"/><path d="M297 184h6v32h-6z" fill="#fff"/></g></svg>`;
+  }, comingUp2 = function(all, t) {
+    const cd = deals().find((e) => e.left && e.n0 !== null && e.n0 <= 14), o = (set.occ || []).map((q) => ({ ...q, on: nextOf(q.md) })).sort((x, y) => x.on < y.on ? -1 : 1)[0], reg = all.length ? regulars2(all).filter((q) => q.next >= t && days(t, q.next) <= 11)[0] : null;
+    if (cd) return ["cal", "Reminder", `Return ${esc(fxm(cd.left))} to ${esc(cd.c)}`, cd.n0 < 0 ? "This is late." : `Due ${nice(cd.by)}.`, "Open trader book", 'data-tab="fx"'];
+    else if (o && days(t, o.on) <= 46) return ["gift", "Reminder", `${esc(o.n)} is ${nice(o.on)}`, o.items.length ? `${o.items.length} gift${o.items.length > 1 ? "s" : ""} planned.` : "No gift chosen yet.", o.items.length ? "See the plan" : "Get gift ideas", 'data-tab="occ"'];
+    else if (reg) return ["cal", "Coming up", `${esc(amt(reg.v))} to ${esc(reg.x.slice(0, 26))}`, `Usually leaves your account ${nice(reg.next)}.`, "Set a reminder", 'data-tab="rem"'];
+    else return ["cal", "Reminder", "Never miss a saving day", "Let your phone remind you, even when the app is closed.", "Set a reminder", 'data-tab="rem"'];
   }, liveCard2 = function(all, p) {
     const l = [], t = isoOf(/* @__PURE__ */ new Date()), add = (c, ic, k, big, small, btn, d) => l.push(`<div class="lc ${c}"><span class="lci">${svg(I[ic])}</span><p class="lck">${k}</p><p class="lcb">${big}</p><p>${small}</p><button ${d}>${btn}</button></div>`), sc = scripture2();
     if (sc) l.push(sc);
@@ -941,39 +983,176 @@ Keep it private.
     else if (wp.due >= 1) add("c1", "ok", "Well done", "This week’s saving is done", `You saved ${esc(amt(wp.done))}. Anything extra goes further.`, "Add more", 'data-act="saved"');
     if (g) add("c4", "save", "Your target", esc(g.n), `${esc(amt(g.r))} to go. Put aside ${esc(amt(g.per))} a week to be ready by ${F(g.by, { day: "numeric", month: "long" })}.`, "See my targets", 'data-tab="save"');
     else if (left < 1) add("c1", "save", "Time to save", "What are you saving for?", "Rent, school, a trip or an emergency fund. Pick one and see the weekly amount.", "Add a target", 'data-act="goal"');
-    const cd = deals().find((e) => e.left && e.n0 !== null && e.n0 <= 14), o = (set.occ || []).map((q) => ({ ...q, on: nextOf(q.md) })).sort((x, y) => x.on < y.on ? -1 : 1)[0], reg = all.length ? regulars2(all).filter((q) => q.next >= t && days(t, q.next) <= 11)[0] : null;
-    if (cd) add("c2", "cal", "Reminder", `Return ${esc(fxm(cd.left))} to ${esc(cd.c)}`, cd.n0 < 0 ? "This is late." : `Due ${nice(cd.by)}.`, "Open trader book", 'data-tab="fx"');
-    else if (o && days(t, o.on) <= 46) add("c2", "gift", "Reminder", `${esc(o.n)} is ${nice(o.on)}`, o.items.length ? `${o.items.length} gift${o.items.length > 1 ? "s" : ""} planned.` : "No gift chosen yet.", o.items.length ? "See the plan" : "Get gift ideas", 'data-tab="occ"');
-    else if (reg) add("c2", "cal", "Coming up", `${esc(amt(reg.v))} to ${esc(reg.x.slice(0, 26))}`, `Usually leaves your account ${nice(reg.next)}.`, "Set a reminder", 'data-tab="rem"');
-    else add("c2", "cal", "Reminder", "Never miss a saving day", "Let your phone remind you, even when the app is closed.", "Set a reminder", 'data-tab="rem"');
+    {
+      const u = comingUp2(all, t);
+      add("c2", u[0], u[1], u[2], u[3], u[4], u[5]);
+    }
     if (p && p.bud && p.left > 0) {
       const rest = p.bud - p.spent;
       add("c3", "cash", "Safe to spend", rest > 0 ? `${esc(amt(rest / p.left))} a day` : "Over your budget", rest > 0 ? `${esc(amt(rest))} left for the next ${p.left} day${p.left > 1 ? "s" : ""}.` : `By ${esc(amt(-rest))}. Go gently for the rest of the ${ui.mode === "w" ? "week" : "month"}.`, "See my spending", 'data-tab="ana"');
     }
     return `<section class="full"><div class="strip live" tabindex="-1" aria-label="For you today">${l.join("")}</div>${l.length > 1 ? `<div class="dots" aria-hidden="true">${l.map((_, i) => `<i ${i ? "" : 'class="on"'}></i>`).join("")}</div>` : ""}</section>`;
-  }, dailyWord2 = function(force) {
-    if (!ready || $("dlg").open || locked() || demo || rv || busy || !force && (set.noverse || set.wordOff || !rows().length)) return;
-    const t = isoOf(/* @__PURE__ */ new Date());
-    if (!force && set.wordDay === t) return;
-    const v = verse(), wp = rows().length ? weekPlan(rows()) : { due: 0, done: 0 }, left = wp.due - wp.done;
-    D().innerHTML = `<div class="dw"><p class="dwd">${F(t, { weekday: "long", day: "numeric", month: "long" })}</p><p class="dwt">${esc(topic(v))}</p><p class="dwq${v[1].length > 130 ? " long" : ""}">${esc(v[1])}</p><p class="dwr">${esc(v[0])} <a href="${esc(nlt(v[0]))}" target="_blank" rel="noopener">Read on YouVersion Bible app</a></p>${v[2] ? `<p class="dws">${esc(v[2])}</p>` : ""}${left >= 1 ? `<button class="dwb" id="w3">Save ${esc(amt(left))} this week</button>` : ""}<div class="row flat" style="justify-content:center;gap:10px"><button class="dwg" id="w1">Share</button><button class="${left >= 1 ? "dwg" : "dwb"}" id="w2">Continue</button></div></div>`;
-    if (!force && !demo) {
-      set.wordDay = t;
-      store.settings().catch(() => {
-      });
+  }, lessonPages2 = function(x) {
+    const P = PLAN[x.plan] || PLAN.none, l = [];
+    if (x.q) l.push([secs(x.q + " " + x.src), () => `<div class="mw">${x.med ? x.med.map((w, i) => `<span class="med a z" style="--d:${100 + i * 220}">${w}</span>`).join("") : `<span class="med a z" style="--d:100">${book}</span>`}</div><p class="q a" style="--d:500">${esc(x.q)}</p><p class="nm a" style="--d:1300">${esc(x.nm)}</p><p class="sm a" style="--d:1700">${esc(x.src)}</p>`]);
+    if (x.ch) l.push([12, () => `<h2 ${AN(60)}>${esc(x.idea)}</h2><div ${AN(200)}>${CH[x.ch]()}</div>`]);
+    l.push([secs(x.how.join(" ")) + 2, () => `<h2 ${AN(60)}>${x.hh || (x.ch ? "How to do it" : esc(x.t))}</h2>` + x.how.map((h, i) => `<p ${AN(500 + i * 1500)}>${esc(h)}</p>`).join("")]);
+    l.push([0, () => `<h2 ${AN(60)}>${P.h}</h2><div class="pf a" style="--d:200">${P.f()}</div><div id="po" aria-live="polite"></div>`, "", P]);
+    return l;
+  }, dayStories2 = function() {
+    const all = rows(), t = isoOf(/* @__PURE__ */ new Date()), v = verse(), l = lessons(), n = days("2026-01-01", t), p = all.length ? weekPlan(all) : { due: 0, done: 0 }, left = p.due - p.done, end = plus(monday(t), 6), up = comingUp2(all, t), G = [];
+    if (!set.noverse) G.push({ k: "w", n: "Today’s word", c: "dg0", w: "w0", i: "open", s: [[secs(v[1]), () => `<span class="tag a" style="--d:80">${esc(topic(v))}</span><p class="vs${v[1].length > 150 ? " long" : ""}">${said(v[1])}</p><p class="nm a" style="--d:${500 + v[1].split(" ").length * 130}">${esc(v[0])} (BSB)</p>`], [v[2] ? 9 : 7, () => `<p class="sm a" style="--d:60">For today</p><h2 ${AN(250)}>${esc(v[2] || "Take a quiet minute with this word.")}</h2>`, `<a href="${esc(nlt(v[0]))}" target="_blank" rel="noopener">Read on YouVersion</a><button class="gh" data-act="vshare">Share</button>`]] });
+    if (l.length) {
+      const x = l[(n % l.length + l.length) % l.length];
+      G.push({ k: "l", n: "Money lesson", c: x.c, w: "w1", i: "bars", s: lessonPages2(x) });
     }
-    $("w1").onclick = () => acts.vshare();
-    $("w2").onclick = () => D().close();
-    if ($("w3")) $("w3").onclick = () => {
-      D().close();
-      ui.tab = "save";
-      draw2();
-      scrollTo(0, 0);
+    G.push({ k: "s", n: "Time to save", c: "dg2", w: "w2", i: "save", s: [[9, () => left >= 1 ? `<p class="nm a" style="--d:80">Time to save</p><p class="big a" style="--d:300">${esc(amt(left))}</p><p ${AN(900)}>this week. ${days(t, end) === 1 ? "Today is the last day." : `${days(t, end)} days left.`} ${p.done ? esc(amt(p.done)) + " saved so far." : "Start with any amount."}</p>` : p.due >= 1 ? `<p class="nm a" style="--d:80">Well done</p><h2 ${AN(300)}>This week’s saving is done. You saved ${esc(amt(p.done))}.</h2>` : `<p class="nm a" style="--d:80">Time to save</p><h2 ${AN(300)}>What are you saving for?</h2><p ${AN(900)}>Rent, school, a trip or an emergency fund. Pick one and see the weekly amount.</p>`, left >= 1 || p.due >= 1 ? `<button data-act="saved">${left >= 1 ? "I have saved" : "Add more"}</button>` : '<button data-act="goal">Add a target</button>']] });
+    G.push({ k: "c", n: "Coming up", c: "dg3", w: "w3", i: "cal", s: [[8, () => `<p class="nm a" style="--d:80">Coming up</p><h2 ${AN(300)}>${up[2]}</h2><p ${AN(900)}>${up[3]}</p>`, `<button ${up[5]}>${up[4]}</button>`]] });
+    return G;
+  }, playStory2 = function(G, g = 0) {
+    const d = $("story");
+    if (!d || d.open || !G.length) return;
+    let s = 0, left = 0, t0 = 0, tm = 0, held2 = false, own = 0;
+    const X = "M5 5l14 14M19 5L5 19", PA = "M8 5v14M16 5v14", PL = "M8 5l11 7-11 7z";
+    const mark = () => {
+      const k = G[g].k;
+      if (k) {
+        const j = sGet();
+        if (!j.s.includes(k)) {
+          j.s.push(k);
+          sPut(j);
+        }
+      }
+    }, stop = () => clearTimeout(tm), go = () => {
+      if (calm() || !left) return;
+      t0 = Date.now();
+      tm = setTimeout(next, left);
     };
-    D().showModal();
-    D().classList.add("dwd0");
-    D().scrollTop = 0;
+    const hold = (v) => {
+      if (v === held2) return;
+      held2 = v;
+      d.classList.toggle("hold", v);
+      if (v) {
+        stop();
+        if (left) left = Math.max(300, left - (Date.now() - t0));
+      } else go();
+      const b = $("sp");
+      if (b) {
+        b.innerHTML = svg(v ? PL : PA);
+        b.setAttribute("aria-label", v ? "Play" : "Pause");
+      }
+    };
+    const shut = () => {
+      stop();
+      document.removeEventListener("visibilitychange", vis);
+      if (d.open) d.close();
+      d.innerHTML = "";
+      if (ui.tab === "home") draw2();
+    }, vis = () => {
+      if (document.hidden) hold(true);
+    };
+    const next = () => {
+      if (s < G[g].s.length - 1) s++;
+      else {
+        mark();
+        if (g < G.length - 1) {
+          g++;
+          s = 0;
+        } else return shut();
+      }
+      show();
+    }, prev = () => {
+      if (s) s--;
+      else if (g) {
+        g--;
+        s = G[g].s.length - 1;
+      }
+      show();
+    };
+    const show = () => {
+      stop();
+      held2 = false;
+      const q = G[g], [sec, f, cta, P] = q.s[s];
+      d.className = q.c;
+      if (s === q.s.length - 1) mark();
+      d.innerHTML = `<div class="sb" aria-hidden="true">${q.s.map((_, i) => `<i class="${i < s ? "dn" : i === s ? calm() || !sec ? "dn" : "go" : ""}" style="--t:${sec}s"></i>`).join("")}</div><div class="sh"><b>${esc(q.n)}</b><small>${q.k ? F(isoOf(/* @__PURE__ */ new Date()), { weekday: "short", day: "numeric", month: "short" }) : ""}</small><button id="sp" aria-label="Pause" ${sec ? "" : "hidden"}>${svg(PA)}</button><button id="sc" aria-label="Close">${svg(X)}</button></div><div class="ss${P ? " pl" : ""}">${f()}</div><div class="sf">${P ? `<button class="gh bk" id="sk">Back</button><button id="su" disabled>${g < G.length - 1 ? "Next" : "Finish"}</button>` : cta || ""}</div>${P ? `<button class="sl" id="sn">${g < G.length - 1 ? "Not now, go on" : "Not now"}</button>` : '<button class="zn zl" aria-label="Back"></button><button class="zn zr" aria-label="Next"></button>'}`;
+      left = sec * 1e3;
+      $("sc").onclick = shut;
+      $("sp").onclick = () => hold(!held2);
+      d.scrollTop = 0;
+      go();
+      d.querySelectorAll(".zn").forEach((z) => {
+        let a = 0, h = false;
+        z.onpointerdown = () => {
+          a = Date.now();
+          h = !held2;
+          if (h) hold(true);
+        };
+        z.onpointerup = z.onpointercancel = () => {
+          if (Date.now() - a > 350 && h) hold(false);
+        };
+        z.oncontextmenu = (e) => e.preventDefault();
+        z.onclick = () => {
+          const slow = a && Date.now() - a > 350;
+          a = 0;
+          if (!slow) z.classList.contains("zl") ? prev() : next();
+        };
+      });
+      d.querySelectorAll(".sf [data-act],.sf [data-tab]").forEach((b) => b.addEventListener("click", () => {
+        if (b.dataset.act === "vshare") hold(true);
+        else shut();
+      }, true));
+      d.querySelectorAll(".sf a").forEach((b) => b.addEventListener("click", () => hold(true)));
+      if (P) {
+        own = P.pk;
+        const calc = () => {
+          const r = P.out(own);
+          $("po").innerHTML = r ? r[0] + (r[3] ? `<p class="sm">${r[3]}</p>` : "") : '<p class="sm">Type an amount to see your plan.</p>';
+          const u = $("su");
+          u.disabled = !r;
+          u.textContent = r ? r[1] : "Type an amount";
+          u.onclick = r ? () => {
+            mark();
+            shut();
+            r[2]();
+            scrollTo(0, 0);
+          } : null;
+        };
+        $("sn").onclick = next;
+        $("sk").onclick = prev;
+        d.querySelectorAll("input").forEach((i) => i.oninput = calc);
+        d.querySelectorAll("[data-pk]").forEach((b) => b.onclick = () => {
+          own = +b.dataset.pk;
+          d.querySelectorAll("[data-pk]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+          calc();
+        });
+        calc();
+      }
+    };
+    d.oncancel = (e) => {
+      e.preventDefault();
+      shut();
+    };
+    d.onkeydown = (e) => {
+      if (/INPUT/.test(e.target.tagName)) return;
+      if (e.key === "ArrowRight") next();
+      else if (e.key === "ArrowLeft") prev();
+    };
+    document.addEventListener("visibilitychange", vis);
+    show();
+    d.showModal();
     document.activeElement.blur();
+  }, dailyWord2 = function(force) {
+    if (!ready || $("dlg").open || $("story").open || $("story").open || locked() || rv || busy) return;
+    const j = sGet();
+    if (!force && (demo || set.wordOff || j.o)) return;
+    if (!force) {
+      j.o = 1;
+      sPut(j);
+    }
+    playStory2(dayStories2());
+  }, vLes2 = function() {
+    return `<div class="stackv"><p class="dim" style="margin:0 4px">Short lessons, about a minute each. Every one ends with a plan for your own money.</p><div class="lsl">${lessons().map((x, i) => `<button class="lsn" data-lesson="${i}"><i class="${x.c}">${svg(I[["bars", "save", "up", "ok"][i]] || I[x.icon] || I.book)}</i><span><b>${esc(x.t)}</b><span class="dim">${esc(x.by)}</span></span>${svg("M9 5l7 7-7 7")}</button>`).join("")}</div><p class="dim" style="margin:0 4px">General lessons, not personal advice.</p></div>`;
   }, lookSheet2 = function() {
     const now = () => isDark() ? darkNow() : "light", paint = () => D().querySelectorAll("[data-look]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.look === now()));
     lookSeen = true;
@@ -1001,7 +1180,7 @@ Keep it private.
     $("lk").blur();
   }, greet2 = function(force) {
     if (!force && ready && !$("dlg").open && !locked() && !looked()) return lookSheet2();
-    if (!ready || $("dlg").open || locked()) return;
+    if (!ready || $("dlg").open || $("story").open || locked()) return;
     const t = isoOf(/* @__PURE__ */ new Date()), md = t.slice(5), k = force || (md === "12-25" ? "christmas" : md >= "01-01" && md <= "01-03" ? "newyear" : "");
     if (!k) return dailyWord2();
     const key = k + t.slice(0, 4);
@@ -1143,13 +1322,14 @@ Keep it private.
       const dup = have.has(r.id);
       out.push({ id: r.id, d: r.d, x: r.x, o: r.o, i: r.i, b: r.b, f: r.f, c: S.category(r, set.rules), dup, on: !dup });
     }
+    S.pairs(out, set.rules);
     out.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
     rv = { ...info, rows: out, shown: 40, a: out[out.length - 1].d, z: out[0].d };
   }, edit2 = function(id) {
     const r = rows().find((q) => q.id === id);
     if (!r) return;
     const k = S.norm(r.x), like = k ? rows().filter((q) => q.id !== id && S.norm(q.x) === k && !!q.i === !!r.i) : [], D2 = $("dlg");
-    D2.innerHTML = `<form class="stackv" method="dialog"><div><h2>${esc(amt2(r.i || r.o))} ${r.i ? "in" : "out"}</h2><p class="dim">${F(r.d, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${r.f ? ", from " + esc(r.f) : ""}</p></div>
+    D2.innerHTML = `<form class="stackv" method="dialog"><div><h2>${esc(amt2(r.i || r.o))} ${r.i ? "in" : "out"}</h2><p class="dim">${F(r.d, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${r.f === "Cash" ? ", recorded by you" : r.f ? ", from " + esc(r.f) : ""}</p></div>
   <label>Description<input id="ed2" maxlength="160" value="${esc(r.x)}"></label><label>Amount<input id="ea" inputmode="decimal" value="${(r.i || r.o).toFixed(2)}"></label>
   <label>Category<select id="ec">${cats().map((c) => `<option ${c === r.c ? "selected" : ""}>${esc(c)}</option>`).join("")}<option value="+">New category…</option></select></label><label id="enl" hidden>New category name<input id="en" maxlength="40"></label>
   ${k ? `<label class="chk"><input type="checkbox" id="eall" checked>${like.length ? `Also change ${like.length} similar, and future ones` : "Use this for similar ones in future"}</label>` : ""}
@@ -1236,7 +1416,7 @@ Keep it private.
     });
     return m;
   };
-  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, glide = glide2, runStrip = runStrip2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, todo = todo2, vHome = vHome2, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, markSaved = markSaved2, vAdd = vAdd2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, liveCard = liveCard2, dailyWord = dailyWord2, lookSheet = lookSheet2, greet = greet2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, vAsk = vAsk2, review = review2, edit = edit2, sampleData = sampleData2;
+  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, todo = todo2, vHome = vHome2, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, markSaved = markSaved2, vAdd = vAdd2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, vAsk = vAsk2, review = review2, edit = edit2, sampleData = sampleData2;
   const $ = (id) => document.getElementById(id), S = Statement;
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const PDFJS = window.PWA ? "" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -1365,6 +1545,7 @@ Keep it private.
       draw2();
       if (!locked()) shared();
       greet2();
+      bioAuto2();
     };
     try {
       const db = c && await c.use("db"), user = db && await c.use("user"), uid = user && await user.id();
@@ -1501,7 +1682,7 @@ Keep it private.
   const CI = { "Bank charges": "bank", "Cash withdrawal": "cash", "Airtime and data": "phone", "Electricity and bills": "bolt", "Transport and fuel": "car", "Food and groceries": "food", "Rent and housing": "home", "Health": "heart", "School and education": "book", "Subscriptions": "play", "Shopping": "bag", "Giving and family": "heart", "Savings": "save", "Transfers to people": "send", "Money in": "down", "Own transfers": "list" };
   const tile = (n, c = "") => `<span class="tile ${c}">${svg(I[n] || I.dot)}</span>`;
   const TABS = [["home", "Home", I.home], ["ana", "Analysis", I.bars], ["add", "Add PDF", I.plus], ["save", "Save", I.save], ["more", "More", I.menu]];
-  const SUB = { ask: "Ask", list: "Transactions", inv: "Invest and learn", abr: "Study abroad", occ: "Birthdays and gifts", rem: "Reminders", fx: "Trader book", stm: "Get your statements", rec: "Profile and settings" };
+  const SUB = { les: "Money lessons", ask: "Ask", list: "Transactions", inv: "Invest and learn", abr: "Study abroad", occ: "Birthdays and gifts", rem: "Reminders", fx: "Trader book", stm: "Get your statements", rec: "Profile and settings" };
   const hostTheme = (_a = window.hostTheme) != null ? _a : document.documentElement.dataset.theme || "", themeNow = () => {
     try {
       return localStorage.getItem("my-spending-theme") || "";
@@ -1536,24 +1717,16 @@ Keep it private.
     if (D().open && $("vbox")) $("vbox").innerHTML = viewBox();
   };
   let wasTab = null, homeTop = "", wasBig = "";
-  const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches, ORDER = ["home", "ana", "add", "save", "more"], MAIN = ["home", "ana", "save", "more"];
+  const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches, ORDER = ["home", "ana", "add", "save", "more"];
   const place = (t) => SUB[t] ? 5 : ORDER.indexOf(t);
-  let stripT = [];
+  let stripT = [], still = false;
   {
-    let x = 0, y = 0, t = 0, ok = false, drag = null;
+    let y = 0, drag = null;
     document.addEventListener("touchstart", (e) => {
-      const p = e.touches[0];
-      x = p.clientX;
-      y = p.clientY;
-      t = Date.now();
+      y = e.touches[0].clientY;
       drag = null;
       const d = $("dlg");
-      if (d.open) {
-        ok = false;
-        if (!d.oncancel && innerWidth < 700 && d.scrollTop <= 0 && y - d.getBoundingClientRect().top < 70 && !e.target.closest("button,input,a")) drag = d;
-        return;
-      }
-      ok = e.touches.length === 1 && !locked() && !busy && !rv && x > 26 && x < innerWidth - 26 && !e.target.closest(".strip,.scroll,.seg,.chips,#pace,input,select,textarea,.sticky");
+      if (d.open && !d.oncancel && innerWidth < 700 && d.scrollTop <= 0 && y - d.getBoundingClientRect().top < 70 && !e.target.closest("button,input,a")) drag = d;
     }, { passive: true });
     document.addEventListener("touchmove", (e) => {
       if (drag) {
@@ -1563,7 +1736,7 @@ Keep it private.
       }
     }, { passive: true });
     document.addEventListener("touchend", (e) => {
-      const p = e.changedTouches[0], dx = p.clientX - x, dy = p.clientY - y;
+      const dy = e.changedTouches[0].clientY - y;
       if (drag) {
         const d = drag;
         drag = null;
@@ -1582,15 +1755,29 @@ Keep it private.
         }
         return;
       }
-      if (!ok || Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - t > 600) return;
-      const to = SUB[ui.tab] ? dx > 0 ? "more" : "" : ui.tab === "add" ? dx > 0 ? "ana" : "save" : MAIN[MAIN.indexOf(ui.tab) + (dx < 0 ? 1 : -1)];
-      if (!to) return;
-      ui.tab = to;
+    }, { passive: true });
+  }
+  let step1 = false, going = false;
+  addEventListener("popstate", () => {
+    if (going) {
+      going = false;
+      backStep2();
+      return;
+    }
+    step1 = false;
+    const d = $("dlg");
+    if (locked()) return;
+    if (d.open) {
+      if (!d.oncancel) d.close();
+    } else if (ui.tab !== "home") {
+      ui.tab = SUB[ui.tab] ? "more" : "home";
+      ui.cat = "";
       ui.shown = 60;
       draw2();
       scrollTo(0, 0);
-    }, { passive: true });
-  }
+    }
+    backStep2();
+  });
   const lastKey = (all) => {
     const a = keyOf(all[0].d), t = keyOf(isoOf(/* @__PURE__ */ new Date()));
     return ui.tab === "save" && t > a ? t : a;
@@ -1626,7 +1813,7 @@ Keep it private.
       ui.sel = s;
     }
   };
-  const ACT = [["Add PDF", "plus", "i1", 'data-act="pick"'], ["Add cash", "cash", "i2", 'data-act="cash"'], ["Budgets", "gear", "i3", 'data-act="budget"'], ["New target", "save", "i4", 'data-act="goal"'], ["Invest", "up", "i5", 'data-tab="inv"'], ["Study abroad", "globe", "i6", 'data-tab="abr"'], ["Gifts", "gift", "i8", 'data-tab="occ"'], ["Ask", "chat", "i7", 'data-tab="ask"']];
+  const ACT = [["Add PDF", "plus", "i1", 'data-act="pick"'], ["Record money", "cash", "i2", 'data-act="cash"'], ["Budgets", "gear", "i3", 'data-act="budget"'], ["New target", "save", "i4", 'data-act="goal"'], ["Invest", "up", "i5", 'data-tab="inv"'], ["Study abroad", "globe", "i6", 'data-tab="abr"'], ["Gifts", "gift", "i8", 'data-tab="occ"'], ["Ask", "chat", "i7", 'data-tab="ask"']];
   const foryou = () => `<section class="full"><h2 class="shead">Grow and enjoy</h2><div class="strip" tabindex="-1">${[["inv", "Grow your money", "Bills, bonds, gold, land", 'data-tab="inv"'], ["abr", "Study abroad", "Plan your MSc money", 'data-tab="abr"'], ["bill", "Get certified", "SAP, Microsoft and more", 'data-tab="inv"'], ["occ", "Plan a gift", "Ideas with prices", 'data-tab="occ"'], ["fx", "Trader book", "Clients and your trades", 'data-tab="fx"']].map((x) => picTile(...x)).join("")}</div><div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div></section>`;
   const P2 = {
     plus: '<path d="M8 3h11l7 7v16a3 3 0 01-3 3H8a3 3 0 01-3-3V6a3 3 0 013-3z" opacity=".45"/><path d="M19 3l7 7h-5a2 2 0 01-2-2zM14.200 14h3.600v3.700h3.700v3.600h-3.700V25h-3.600v-3.700h-3.700v-3.600h3.700z"/>',
@@ -1700,7 +1887,7 @@ Keep it private.
       return;
     }
     setTimeout(() => {
-      if (D().open || rv || busy || /INPUT/.test(document.activeElement.tagName)) return;
+      if (D().open || $("story").open || locked() || !looked() || $("spl") && $("spl").className === "hi" || rv || busy || /INPUT/.test(document.activeElement.tagName)) return;
       try {
         localStorage.setItem("my-spending-offered", "1");
       } catch {
@@ -1798,22 +1985,25 @@ Keep it private.
     const p = c && c.getClientExtensionResults().prf;
     return p && p.results && p.results.first ? p.results.first : null;
   };
-  const bioAsk = (id, salt) => navigator.credentials.get({ publicKey: { challenge: rand(32), rpId: location.hostname, allowCredentials: [{ type: "public-key", id, transports: ["internal"] }], userVerification: "required", timeout: 6e4, extensions: { prf: { eval: { first: salt } } } } }).then(prfOf);
+  let bioWait = null;
+  const bioAsk = (id, salt) => navigator.credentials.get({ signal: (bioWait && bioWait.abort(), bioWait = new AbortController()).signal, publicKey: { challenge: rand(32), rpId: location.hostname, allowCredentials: [{ type: "public-key", id, transports: ["internal"] }], userVerification: "required", timeout: 6e4, extensions: { prf: { eval: { first: salt } } } } }).then(prfOf);
   async function bioSave(id, salt, secret, raw) {
     const x = { ...auth, b: { id: b64(id), salt: b64(salt), box: await seal(b64(raw), await bioKey(secret)) } };
     await rewrite([["auth", x], ["key", void 0]]);
     auth = x;
     if (tabs) tabs.postMessage(1);
   }
-  async function bioIn() {
+  async function bioIn(auto) {
     loginMsg = "";
+    const t0 = Date.now();
     try {
       const s = await bioAsk(un64(auth.b.id), un64(auth.b.salt));
       if (!s) throw 0;
       ck = await aes(un64(await unseal(auth.b.box, await bioKey(s))));
-    } catch {
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
       ck = null;
-      loginMsg = `Your ${bioName()} was not accepted. Try again, or use your password.`;
+      loginMsg = auto === true && Date.now() - t0 < 700 ? "" : "That was not accepted. Try again, or use your password.";
       draw2();
       return;
     }
@@ -1828,6 +2018,7 @@ Keep it private.
     draw2();
     toast2("Turned off. Use your password to sign in.");
   }
+  const SPL = '<svg role="img" aria-label="TRUESAVINGS by HEPHZIBAH" xmlns="http://www.w3.org/2000/svg" viewBox="-18.28 -25.78 578.09 134.05" ><g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="#17171C"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="#17171C"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="#17171C" opacity=".8"/><path transform="translate(144.4 59) scale(.155)" fill-rule="evenodd" d="M0.5 0V96H26.1V59.1H37.5V96H63.2V0H37.5V34.8H26.1V0ZM71 0V96H122.8V73.5H96.7V57.6H121V36.1H96.7V22.2H122.5V0ZM127.7 0V96H153.4V65.2H157C178 65.2 189 53 189 32.5S178 0 157 0ZM153.4 21.8H156.2C161.8 21.8 163.8 25.2 163.8 32.6S161.8 43.4 156.2 43.4H153.4ZM192.1 0V96H217.7V59.1H228.7V96H254.3V0H228.7V34.8H217.7V0ZM260.8 0V22.2H287L259.9 74V96H315.1V73.6H288.2L314.2 22.2V0ZM320.5 0V96H344.4V0ZM351 0V96H381C402 96 413.2 86 413.2 67C413.2 56.5 409.5 49 401.5 45C408.5 41 412 35 412 25.5C412 8.5 401 0 380 0ZM376.5 21.3H380C384.8 21.3 386.6 23.6 386.6 28.6S384.8 35.9 380 35.9H376.5ZM376.5 57H380C385.5 57 387.7 59.9 387.7 65.7S385.5 74.4 380 74.4H376.5ZM430 0L412 96H436L440 81.4H453.8L457.2 96H481.5L465 0ZM447.4 29.5L451.8 59.9H443.2ZM485 0V96H510.7V59.1H521.3V96H546.9V0H521.3V34.8H510.7V0Z" fill="#00622C"/></svg>';
   const passBox = (id, l, ac) => `<label>${l}<input type="password" id="${id}" autocomplete="${ac}" minlength="${ac === "new-password" ? 8 : 1}" required></label>`;
   const showBox = '<label class="chk"><input type="checkbox" data-show>Show password</label>';
   const stayBox = '<label class="chk"><input type="checkbox" id="lstay">Stay signed in on this device</label>';
@@ -1850,6 +2041,7 @@ Keep it private.
     await enter();
   }
   async function enter() {
+    ui.pw = 0;
     wantLogin = wantSign = false;
     await local.load();
     ready = true;
@@ -1875,12 +2067,12 @@ Keep it private.
       draw2();
       scrollTo(0, 0);
       showCode2(code, () => {
-        const go = () => {
+        const go = () => splash2(first() ? "Welcome, " + first() : "Welcome", () => {
           shared();
           greet2();
-        }, raw = fresh;
+        }), raw = fresh;
         fresh = null;
-        if (bioOk && raw) bioSheet2(raw, go);
+        if (bioOk && raw && !stay) bioSheet2(raw, go);
         else go();
       });
     } catch {
@@ -1904,6 +2096,7 @@ Keep it private.
   const mine2 = () => set.name || "";
   const ava = (z = 44) => set.photo ? `<img class="ava" src="${esc(set.photo)}" alt="Your photo" width="${z}" height="${z}" style="width:${z}px;height:${z}px">` : `<span class="ava" style="width:${z}px;height:${z}px">${mine2() ? esc(mine2()[0].toUpperCase()) : svg(I.user)}</span>`;
   const PIC = {
+    les: '<rect width="160" height="104" fill="#FFE1B8"/><rect x="0" y="86" width="160" height="18" rx="0" fill="#F9CD93" /><path d="M80 30C68 20 46 18 28 22V80C46 76 68 78 80 88 92 78 114 76 132 80V22C114 18 92 20 80 30z" fill="#fff" /><path d="M80 30V88" fill="none" stroke="#C9D2E6" stroke-width="3" stroke-linecap="round" /><path d="M40 38H66M40 48H62M40 58H66" fill="none" stroke="#9FB0D0" stroke-width="4" stroke-linecap="round" /><rect class="m1 d1" x="94" y="56" width="8" height="14" rx="2" fill="#F7A93B" /><rect class="m1 d2" x="106" y="46" width="8" height="24" rx="2" fill="#F05323" /><rect class="m1 d3" x="118" y="34" width="8" height="36" rx="2" fill="#E8383D" /><path d="M28 80C46 76 68 78 80 88 92 78 114 76 132 80V86C114 82 92 84 80 94 68 84 46 82 28 86z" fill="#0B6478" />',
     list: '<rect width="160" height="104" fill="#CFE9EF"/><rect x="0" y="84" width="160" height="20" rx="0" fill="#B4DAE3" /><path d="M52 14H108V88l-7-5-7 5-7-5-7 5-7-5-7 5-7-5-7 5z" fill="#fff" /><circle cx="65" cy="30" r="6" fill="#F05323"/><path d="M77 27H98M77 34H90" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="65" cy="49" r="6" fill="#0B6478"/><path d="M77 46H98M77 53H86" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="65" cy="68" r="6" fill="#F7A93B"/><path d="M77 65H98M77 72H93" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><g class="look"><circle cx="116" cy="66" r="15" fill="#053844"/><circle cx="116" cy="66" r="10" fill="#9CD2DE"/><path d="M127 77L138 88" fill="none" stroke="#053844" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g>',
     ask: '<rect width="160" height="104" fill="#FCD9C8"/><path d="M26 22H100a10 10 0 0110 10V58a10 10 0 01-10 10H56L40 82V68H26A10 10 0 0116 58V32A10 10 0 0126 22z" fill="#053844" /><path d="M34 38H92M34 50H74" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /><g class="bob"><path d="M84 50H136a9 9 0 019 9V79a9 9 0 01-9 9H130v11L117 88H84a9 9 0 01-9-9V59a9 9 0 019-9z" fill="#F05323" /><circle class="ty ty1" cx="95" cy="69" r="4" fill="#fff"/><circle class="ty ty2" cx="110" cy="69" r="4" fill="#fff"/><circle class="ty ty3" cx="125" cy="69" r="4" fill="#fff"/></g>',
     stm: '<rect width="160" height="104" fill="#D8EFE0"/><rect x="0" y="86" width="160" height="18" rx="0" fill="#BFE2CB" /><rect x="53" y="8" width="54" height="88" rx="9" fill="#053844" /><rect x="58" y="16" width="44" height="70" rx="3" fill="#fff" /><circle cx="80" cy="91" r="2.5" fill="#6A8C94"/><path d="M66 24H88l8 8V60H66z" fill="#FFE3D8" /><path d="M88 24v8h8z" fill="#F05323" /><path d="M72 40H90M72 47H86" fill="none" stroke="#F05323" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="80" cy="72" r="11" fill="#00622C"/><g class="drop"><path d="M80 66V78M75 73L80 78L85 73" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></g><path d="M18 58c0-14 14-14 14 0 0 10-7 14-7 28h0c0-14-7-18-7-28z" fill="#6DBE8B" /><path d="M128 64c0-12 12-12 12 0 0 8-6 10-6 22 0-12-6-14-6-22z" fill="#6DBE8B" />',
@@ -2175,6 +2368,116 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
   const nice = (d) => {
     const n = days(isoOf(/* @__PURE__ */ new Date()), d) - 1;
     return n === 0 ? "today" : n === 1 ? "tomorrow" : n < 7 ? "on " + F(d, { weekday: "long" }) : `in ${n} days`;
+  };
+  const sx = (v) => set.cur + Math.round(v).toLocaleString("en-GB"), AN = (d, c = "") => `class="a ${c}" style="--d:${d}"`, TX = (x, y, t, s, d, o = "", c = "") => `<text x="${x}" y="${y}" font-size="${s}" ${AN(d, c)} ${o}>${t}</text>`;
+  const CH = {
+    split: () => `<svg class="ch" viewBox="0 0 360 236" role="img" aria-label="₦300,000 split into ₦150,000 needs, ₦90,000 wants and ₦60,000 savings">${TX(0, 18, "₦300,000 take-home pay", 17, 100)}<rect class="gx" style="--d:200" y="30" width="360" height="30" rx="9" fill="#ffffff45"/>${[["Needs", 50, "₦150,000", "#FFB454"], ["Wants", 30, "₦90,000", "#FF7A45"], ["Savings", 20, "₦60,000", "#5BE3A0"]].map(([n, p, v, c], i) => `<rect class="gx" style="--d:${900 + i * 700}" y="${84 + i * 52}" width="${p * 3.6}" height="38" rx="11" fill="${c}"/>${TX(p * 3.6 + 12, 109 + i * 52, `${p}% ${n}`, 17, 1200 + i * 700)}${p > 20 ? TX(12, 109 + i * 52, v, 16, 1200 + i * 700, "", "dk") : TX(p * 3.6 + 132, 109 + i * 52, v, 17, 1300 + i * 700)}`).join("")}</svg>`,
+    first: () => `<svg class="ch" viewBox="0 0 360 250" role="img" aria-label="₦60,000 moves to savings first, ₦240,000 is left to live on">${TX(0, 18, "Payday: ₦300,000", 17, 100)}<rect class="gx" style="--d:200" y="30" width="360" height="44" rx="13" fill="#ffffff3d"/><rect class="gx" style="--d:700" y="30" width="72" height="44" rx="13" fill="#5BE3A0"/><g ${AN(1300)}><path d="M20 128h92l-8 100q-1 12-13 12H41q-12 0-13-12z" fill="#ffffff2e" stroke="#ffffffb0" stroke-width="3"/><rect x="14" y="116" width="104" height="16" rx="8" fill="#fff"/></g><rect class="gy" style="--d:1700" x="33" y="168" width="66" height="62" rx="10" fill="#5BE3A0"/>${TX(140, 168, "1. ₦60,000", 22, 2e3)}${TX(140, 190, "to savings, that morning", 16, 2e3)}${TX(140, 226, "2. ₦240,000", 22, 2700)}${TX(140, 248, "to live on this month", 16, 2700)}</svg>`,
+    grow: () => `<svg class="ch" viewBox="0 0 360 250" role="img" aria-label="₦500,000 at 18% a year grows to about ₦970,000 after four years">${[5e5, 59e4, 696200, 821516, 969388].map((v, i) => {
+      const h = v / 969388 * 168, x = i * 73;
+      return `<rect class="gy" style="--d:${300 + i * 550}" x="${x}" y="${214 - h}" width="60" height="${h}" rx="11" fill="${i === 4 ? "#FFCB6B" : "#ffffff5e"}"/>${TX(x + 30, 214 - h - 9, "₦" + Math.round(v / 1e3) + "k", 14, 600 + i * 550, 'text-anchor="middle"')}${TX(x + 30, 238, i ? "Year " + i : "Start", 14, 300 + i * 550, 'text-anchor="middle"')}`;
+    }).join("")}</svg><p class="sm a" style="--d:3400">₦500,000 at 18% a year, with the interest left in.</p>`,
+    months: () => `<svg class="ch" viewBox="0 0 360 214" role="img" aria-label="Six blocks of ₦150,000. Three make ₦450,000 and six make ₦900,000">${[0, 1, 2, 3, 4, 5].map((i) => {
+      const x = i % 3 * 122, y = i < 3 ? 0 : 112, d = 300 + i * 450 + (i > 2 ? 500 : 0);
+      return `<rect x="${x}" y="${y}" width="114" height="62" rx="14" fill="#ffffff26"/><rect class="gx" style="--d:${d}" x="${x}" y="${y}" width="114" height="62" rx="14" fill="${i ? "#FFCB6B" : "#fff"}"/>${TX(x + 57, y + 27, "Month " + (i + 1), 14, d + 300, 'text-anchor="middle"', "dk")}${TX(x + 57, y + 48, "₦150,000", 17, d + 300, 'text-anchor="middle"', "dk")}`;
+    }).join("")}${TX(0, 92, "3 months: ₦450,000", 18, 1900)}${TX(0, 204, "6 months: ₦900,000", 18, 3900)}</svg>`
+  };
+  const LX = {
+    "The 50/30/20 rule": { c: "lx0", by: "By Elizabeth Warren and Amelia Warren Tyagi", med: ["EW", "AT"], nm: "Elizabeth Warren and Amelia Warren Tyagi", q: "Half for needs, some for wants, and always some for savings.", src: "Mother and daughter. They shared this rule in their 2005 book, All Your Worth.", idea: "Split your pay into three parts", ch: "split", how: ["Needs are what you must pay: rent, food, transport, school fees, light and data.", "Wants are what you enjoy but could cut: eating out, outings and new gadgets.", "If needs take more than half, start with 60/30/10 and build up."], plan: "split" },
+    "Pay yourself first": { c: "lx1", by: "By George S. Clason", med: ["GC"], nm: "George S. Clason", q: "“A part of all you earn is yours to keep.”", src: "From his 1926 book, The Richest Man in Babylon.", idea: "Save before you spend", ch: "first", how: ["Move your savings out the same day money comes in.", "If you wait until month end, there is usually nothing left.", "Make it automatic: a standing order on payday, into an account you do not spend from."], plan: "first" },
+    "The Rule of 72": { c: "lx2", by: "Written down by Luca Pacioli in 1494", med: ["LP"], nm: "Luca Pacioli", q: "Divide 72 by the yearly rate to see when money doubles.", src: "An Italian friar and mathematician. The earliest known mention is in his 1494 book, Summa de arithmetica.", idea: "72 ÷ 18 = about 4 years", ch: "grow", hh: "What it tells you", how: ["It works for interest you earn. At 12% a year, money doubles in about 6 years.", "It works for prices too. If prices rise 24% a year, they double in about 3 years.", "It is a quick estimate, not an exact figure."], plan: "grow" },
+    "Build an emergency fund": { c: "lx3", by: "With Proverbs 21:20", med: 0, nm: "Proverbs 21:20 (BSB)", q: "“Precious treasures and oil are in the dwelling of the wise, but a foolish man consumes them.”", src: "No one person came up with this rule, so it opens with a scripture.", idea: "Keep 3 to 6 months of needs", ch: "months", how: ["It is for what you did not plan: losing a job, a hospital bill, a car repair.", "Keep it safe and easy to reach, such as a separate savings account.", "Start with one month. Refill it after you use it."], plan: "months" }
+  };
+  const lessons = () => (CONTENT.lessons || []).map((l, i) => ({ c: "lx" + i % 4, by: l.s || "", idea: l.t, how: l.p || [], ...l, ...LX[l.t] }));
+  const last30 = (f) => {
+    const l = rows();
+    if (!l.length || hid()) return "";
+    const a = plus(l[0].d, -29);
+    return Math.round(l.filter((r) => r.d >= a).reduce((t, r) => t + f(r), 0)) || "";
+  };
+  const NEED = ["Food and groceries", "Transport and fuel", "Electricity and bills", "Rent and housing", "Health", "School and education", "Airtime and data"];
+  const chips = (n, l, on) => `<div class="cp" role="group" aria-label="${n}">${l.map(([v, t]) => `<button type="button" data-pk="${v}" aria-pressed="${v === on}">${t}</button>`).join("")}</div>`, box = (id, t, v, x = "") => `<label class="bx">${t}<input id="${id}" inputmode="decimal" autocomplete="off" value="${v}" ${x}></label>`;
+  const PLAN = {
+    split: {
+      h: "Now split your own pay",
+      pk: 20,
+      f: () => box("p1", `Money you take home in a month (${esc(set.cur)})`, last30((r) => r.i), 'placeholder="300,000"') + chips("How you split it", [[20, "50/30/20"], [10, "60/30/10"], [30, "50/20/30"]], 20),
+      out: (k) => {
+        const a = nv("p1"), n = k === 10 ? 60 : 50, w = k === 30 ? 20 : 30;
+        return a ? [`<div class="r3"><span><b>${sx(a * n / 100)}</b>needs</span><span><b>${sx(a * w / 100)}</b>wants</span><span class="hi"><b>${sx(a * k / 100)}</b>savings</span></div><p class="sm">Save about <b>${sx(a * k / 100 * 12 / 52)}</b> a week.</p>`, `Use this plan`, () => {
+          set.rate = k;
+          set.budget = { ...set.budget, _: Math.round(a * (100 - k) / 100) };
+          ui.tab = "save";
+          keep(`Done. Saving share ${k}%, monthly budget ${sx(a * (100 - k) / 100)}.`);
+        }, `This sets your saving share to ${k}% and your monthly budget to ${sx(a * (100 - k) / 100)}.`] : null;
+      }
+    },
+    first: {
+      h: "Choose what to move first",
+      pk: 20,
+      f: () => box("p1", `Money you expect on payday (${esc(set.cur)})`, last30((r) => r.i), 'placeholder="300,000"') + chips("Share to save", [[5, "5%"], [10, "10%"], [15, "15%"], [20, "20%"], [30, "30%"]], 20),
+      out: (k) => {
+        const a = nv("p1");
+        return a ? [`<div class="r3 r2"><span class="hi"><b>${sx(a * k / 100)}</b>move this first</span><span><b>${sx(a * (100 - k) / 100)}</b>live on this</span></div>`, `Save ${k}% of what I receive`, () => {
+          set.rate = k;
+          ui.tab = "save";
+          keep(`Done. Your plan now saves ${k}% of what you receive.`);
+        }, `This sets your saving share to ${k}%. The Save page shows the amount each week.`] : null;
+      }
+    },
+    grow: {
+      h: "When will your money double?",
+      pk: 18,
+      f: () => box("p1", `Money you want to grow (${esc(set.cur)})`, "", 'placeholder="500,000"') + box("p2", "Yearly rate, in %", 18),
+      out: () => {
+        const a = nv("p1"), q = nv("p2"), y = q ? 72 / q : 0;
+        return a && q >= 1 && q <= 100 ? [`<div class="r3 r2"><span class="hi"><b>${y < 10 ? y.toFixed(1).replace(".0", "") : Math.round(y)} years</b>to double</span><span><b>${sx(a * 2)}</b>what it becomes</span></div><p class="sm">An estimate. It assumes the rate stays at ${q}% and the interest is left in.</p>`, "See places to grow money", () => {
+          ui.tab = "inv";
+          draw2();
+        }, "Check the current rate before you put money in."] : null;
+      }
+    },
+    months: {
+      h: "Plan your emergency fund",
+      pk: 3,
+      f: () => box("p1", `What you need in one month (${esc(set.cur)})`, last30((r) => NEED.includes(r.c) ? r.o : 0), 'placeholder="150,000"') + chips("Months to keep", [[1, "1 month"], [3, "3 months"], [6, "6 months"]], 3),
+      out: (k) => {
+        const a = nv("p1") * k, w = k === 1 ? 13 : k === 3 ? 26 : 52, old = (set.goals || []).find((g) => /emergency/i.test(g.n));
+        return a ? [`<div class="r3 r2"><span class="hi"><b>${sx(a)}</b>to keep aside</span><span><b>${sx(Math.max(0, a - (old ? old.s : 0)) / w)}</b>a week for ${w} weeks</span></div>`, old ? "Update my emergency target" : "Add this target", () => {
+          const by = plus(isoOf(/* @__PURE__ */ new Date()), w * 7);
+          if (old) {
+            set.goals = set.goals.map((g) => g === old ? { ...g, t: Math.round(a), by } : g);
+            ui.tab = "save";
+            keep("Emergency target updated");
+            scrollTo(0, 0);
+          } else addGoal2("Emergency fund", a, by);
+        }, old ? `You have ${sx(old.s)} in it already. This changes the amount and the date.` : "It goes on your Save page, with the weekly amount."] : null;
+      }
+    },
+    none: { h: "Start with one small step", pk: 0, f: () => "", out: () => ["", "Open my Save page", () => {
+      ui.tab = "save";
+      draw2();
+    }, ""] }
+  };
+  const said = (t, s = 300, g = 130) => t.split(" ").map((w, i) => `<span style="--d:${s + i * g}">${esc(w)} </span>`).join("");
+  const secs = (t) => Math.round(5 + t.split(" ").length * 0.42);
+  const book = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 16C26 10 15 9 7 11v39c8-2 19-1 25 5 6-6 17-7 25-5V11c-8-2-19-1-25 5z" fill="#fff" stroke="#4A2A00" stroke-width="3" stroke-linejoin="round"/><path d="M32 16v39" stroke="#4A2A00" stroke-width="3"/></svg>`;
+  const sKey = "my-spending-story", sGet = () => {
+    try {
+      const j = JSON.parse(localStorage.getItem(sKey) || "{}");
+      return j.d === isoOf(/* @__PURE__ */ new Date()) ? j : { d: isoOf(/* @__PURE__ */ new Date()), s: [] };
+    } catch {
+      return { d: isoOf(/* @__PURE__ */ new Date()), s: [] };
+    }
+  }, sPut = (j) => {
+    try {
+      localStorage.setItem(sKey, JSON.stringify(j));
+    } catch {
+    }
+  };
+  const rings = () => {
+    const j = sGet();
+    return `<div class="full rings" role="group" aria-label="Today">${dayStories2().map((g) => `<button data-story="${g.k}" class="${j.s.includes(g.k) ? "seen" : ""}"><span class="rg"><i class="${g.w}">${svg(g.i === "open" ? "M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14" : I[g.i])}</i></span>${g.n}</button>`).join("")}</div>`;
   };
   const LOOKS = { light: ["Light", "#F4F4F8", "#fff", "#D9DAE6"], blue: ["Royal blue", "#0A1B70", "#16309A", "#3E63E0"], green: ["Emerald", "#032318", "#0A3B2A", "#1F6E50"], ruby: ["Ruby", "#33061B", "#54102E", "#8A2F55"], purple: ["Purple", "#1A1145", "#2A1E68", "#5A48B8"], black: ["Black", "#000", "#17171B", "#44444F"] };
   const mini = (k) => {
@@ -2621,6 +2924,18 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
     bioon: () => lockDlg2("bio"),
     biooff: () => bioOff(),
     bioin: () => bioIn(),
+    usepw: () => {
+      if (bioWait) bioWait.abort();
+      ui.pw = 1;
+      loginMsg = "";
+      draw2();
+      $("lpass").focus();
+    },
+    usebio: () => {
+      ui.pw = 0;
+      draw2();
+      bioIn();
+    },
     noteoff: () => noteOff(),
     notetest: () => noteTest(),
     view: viewSheet2,
@@ -2629,7 +2944,10 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       if (!busy) rv = null;
       draw2();
       scrollTo(0, 0);
-      if ($("cx")) $("cx").focus();
+      if ($("cx")) {
+        $("cx").focus({ preventScroll: true });
+        scrollTo(0, $("cash").getBoundingClientRect().top + scrollY - 110);
+      }
     },
     install: async () => {
       if (deskApp) {
@@ -2638,8 +2956,22 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
         } catch {
         }
       } else if (prompter) {
-        prompter.prompt();
+        const p = prompter;
         prompter = null;
+        try {
+          p.prompt();
+          const c = await p.userChoice;
+          if (c && c.outcome === "accepted") {
+            if ($("gbox")) $("gbox").innerHTML = "<p><b>Installing TRUESAVINGS.</b> This can take a minute or two. Look for its icon with your other apps. You can keep using it here while you wait.</p>";
+            else toast2("Installing. This can take a minute or two.");
+            return;
+          }
+        } catch {
+        }
+        if ($("gbox")) {
+          $("gbox").innerHTML = getSteps();
+          return;
+        }
       }
       draw2();
     },
@@ -2691,7 +3023,11 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       $("cway").value = d.way;
       b.parentNode.querySelectorAll("[data-way]").forEach((x) => x.setAttribute("aria-pressed", x === b));
       $("ccl").hidden = d.way === "i";
-    } else if (d.darkSet) {
+    } else if (d.story) {
+      const G = dayStories2();
+      playStory2(G, Math.max(0, G.findIndex((q) => q.k === d.story)));
+    } else if (d.lesson) playStory2([{ k: "", n: lessons()[+d.lesson].t, c: lessons()[+d.lesson].c, s: lessonPages2(lessons()[+d.lesson]) }]);
+    else if (d.darkSet) {
       setDark2(d.darkSet);
       if (!isDark()) {
         setTheme2("dark");

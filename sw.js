@@ -1,6 +1,6 @@
 // Saves the app on the device so it opens with no internet.
 // When you change any file, change the version so every device picks it up.
-const CACHE = 'my-spending-v35';
+const CACHE = 'my-spending-v36';
 const FILES = ['./', 'app.js', 'parse.js', 'content.js', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'pdf.min.js', 'pdf.worker.min.js', 'christmas.png', 'newyear.png'];
 

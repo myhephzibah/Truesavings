@@ -271,11 +271,27 @@ const Statement = (() => {
   function category(r, rules) {
     const k = norm(r.x);
     if (k && rules && Object.prototype.hasOwnProperty.call(rules, k)) return rules[k];
-    if (r.i && !r.o) return "Money in";
+    if (r.i && !r.o) return /piggy ?vest|piggytech|cowry ?wise|safelock|rise ?vest/i.test(r.x) && !/interest/i.test(r.x) ? "Own transfers" : "Money in";
     const t = r.x.toLowerCase();
     if (/salary|own account|\bself\b/.test(t) && /own account|\bself\b/.test(t)) return "Own transfers";
     const h = RULES.find((q) => q[1].test(t));
     return h ? h[0] : "Other";
+  }
+  function pairs(list, rules) {
+    const own = (r) => {
+      const k = norm(r.x);
+      return k && rules && Object.prototype.hasOwnProperty.call(rules, k);
+    }, day = (d) => Date.parse(d + "T00:00:00Z") / 864e5, used = /* @__PURE__ */ new Set();
+    for (const r of list) {
+      if (!r.i || r.o || !/revers|\brvsl\b|\brev\b/i.test(r.x) || own(r)) continue;
+      const back = list.filter((q) => q.o === r.i && !used.has(q) && q.c !== "Bank charges" && !own(q) && day(r.d) - day(q.d) >= 0 && day(r.d) - day(q.d) <= 7).sort((p, q) => p.d < q.d ? 1 : -1)[0];
+      r.c = "Own transfers";
+      if (back) {
+        used.add(back);
+        back.c = "Own transfers";
+      }
+    }
+    return list;
   }
   function withIds(rows) {
     const seen = {};
@@ -291,6 +307,6 @@ const Statement = (() => {
       return { ...r, id: a.toString(36) + b.toString(36) };
     });
   }
-  return { parse, reconcile, category, withIds, norm, CATS, dateAt, money, toLines };
+  return { parse, reconcile, category, pairs, withIds, norm, CATS, dateAt, money, toLines };
 })();
 if (typeof module !== "undefined") module.exports = Statement;
