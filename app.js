@@ -198,7 +198,7 @@ var _a;
     return f.join("") || '<p class="dim">Nothing to flag here.</p>';
   }, quick2 = function() {
     const o = set.est || {};
-    D().innerHTML = `<form class="stackv"><div><h2>Start with two numbers</h2><p class="dim">Your best guess is fine. A bank statement makes it exact later.</p></div><label>What do you earn in a month?${inCur()}<input id="qe" inputmode="decimal" autocomplete="off" value="${o.e ? o.e.toLocaleString("en-GB") : ""}"></label><label>What do you spend in a month?<input id="qs" inputmode="decimal" autocomplete="off" value="${o.s ? o.s.toLocaleString("en-GB") : ""}"></label><div class="qr" id="qo" role="status"></div><button class="go" id="qg" disabled>Use this plan</button><button type="button" id="qz">Close</button></form>`;
+    D().innerHTML = `<form class="stackv"><div><h2>Start with two numbers</h2><p class="dim">Your best guess is fine. A bank statement makes it exact later.${rows().length ? " This also resets your savings share and monthly budget. Your records stay." : ""}</p></div><label>What do you earn in a month?${inCur()}<input id="qe" inputmode="decimal" autocomplete="off" value="${o.e ? o.e.toLocaleString("en-GB") : ""}"></label><label>What do you spend in a month?<input id="qs" inputmode="decimal" autocomplete="off" value="${o.s ? o.s.toLocaleString("en-GB") : ""}"></label><div class="qr" id="qo" role="status"></div><button class="go" id="qg" disabled>Use this plan</button><button type="button" id="qz">Close</button></form>`;
     const calc = () => {
       if (!$("qe")) return;
       const e = nv("qe"), s = nv("qs"), ok = e > 0 && $("qs").value.trim() !== "";
@@ -251,7 +251,7 @@ var _a;
     return `<section class="svc full"><p>${wp.due >= 1 ? left >= 1 ? "Save this week" : "This week’s saving is done" : wp.done ? "Saved this week" : "Save this week"}</p><p class="big num">${esc(amt(wp.due >= 1 ? left >= 1 ? left : wp.done : wp.done))}</p>${wp.due >= 1 ? `<div class="meter"><i style="width:${pct}%"></i></div><p>${esc(amt(wp.done))} saved of ${esc(amt(wp.due))}</p>` : "<p>The app suggests an amount when money comes in.</p>"}<div class="row"><button class="sb1" data-act="saved">${wp.done ? "I have saved more" : "I have saved"}</button><button class="sb2" ${est ? 'data-act="quick"' : 'data-tab="save"'}>${est ? "Change my numbers" : "See my plan"}</button></div>${est ? '<p class="sml">From the two numbers you typed. Add your bank statement to make it exact.</p>' : ""}</section>`;
   }, vHome2 = function(all) {
     const fc = !set.plain && { xmas: ["christmas", "Christmas is a season to share love", "Send a Christmas wish"], newyear: ["newyear", "A new year, a fresh start", "Send a New Year wish"] }[fest()], card = fc ? `<section class="cheer full"><div class="gra">${scene2(fc[0])}</div><div><h2>${fc[1]}</h2><button data-wish="${fc[0]}">${fc[2]}</button></div></section>` : "";
-    if (!all.length) return `<div class="grid g2"><div class="full"><section class="sky" style="padding-bottom:40px">${rise([22, 38, 56, 76, 100], 2)}${homeTop}<h2>See where your money goes</h2><p style="max-width:34ch">Start with the statement PDF from your bank.</p><div class="row"><button class="go2" data-act="pick">Add your bank statement</button>${set.est ? "" : '<button class="ghost" data-act="quick">Start without a statement</button>'}</div><div class="row lk2"><button data-tab="stm">Where do I get it?</button><button data-act="demo">Try a sample</button></div></section></div>${set.est && set.est.m > 0 ? saveCard2(all, weekPlan(all), 1) : ""}${deals().some((e) => e.left && e.n0 !== null && e.n0 <= 7) ? todo2(all, { due: 0, done: 0 }, 0) : ""}${card}${firstSteps2(all)}${((s) => s ? `<section class="full one">${s}</section>` : "")(scripture2())}</div>`;
+    if (!all.length) return `<div class="grid g2"><div class="full"><section class="sky" style="padding-bottom:40px">${rise([22, 38, 56, 76, 100], 2)}${homeTop}<h2>See where your money goes</h2><p style="max-width:34ch">Add the statement PDF from your bank, or start without one.</p><div class="row"><button class="go2" data-act="pick">Add your bank statement</button>${set.est ? "" : '<button class="ghost" data-act="quick">Start without a statement</button>'}</div><div class="row lk2"><button data-tab="stm">Where do I get it?</button><button data-act="demo">Try a sample</button></div></section></div>${set.est && set.est.m > 0 ? saveCard2(all, weekPlan(all), 1) : ""}${deals().some((e) => e.left && e.n0 !== null && e.n0 <= 7) ? todo2(all, { due: 0, done: 0 }, 0) : ""}${card}${firstSteps2(all)}${((s) => s ? `<section class="full one">${s}</section>` : "")(scripture2())}</div>`;
     const k = ui.sel[ui.mode], w = ui.mode === "w", p = period2(all, k), c = byCat(p.list), late = days(all[0].d, isoOf(/* @__PURE__ */ new Date())) - 1, bal = balance2(all), wp = weekPlan(all), u = w ? "week" : "month";
     const first2 = keyOf(all[all.length - 1].d), last = keyOf(all[0].d);
     let end = k;
@@ -418,6 +418,7 @@ var _a;
     if (rv && rv.rows) return vReview2();
     const t = isoOf(/* @__PURE__ */ new Date());
     return `<div class="stackv"><div class="ask"><h2>${rv && rv.err ? "Could not read that one" : "Choose your statement"}</h2><p>${rv && rv.err ? esc(rv.err) : "Pick the PDF from your phone or computer. You can choose several, and overlapping dates are only counted once." + (matchMedia("(hover:hover)").matches ? " On a computer you can also drag it onto this window." : "")}</p><button class="go" data-act="pick">Choose PDF</button>${rv && rv.err && (lastPages || lastImgs) ? askBtn() : ""}</div>
+  <section class="panel stackv" id="nopdf" style="max-width:560px"><h2>No PDF? Start without it</h2><p class="dim" style="margin:-10px 0 0">Type what you earn and spend in a month. You get a weekly savings plan straight away.</p><button type="button" class="go" data-act="quick">${set.est ? "Change my two numbers" : "Type two numbers"}</button></section>
   <form class="panel stackv" id="cash" style="max-width:560px"><h2>Record money</h2><p class="dim" style="margin:-10px 0 0">For money that is not in your bank statement.</p><div class="way" role="group" aria-label="Type"><button type="button" data-way="o" aria-pressed="true">Expenses</button><button type="button" data-way="i" aria-pressed="false">Received</button><input type="hidden" id="cway" value="o"></div><label>What was it?<input id="cx" required maxlength="120"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount${inCur()}<input id="ca" inputmode="decimal" required></label><label style="flex:1">Date<input id="cd" type="date" value="${t}" max="${t}" required></label></div><label id="ccl">Category<select id="cc"><option value="">Choose for me</option>${cats().filter((c) => c !== "Money in").map((c) => `<option>${esc(c)}</option>`).join("")}</select></label><button class="go">Save</button></form></div>`;
   }, vReview2 = function() {
     const n = rv.rows.filter((r) => r.on), dup = rv.rows.filter((r) => r.dup).length, good = rv.checked && rv.ok >= rv.checked * 0.97;
@@ -476,7 +477,7 @@ var _a;
   <div class="col">${prompter || deskApp ? `<section class="panel stackv"><h2 style="margin:0">Install as an app</h2><p>It opens in its own window with its own icon.</p><button class="go" data-act="install">Install on this device</button></section>` : ""}
   <section class="panel stackv"><h2 style="margin:0">Your records</h2><label>My statements are in<select id="cur">${Object.entries(MONEY).map(([c, m]) => `<option value="${c}" ${c === set.cur ? "selected" : ""}>${c} ${m[0]}</option>`).join("")}</select><span class="dim">Change this only if your bank account is not in naira.</span></label>
   <p class="dim">${own ? "Records are saved to your private area of this page, so they show on any phone or computer where you are signed in to Claude." : "Records are kept only on this device. Clearing browser data deletes them, so back up regularly."}</p>
-  ${all.length && !demo ? '<button data-act="wipe" class="bad">Delete all transactions</button>' : ""}</section></div></div>`;
+  ${all.length && !demo ? '<button data-act="wipe" class="bad">Delete all transactions</button>' : ""}</section>${window.PWA ? `<section class="panel stackv"><h2 style="margin:0">App version</h2><p>Version ${VER}</p><button data-act="checkver">Check for a new version</button></section>` : ""}</div></div>`;
   }, showCode2 = function(code, after) {
     D().innerHTML = `<div class="stackv"><h2>Save your recovery code</h2><p>If you ever forget your password, this code lets you set a new one and keep your records.</p><p class="code">${code}</p><button class="go" id="r1">Save it as a file</button><button id="r2">Copy it</button><p class="dim">Keep it somewhere other than this device, such as your email or on paper. Anyone who has this code and your device can open your records. We cannot show it again, but you can make a new one in Profile and settings.</p><label class="chk"><input type="checkbox" id="r3">I have saved my code</label><button id="r4" disabled>Continue</button></div>`;
     D().oncancel = (e) => e.preventDefault();
@@ -1366,8 +1367,8 @@ Keep it private.
     if (!force && (set.greeted || []).includes(key)) return dailyWord2();
     const g = CONTENT.greetings[k], v = CONTENT.verses[k === "christmas" ? "xmas" : "newyear"][0], y = k === "christmas" ? t.slice(0, 4) : String(+t.slice(0, 4) - 1), l = demo ? [] : rows().filter((r) => r.d.startsWith(y)), sv = savedIn(l), nm = first();
     const [hello, rest] = g.title.split("{name}"), top = nm ? hello.replace(/,\s*$/, "") : hello.replace(/,\s*$/, "") + (rest || "");
-    D().innerHTML = `<div class="gr g-${k}">${k === "christmas" ? flakes() : ""}<div class="grh"><p class="g1a">${esc(top)}</p>${nm ? `<h2>${esc(nm)}${esc(rest || "")}</h2>` : ""}</div><div class="gra">${scene2(k)}</div>
-  <div class="grb"><p>${esc(g.body)}</p>${sv ? `<p class="grs">You saved <b>${esc(amt(sv))}</b> in ${y}. That is worth celebrating.</p>` : ""}<p class="grv">${esc(v[1])}<br><span>${esc(v[0])}</span></p><button class="gold" id="gw">Send a wish to someone</button><button class="plain" id="gx2">Continue</button><div class="grl">${logo(30, 1)}</div></div></div>`;
+    D().innerHTML = `<div class="gr g-${k}">${k === "christmas" ? flakes() : ""}<div class="grh"><div class="grt">${logo(46, 1)}</div><p class="g1a">${esc(top)}</p>${nm ? `<h2>${esc(nm)}${esc(rest || "")}</h2>` : ""}</div><div class="gra">${scene2(k)}</div>
+  <div class="grb"><p>${esc(g.body)}</p>${sv ? `<p class="grs">You saved <b>${esc(amt(sv))}</b> in ${y}. That is worth celebrating.</p>` : ""}<p class="grv">${esc(v[1])}<br><span>${esc(v[0])}</span></p><p class="grf">${esc(g.from)}</p><button class="gold" id="gw">Send a wish to someone</button><button class="plain" id="gx2">Continue</button></div></div>`;
     const done = () => {
       D().close();
       if (!force) {
@@ -1385,30 +1386,144 @@ Keep it private.
     D().classList.add("gd");
     D().scrollTop = 0;
     $("gx2").blur();
+  }, wishPic2 = function(k, to, me, msg) {
+    const W = 1080, H = 1440, xm = k === "christmas", A0 = xm ? 238 : 230, ah = Math.round(W * A0 / 400), ay = 395;
+    const im = (s, w, h) => new Promise((ok, no) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = no;
+      i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.replace("<svg ", `<svg ${s.includes("xmlns=") ? "" : 'xmlns="http://www.w3.org/2000/svg" '}width="${w}" height="${h}" `));
+    });
+    return Promise.all([im(scene2(k), W, ah), im(logo(84, 1).replace(/style="[^"]*"/, ""), 610, 96), document.fonts.load("600 40px TS")]).then(([art, lg]) => {
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const x = c.getContext("2d"), f = (w, s2) => {
+        x.font = `${w} ${s2}px TS, "Segoe UI", system-ui, sans-serif`;
+      }, cx = W / 2;
+      x.fillStyle = "#063A47";
+      x.fillRect(0, 0, W, H);
+      if (!xm) {
+        x.fillStyle = "#053844";
+        x.fillRect(0, 0, W, H);
+      }
+      x.drawImage(lg, cx - 254, 62, 508, 80);
+      x.drawImage(art, 0, ay, W, ah);
+      x.textAlign = "center";
+      x.fillStyle = "#fff";
+      const hi = xm ? "Merry Christmas" : "Happy New Year";
+      if (to) {
+        f(500, 58);
+        x.fillText(hi, cx, 238);
+        let s2 = 112;
+        f(600, s2);
+        while (x.measureText(to + "!").width > 940 && s2 > 36) f(600, s2 -= 4);
+        x.fillStyle = "#FFC667";
+        x.fillText(to + "!", cx, 350);
+      } else {
+        f(600, 108);
+        x.fillStyle = "#FFC667";
+        x.fillText(hi + "!", cx, 300);
+      }
+      const by = ay + ah - 1;
+      x.fillStyle = xm ? "#fff" : "#0A4552";
+      x.fillRect(0, by, W, H - by);
+      let s = 44, L;
+      const room = H - by - 135 - (me ? 62 : 0);
+      do {
+        f(500, s);
+        L = [];
+        for (const p of msg.split("\n")) {
+          let l = "";
+          for (let w of p.split(/\s+/)) {
+            while (x.measureText(w).width > 920) {
+              let n = w.length;
+              while (x.measureText(w.slice(0, n)).width > 920) n--;
+              if (l) {
+                L.push(l);
+                l = "";
+              }
+              L.push(w.slice(0, n));
+              w = w.slice(n);
+            }
+            const t = l ? l + " " + w : w;
+            if (x.measureText(t).width > 920) {
+              L.push(l);
+              l = w;
+            } else l = t;
+          }
+          L.push(l);
+        }
+        s -= 2;
+      } while (L.length * (s + 2) * 1.32 > room && s > 16);
+      s += 2;
+      const lh = s * 1.32;
+      x.fillStyle = xm ? "#053844" : "#fff";
+      let y = by + 34 + s + Math.max(0, (room - L.length * lh) / 2);
+      for (const l of L) {
+        x.fillText(l, cx, y);
+        y += lh;
+      }
+      if (me) {
+        f(600, 42);
+        while (x.measureText("From " + me).width > 920) f(600, 30);
+        x.fillStyle = xm ? "#B3350B" : "#FFC96B";
+        x.fillText("From " + me, cx, y + 20);
+      }
+      f(500, 28);
+      x.fillStyle = xm ? "#4A6A73" : "#B9D3DA";
+      x.fillText("truesavings.myhephzibah.com.ng", cx, H - 38);
+      return new Promise((ok, no) => c.toBlob((b) => b ? ok(b) : no(new Error("picture")), "image/png"));
+    });
   }, wish2 = function(k) {
-    const make = () => CONTENT.wishes[k].replace("{to}", $("wt").value.trim() || "my dear").replace("{me}", $("wm").value.trim() || "me");
-    D().innerHTML = `<div class="stackv"><h2>Send a wish</h2><label>To<input id="wt" maxlength="40"></label><label>From<input id="wm" maxlength="40" value="${esc(first())}"></label><label>Your message<textarea id="wx" rows="6"></textarea></label><a class="btn go" id="ww" target="_blank" rel="noopener">Send on WhatsApp</a><button id="wc">Copy message</button><button id="wz">Close</button></div>`;
-    let own = false;
-    const link = () => $("ww").href = "https://wa.me/?text=" + encodeURIComponent($("wx").value), fill = () => {
-      if (!own) $("wx").value = make();
-      link();
+    const base = CONTENT.wishes[k].replace(/^[^!]*!\s*/, "").replace(/\s*From \{me\}\.?\s*$/, ""), name = (k === "christmas" ? "Merry Christmas" : "Happy New Year") + ".png";
+    D().innerHTML = `<div class="stackv"><h2>Send a wish</h2><img id="wi" class="wpic" alt="Your wish as a picture"><label>To<input id="wt" maxlength="40" autocomplete="off"></label><label>From<input id="wm" maxlength="40" value="${esc(first())}"></label><label>Your message<textarea id="wx" rows="4" maxlength="320"></textarea></label><button class="go" id="ww" disabled>Share the picture</button><p class="dim" style="text-align:center">Choose WhatsApp, Facebook, Instagram, Gmail or any app on your phone.</p><button id="wc" disabled>Save the picture</button><button id="wz">Close</button></div>`;
+    $("wx").value = base;
+    let pic2 = null, n = 0, tm, url = "";
+    const make = async () => {
+      const m = ++n;
+      try {
+        const b = await wishPic2(k, $("wt").value.trim(), $("wm").value.trim(), $("wx").value.trim());
+        if (m !== n || !$("wi")) return;
+        pic2 = b;
+        if (url) URL.revokeObjectURL(url);
+        $("wi").src = url = URL.createObjectURL(b);
+        $("ww").disabled = $("wc").disabled = false;
+      } catch {
+        if ($("wi")) toast2("The picture could not be made. Close this and try again.");
+      }
     };
-    fill();
-    $("wt").oninput = $("wm").oninput = fill;
-    $("wx").oninput = () => {
-      own = true;
-      link();
+    $("wt").oninput = $("wm").oninput = $("wx").oninput = () => {
+      n++;
+      $("ww").disabled = $("wc").disabled = true;
+      clearTimeout(tm);
+      tm = setTimeout(make, 250);
+    };
+    make();
+    $("ww").onclick = async () => {
+      const file = new File([pic2], name, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return;
+        }
+      }
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": pic2 })]);
+        toast2("Picture copied. Paste it in WhatsApp, Facebook, Instagram or Gmail.");
+      } catch {
+        if (await give(name, pic2) !== false) toast2("Picture saved. Attach it in WhatsApp, Facebook, Instagram or Gmail.");
+      }
     };
     $("wc").onclick = async () => {
-      try {
-        await navigator.clipboard.writeText($("wx").value);
-        toast2("Message copied");
-      } catch {
-        $("wx").select();
-      }
+      if (await give(name, pic2) !== false) toast2("Picture saved");
     };
     $("wz").onclick = () => D().close();
     D().showModal();
+    $("wt").blur();
+    D().scrollTop = 0;
   }, vPay2 = function() {
     return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero stackv"><p class="f">One payment. No monthly fee.</p><p class="big num">₦${PAY.price.toLocaleString("en-GB")}</p><p>See where your money goes each week, know what to save, plan gifts and goals. Works offline once you have paid.</p></section>
   ${payMsg ? `<p class="ask" role="status">${esc(payMsg)}</p>` : ""}<form class="panel stackv" id="payf"><label>Your email, for the receipt<input type="email" id="pe" autocomplete="email" required></label><button class="go">Pay ₦${PAY.price.toLocaleString("en-GB")}</button><p class="dim">You pay on Paystack’s secure page by card, transfer or USSD. This app never sees your card details.</p></form>
@@ -1595,7 +1710,7 @@ Keep it private.
     });
     return m;
   };
-  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, saveCard = saveCard2, vHome = vHome2, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, markSaved = markSaved2, vAdd = vAdd2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, vAsk = vAsk2, review = review2, edit = edit2, sampleData = sampleData2;
+  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, saveCard = saveCard2, vHome = vHome2, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, markSaved = markSaved2, vAdd = vAdd2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, vAsk = vAsk2, review = review2, edit = edit2, sampleData = sampleData2;
   const $ = (id) => document.getElementById(id), S = Statement;
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const PDFJS = window.PWA ? "" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -2244,6 +2359,25 @@ Keep it private.
     toast2("Turned off. Use your password to sign in.");
   }
   const SPL = '<svg role="img" aria-label="TRUESAVINGS by HEPHZIBAH" xmlns="http://www.w3.org/2000/svg" viewBox="-18.28 -25.78 578.09 134.05" ><g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="#17171C"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="#17171C"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="#17171C" opacity=".8"/><path transform="translate(144.4 59) scale(.155)" fill-rule="evenodd" d="M0.5 0V96H26.1V59.1H37.5V96H63.2V0H37.5V34.8H26.1V0ZM71 0V96H122.8V73.5H96.7V57.6H121V36.1H96.7V22.2H122.5V0ZM127.7 0V96H153.4V65.2H157C178 65.2 189 53 189 32.5S178 0 157 0ZM153.4 21.8H156.2C161.8 21.8 163.8 25.2 163.8 32.6S161.8 43.4 156.2 43.4H153.4ZM192.1 0V96H217.7V59.1H228.7V96H254.3V0H228.7V34.8H217.7V0ZM260.8 0V22.2H287L259.9 74V96H315.1V73.6H288.2L314.2 22.2V0ZM320.5 0V96H344.4V0ZM351 0V96H381C402 96 413.2 86 413.2 67C413.2 56.5 409.5 49 401.5 45C408.5 41 412 35 412 25.5C412 8.5 401 0 380 0ZM376.5 21.3H380C384.8 21.3 386.6 23.6 386.6 28.6S384.8 35.9 380 35.9H376.5ZM376.5 57H380C385.5 57 387.7 59.9 387.7 65.7S385.5 74.4 380 74.4H376.5ZM430 0L412 96H436L440 81.4H453.8L457.2 96H481.5L465 0ZM447.4 29.5L451.8 59.9H443.2ZM485 0V96H510.7V59.1H521.3V96H546.9V0H521.3V34.8H510.7V0Z" fill="#00622C"/></svg>';
+  {
+    const s0 = $("spl");
+    if (s0) setTimeout(() => s0.remove(), calm() ? 700 : 1500);
+  }
+  const VER = 39;
+  async function checkVer() {
+    toast2("Checking…");
+    try {
+      const g = await navigator.serviceWorker.getRegistration(), t = await (await fetch("sw.js?v=" + Date.now(), { cache: "no-store" })).text(), n = +(/my-spending-v(\d+)/.exec(t) || [])[1];
+      if (!n || n <= VER) return toast2("You have the newest version.");
+      toast2("Getting the new version. Keep the app open.");
+      if (g) await g.update();
+      setTimeout(() => {
+        if (!$("upd")) toast2("Still getting it. This can take a minute on slow data.");
+      }, 15e3);
+    } catch {
+      toast2("Could not check. Turn on your internet and try again.");
+    }
+  }
   const passBox = (id, l, ac) => `<label>${l}<input type="password" id="${id}" autocomplete="${ac}" minlength="${ac === "new-password" ? 8 : 1}" required></label>`;
   const showBox = '<label class="chk"><input type="checkbox" data-show>Show password</label>';
   const stayBox = '<label class="chk"><input type="checkbox" id="lstay">Stay signed in on this device</label>';
@@ -3107,6 +3241,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
     }
   }
   const acts = {
+    checkver: () => checkVer(),
     quick: () => quick2(),
     all1: () => {
       ui.all1 = !ui.all1;
@@ -3650,11 +3785,25 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
   }).catch(() => {
   });
   if (window.PWA && "serviceWorker" in navigator) {
-    const had = !!navigator.serviceWorker.controller;
+    let had = !!navigator.serviceWorker.controller;
     let once2 = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!had || once2) return;
+      if (!had) {
+        had = true;
+        return;
+      }
+      if (once2) return;
       once2 = true;
+      const quiet = () => {
+        if (document.hidden && !rv && !busy && !D().open && !$("story").open && !(ck && !auth)) {
+          try {
+            sessionStorage.setItem("ts-updated", "1");
+          } catch {
+          }
+          location.reload();
+        }
+      };
+      document.addEventListener("visibilitychange", quiet);
       const u = document.createElement("div");
       u.id = "upd";
       u.setAttribute("role", "status");
