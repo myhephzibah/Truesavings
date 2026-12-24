@@ -1,8 +1,10 @@
 // Saves the app on the device so it opens with no internet.
 // When you change any file, change the version so every device picks it up.
-const CACHE = 'my-spending-v13';
+const CACHE = 'my-spending-v16';
 const FILES = ['./', 'index.html', 'app.js', 'parse.js', 'content.js', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
-  'pdf.min.js', 'pdf.worker.min.js'];
+  'pdf.min.js', 'pdf.worker.min.js', 'christmas.png', 'newyear.png'];
+
+importScripts('content.js');
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -32,4 +34,26 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+});
+
+/* Messages outside the app. The words are chosen here, on the device, from content.js */
+function words(day) {
+  const d = new Date(), md = day || String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), m = (CONTENT.messages || {})[md];
+  if (m) return m;
+  const v = CONTENT.verses.day, n = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5) + 1, w = v[((n % v.length) + v.length) % v.length];
+  return { title: '{name}, a word for your money today', body: `“${w[1]}” ${w[0]}.${w[2] ? ' ' + w[2] : ''}` };
+}
+async function say(m, daily) {
+  if (daily) { const c = await caches.open('ts-messages'); await c.put('last', new Response(new Date().toDateString())); }
+  const r = await (await caches.open('ts-messages')).match('name'), n = r ? (await r.text()).slice(0, 30) : '';
+  let title = m.title.replace('{name}', n); if (!n) { title = m.title.replace(/^\{name\}, /, '').replace(', {name}', ''); title = title[0].toUpperCase() + title.slice(1); }
+  return self.registration.showNotification(title, { body: m.body, ...(m.image ? { image: m.image } : {}), icon: 'icon-192.png', badge: 'icon-192.png', tag: 'daily', data: './' });
+}
+self.addEventListener('push', e => e.waitUntil(say(words(), true)));
+self.addEventListener('periodicsync', e => {
+  if (e.tag === 'daily') e.waitUntil((async () => { const h = new Date().getHours(), r = await (await caches.open('ts-messages')).match('last'); if (h >= 6 && h < 22 && (!r || await r.text() !== new Date().toDateString())) await say(words(), true); })());
+});
+self.addEventListener('message', e => { if (e.data === 'christmas') e.waitUntil(say(words('12-25'))); else if (e.data === 'hello') e.waitUntil(say({ title: 'Messages are on', body: 'You will get one message a day with a scripture and a saving step.' })); });
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => l.length ? l[0].focus() : clients.openWindow('./')));
 });

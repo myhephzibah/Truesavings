@@ -293,6 +293,13 @@ GH-600|Developing in Agentic AI Systems|github|0` },
   // While it is empty, How to opens the assistant instead.
   howto: '',
 
+  // Messages shown outside the app to people who turned them on. Dates are month-day. {name} becomes the person's own first name.
+  // Any other day shows the day's scripture and saving step.
+  messages: {
+    '12-25': { title: 'Merry Christmas, {name}!', image: 'christmas.png', body: '“For there is born to you today, in David’s city, a Savior, who is Christ the Lord.” Luke 2:11. Share love today, and keep a little aside for January.' },
+    '01-01': { title: 'Happy New Year, {name}!', image: 'newyear.png', body: '“They are new every morning. Great is your faithfulness.” Lamentations 3:23. Choose one savings target for the year and start small this week.' }
+  },
+
   // The assistant's own guide: k = words to listen for, a = answer, p = page to open
   help: [
     { k: 'add upload statement pdf file import bank', a: 'Tap Add PDF, choose the statement from your phone, check the transactions, then tap Save. The PDF itself is not kept.', p: 'add' },
@@ -306,7 +313,7 @@ GH-600|Developing in Agentic AI Systems|github|0` },
     { k: 'analysis year month quarter compare report chart category', a: 'Analysis shows any week, month, quarter, year or dates you choose, by category, by person paid and by day.', p: 'ana' },
     { k: 'wrong category change edit correct transaction delete', a: 'Open Transactions, tap the one you want, then change its description, amount or category, or delete it. Similar ones can change with it.', p: 'list' },
     { k: 'invest investment treasury bills bond gold land market fund', a: 'I can show you common options with their latest checked rates, risk and official links. This is information, not advice.', p: 'inv' },
-    { k: 'forex trader trading client profit loss', a: 'The trader book records your profit, losses and costs, and keeps client money separate from your own.', p: 'fx' },
+    { k: 'forex trader trading client profit loss', a: 'In Trader book, Client money records who sent you what and when to return it, with reminders. My own trading keeps your investment, profits, losses and costs separate.', p: 'fx' },
     { k: 'certification certificate course exam training pmp aws sap microsoft lwn', a: 'Open Invest and learn and type a course in the search box. You can find LWN Academy, SAP and Microsoft there, or search the web for any other cost. Tap Save for it to get a weekly amount.', p: 'inv' },
     { k: 'study abroad masters master msc university visa canada germany scholarship school ielts', a: 'Study abroad shows the costs, steps and scholarships for the UK, Canada and Germany, and turns the total into a weekly amount to save.', p: 'abr' },
     { k: 'birthday gift wife husband spouse anniversary present', a: 'Add the day under Birthdays and gifts. You get ideas with prices, and a weekly amount to save.', p: 'occ' },
