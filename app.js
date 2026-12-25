@@ -35,19 +35,49 @@ var _a;
     D().innerHTML = `<div class="stackv"><h2 style="margin:0">Currency and appearance</h2><div id="vbox">${viewBox()}</div><button id="vx" class="go">Done</button></div>`;
     $("vx").onclick = () => D().close();
     if (!D().open) D().showModal();
+  }, move2 = function(to, go) {
+    const from = ui.tab;
+    if (!document.startViewTransition || calm() || document.hidden || to === from || locked() || document.querySelector("dialog[open]")) return go();
+    SEE.dataset.mv = SUB[to] ? "in" : SUB[from] ? "out" : place(to) >= place(from) ? "fwd" : "back";
+    const t = mvNow = document.startViewTransition(go), end = () => {
+      if (mvNow === t) {
+        mvNow = null;
+        delete SEE.dataset.mv;
+      }
+    };
+    t.finished.then(end, end);
+    t.ready.catch(() => {
+    });
+    t.updateCallbackDone.catch(() => {
+    });
+  }, drift2 = function(s, to) {
+    const a0 = s.scrollLeft, d = to - a0, t0 = performance.now(), D0 = 1100, hold = s.scrollLeft;
+    s.style.scrollSnapType = "none";
+    let last = hold;
+    const step3 = (t) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / D0)), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      if (!s.isConnected || Date.now() < still) {
+        s.style.scrollSnapType = "";
+        return;
+      }
+      s.scrollLeft = last = a0 + d * e;
+      if (k < 1) requestAnimationFrame(step3);
+      else s.style.scrollSnapType = "";
+    };
+    requestAnimationFrame(step3);
   }, glide2 = function(from, moved) {
     document.querySelector("nav").style.setProperty("--i", SUB[ui.tab] ? 4 : ORDER.indexOf(ui.tab));
     const m = $("main");
     if (moved) {
       m.classList.remove("inL", "inR", "fresh");
-      if (from !== null && !calm()) {
+      if (from !== null && !calm() && !SEE.dataset.mv) {
         void m.offsetWidth;
         m.classList.add(place(ui.tab) >= place(from) ? "inR" : "inL", "fresh");
       }
     }
     const b = m.querySelector(".sky .big"), end = b && b.textContent, n = end && !end.includes("•") && +end.replace(/[^\d.]/g, "");
     if (n && end !== wasBig && !calm()) {
-      const pre = end.match(/^[^\d]*/)[0], dec = (end.split(".")[1] || "").length, t0 = performance.now(), D0 = 650;
+      const pre = end.match(/^[^\d]*/)[0], dec = (end.split(".")[1] || "").length, t0 = performance.now(), D0 = 1e3;
       const go = (t) => {
         if (!b.isConnected) return;
         const k = Math.min(1, (t - t0) / D0), e = 1 - Math.pow(1 - k, 4);
@@ -85,7 +115,7 @@ var _a;
         if (++tick < (slow ? at() === 0 && s.firstElementChild.classList.contains("word") ? 9 : 6 : 5)) return;
         tick = 0;
         const n = at();
-        s.scrollTo({ left: n >= last ? 0 : (n + 1) * w(), behavior: "smooth" });
+        drift2(s, n >= last ? 0 : Math.min((n + 1) * w(), s.scrollWidth - s.clientWidth));
       }, 1e3));
     });
   }, backStep2 = function() {
@@ -472,7 +502,7 @@ var _a;
     const st = demo ? [] : statements(all), dm = (d) => F(d, { day: "numeric", month: "short", year: "numeric" });
     const own = store && store.name === "db";
     return `<div class="grid g2"><section class="panel full"><h2>Currency and appearance</h2>${viewBox()}</section><section class="panel stackv full"><h2 style="margin:0">You</h2><div class="row">${ava(84)}<div class="row"><button data-act="photo">${set.photo ? "Change photo" : "Add a photo"}</button>${set.photo ? '<button data-act="nophoto">Remove</button>' : ""}</div></div><label>Your name<input id="pname" maxlength="40" value="${esc(set.name || "")}" autocomplete="given-name"></label>
-  <label class="chk"><input type="checkbox" id="ttrade" ${trades() ? "checked" : ""}>I trade (shows the Trader book)</label><label class="chk"><input type="checkbox" id="tverse" ${set.noverse ? "" : "checked"}>Show a daily scripture</label><label class="chk"><input type="checkbox" id="tword" ${set.wordOff ? "" : "checked"}>Open today’s stories once a day when I open the app</label><label class="chk"><input type="checkbox" id="tfest" ${set.plain ? "" : "checked"}>Christmas and New Year themes</label><div class="row"><button data-act="welc">See the welcome again</button><button data-act="wordnow">Preview daily scripture</button><button data-greet="christmas">Preview Christmas greeting</button><button data-greet="newyear">Preview New Year greeting</button></div></section><div class="col"><section class="panel"><h2>Statements on record</h2>${st.map((q) => `<div class="fact">${tile("list")}<p style="flex:1;overflow-wrap:anywhere">${esc(q.f)}<br><span class="dim">${dm(q.a)} to ${dm(q.z)}, ${q.n} transactions<br>${esc(amt(q.i))} in, ${esc(amt(q.o))} out</span></p><button data-st="${esc(q.f)}" aria-label="Remove ${esc(q.f)}">Remove</button></div>`).join("") || '<p class="dim">None yet. Each statement you add is listed here.</p>'}<p class="dim" style="margin-top:12px">Only the transactions are kept, as a record in the app. The PDF is read once and never stored here, so you can delete your own copy after saving.</p></section>
+  <label class="chk"><input type="checkbox" id="ttrade" ${trades() ? "checked" : ""}>I trade (shows the Trader book)</label><label class="chk"><input type="checkbox" id="tverse" ${set.noverse ? "" : "checked"}>Show a daily scripture</label><label class="chk"><input type="checkbox" id="tword" ${set.wordOff ? "" : "checked"}>Show Today’s word when I open the app</label><label class="chk"><input type="checkbox" id="tfest" ${set.plain ? "" : "checked"}>Christmas and New Year themes</label><div class="row"><button data-act="welc">See the welcome again</button><button data-act="wordnow">Preview daily scripture</button><button data-greet="christmas">Preview Christmas greeting</button><button data-greet="newyear">Preview New Year greeting</button></div></section><div class="col"><section class="panel"><h2>Statements on record</h2>${st.map((q) => `<div class="fact">${tile("list")}<p style="flex:1;overflow-wrap:anywhere">${esc(q.f)}<br><span class="dim">${dm(q.a)} to ${dm(q.z)}, ${q.n} transactions<br>${esc(amt(q.i))} in, ${esc(amt(q.o))} out</span></p><button data-st="${esc(q.f)}" aria-label="Remove ${esc(q.f)}">Remove</button></div>`).join("") || '<p class="dim">None yet. Each statement you add is listed here.</p>'}<p class="dim" style="margin-top:12px">Only the transactions are kept, as a record in the app. The PDF is read once and never stored here, so you can delete your own copy after saving.</p></section>
   ${lockPanel()}<section class="panel stackv"><h2 style="margin:0">Backup</h2><p>${all.length ? `${all.length} transactions, ${F(all[all.length - 1].d, { day: "numeric", month: "short", year: "numeric" })} to ${F(all[0].d, { day: "numeric", month: "short", year: "numeric" })}${demo ? " (sample)" : ""}.` : "Nothing saved yet."}${all.length && !demo ? set.backed ? ` Last backup: ${F(set.backed, { day: "numeric", month: "long", year: "numeric" })}.` : " Not backed up yet." : ""}</p>
   <button class="go" data-act="backup" ${all.length && !demo ? "" : "disabled"}>Back up my records</button><button data-act="restore">Restore a backup</button><p class="dim">The backup is one small file with your transactions, budgets and savings targets. Keep it somewhere safe, such as Google Drive or your email. Restore it on another phone or computer to copy your records there. It is not locked, so do not share it.</p></section></div>
   <div class="col">${prompter || deskApp ? `<section class="panel stackv"><h2 style="margin:0">Install as an app</h2><p>It opens in its own window with its own icon.</p><button class="go" data-act="install">Install on this device</button></section>` : ""}
@@ -1106,7 +1136,9 @@ Keep it private.
       stop();
       document.removeEventListener("visibilitychange", vis);
       if (d.open) d.close();
-      d.innerHTML = "";
+      setTimeout(() => {
+        if (!d.open) d.innerHTML = "";
+      }, 480);
       if (ui.tab === "home" && !locked()) draw2();
       if (after) after();
     }, vis = () => {
@@ -1331,12 +1363,13 @@ Keep it private.
     }
     if (!force && justUp) return;
     const j = sGet();
-    if (!force && (demo || set.wordOff || j.o)) return;
-    if (!force) {
-      j.o = 1;
-      sPut(j);
-    }
-    playStory2(dayStories2());
+    if (!force && (demo || set.wordOff || !newOpen())) return;
+    if (force) return playStory2(dayStories2());
+    const G = dayStories2(), one = j.o ? G.filter((x) => x.k === "w") : G;
+    opened();
+    j.o = 1;
+    sPut(j);
+    playStory2(one.length ? one : G);
   }, vLes2 = function() {
     return `<div class="stackv"><p class="dim" style="margin:0 4px">Short lessons, about a minute each. Every one ends with a plan for your own money.</p><div class="lsl">${lessons().map((x, i) => `<button class="lsn" data-lesson="${i}"><i class="${x.c}">${svg(I[["bars", "save", "up", "ok"][i]] || I[x.icon] || I.book)}</i><span><b>${esc(x.t)}</b><span class="dim">${esc(x.by)}</span></span>${svg("M9 5l7 7-7 7")}</button>`).join("")}</div><p class="dim" style="margin:0 4px">General lessons, not personal advice.</p></div>`;
   }, lookSheet2 = function(again) {
@@ -1385,12 +1418,12 @@ Keep it private.
     };
     $("gx2").onclick = () => {
       done();
-      if (!force && !once("guide")) dailyWord2();
+      if (!force) dailyWord2();
     };
     $("gw").onclick = () => {
       done();
       wish2(k);
-      if (!force && !once("guide")) D().addEventListener("close", () => dailyWord2(), { once: true });
+      if (!force) D().addEventListener("close", () => dailyWord2(), { once: true });
     };
     D().showModal();
     D().classList.add("gd");
@@ -1720,7 +1753,7 @@ Keep it private.
     });
     return m;
   };
-  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, saveCard = saveCard2, vHome = vHome2, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, markSaved = markSaved2, vAdd = vAdd2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, vAsk = vAsk2, review = review2, edit = edit2, sampleData = sampleData2;
+  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, move = move2, drift = drift2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, saveCard = saveCard2, vHome = vHome2, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, markSaved = markSaved2, vAdd = vAdd2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, vAsk = vAsk2, review = review2, edit = edit2, sampleData = sampleData2;
   const $ = (id) => document.getElementById(id), S = Statement;
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const PDFJS = window.PWA ? "" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -2033,6 +2066,8 @@ Keep it private.
   let wasTab = null, homeTop = "", wasBig = "";
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches, ORDER = ["home", "ana", "add", "save", "more"];
   const place = (t) => SUB[t] ? 5 : ORDER.indexOf(t);
+  let mvNow = null;
+  const SEE = document.documentElement;
   const comeIn = () => {
     const m = $("main");
     if (calm() || $("story").open) return;
@@ -2092,11 +2127,15 @@ Keep it private.
     if (d.open) {
       if (!d.oncancel) d.close();
     } else if (ui.tab !== "home") {
-      ui.tab = SUB[ui.tab] ? "more" : "home";
-      ui.cat = "";
-      ui.shown = 60;
-      draw2();
-      scrollTo(0, 0);
+      const to = SUB[ui.tab] ? "more" : "home";
+      move2(to, () => {
+        ui.tab = to;
+        ui.cat = "";
+        ui.shown = 60;
+        draw2();
+        scrollTo(0, 0);
+        backStep2();
+      });
     }
     backStep2();
   });
@@ -2431,7 +2470,7 @@ Keep it private.
       comeIn();
     }, calm() ? 700 : 1500);
   }
-  const VER = 41;
+  const VER = 43;
   async function checkVer() {
     toast2("Checking…");
     try {
@@ -2944,6 +2983,33 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
     return `<div class="tip"><span>${t}</span><button data-act="tipoff" aria-label="Close this tip">${svg("M5 5l14 14M19 5L5 19")}</button></div>`;
   };
   const emptyPage = (t, s) => welcome.replace("See where your money goes", t).replace(/Add the statement PDF from your bank\.[^<]*/, s);
+  const opened = () => {
+    try {
+      sessionStorage.setItem("ts-word", "1");
+    } catch {
+    }
+  }, newOpen = () => {
+    try {
+      return !sessionStorage.getItem("ts-word");
+    } catch {
+      return false;
+    }
+  };
+  let awayAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      awayAt = Date.now();
+      return;
+    }
+    if (awayAt && Date.now() - awayAt >= 6e5) {
+      try {
+        sessionStorage.removeItem("ts-word");
+      } catch {
+      }
+      setTimeout(() => dailyWord2(), 600);
+    }
+    awayAt = 0;
+  });
   const LOOKS = { light: ["Light", "#F4F4F8", "#fff", "#D9DAE6"], blue: ["Royal blue", "#0A1B70", "#16309A", "#3E63E0"], green: ["Emerald", "#032318", "#0A3B2A", "#1F6E50"], ruby: ["Ruby", "#33061B", "#54102E", "#8A2F55"], purple: ["Purple", "#1A1145", "#2A1E68", "#5A48B8"], black: ["Black", "#000", "#17171B", "#44444F"] };
   const mini = (k) => {
     const [, b, c, l] = LOOKS[k];
@@ -3462,11 +3528,11 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       }
       draw2();
     },
-    all: () => {
+    all: () => move2("list", () => {
       ui.tab = "list";
       draw2();
       scrollTo(0, 0);
-    },
+    }),
     more: () => {
       ui.shown += 100;
       drawList2();
@@ -3525,7 +3591,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       setTheme2(d.themeSet);
       draw2();
       viewDraw();
-    } else if (d.tab) {
+    } else if (d.tab) move2(d.tab, () => {
       ui.tab = d.tab;
       ui.shown = 60;
       if (d.tab === "home") ui.cat = "";
@@ -3535,7 +3601,8 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       }
       draw2();
       scrollTo(0, 0);
-    } else if (d.mode) {
+    });
+    else if (d.mode) {
       ui.mode = d.mode;
       if (d.mode === "w" && ui.sel.m) {
         const a = rows(), h = a.find((r) => r.d.startsWith(ui.sel.m));
