@@ -249,33 +249,102 @@ const Statement = (() => {
     const kept = rows.filter((r) => (r.o || r.i) && !hdr(r));
     return { rows: kept, ok: best.ok, checked: best.n, unsure: kept.filter((r) => r.g).length };
   }
+  const legacy = /* @__PURE__ */ (() => {
+    const RULES2 = [
+      ["Savings", /piggy ?vest|piggytech|cowry ?wise|\bsavings\b|safelock|rise ?vest|bamboo|\binvest/],
+      ["Bank charges", /stamp duty|\bemtl\b|e-?levy|electronic money transfer|sms (alert|charge)|\bvat\b|maintenance fee|\bcharges?\b|commission|\bcot\b|card (issuance|fee)|\bfee\b/],
+      ["Cash withdrawal", /\batm\b|cash (withdrawal|wdl)|\bwdl\b/],
+      ["Airtime and data", /airtime|\bmtn\b|\bairtel\b|\bglo\b|9mobile|etisalat|\bdata (bundle|purchase|sub)|mobile data|recharge|\bspectranet\b|\bsmile\b|starlink|\bvtu\b/],
+      ["Electricity and bills", /electric|ikedc|ekedc|aedc|ibedc|phed|kedco|\bnepa\b|prepaid meter|\bdstv\b|gotv|startimes|multichoice|water board|\blawma\b|utility|\bbills?\b/],
+      ["Transport and fuel", /\buber\b|\bbolt\b|indrive|\btaxi\b|\bfuel\b|petrol|diesel|filling station|total ?energies|\bnnpc\b|mobil\b|\bconoil\b|\boando\b|\brubis\b|\blcc\b|toll|\bbrt\b|cowry|transport|parking|air ?peace|arik|\bflight|gig ?m/],
+      ["Food and groceries", /shoprite|\bspar\b|supermarket|\bmart\b|grocer|market|restaurant|chicken republic|\bkfc\b|domino|mr ?bigg|kilimanjaro|sweet sensation|\bfoods?\b|eatery|bakery|bukka|\bcafe\b|chowdeck|glovo|jumia food|provisions/],
+      ["Rent and housing", /\brent\b|landlord|service charge|caution fee|\bestate\b|plumb|house ?hold/],
+      ["Health", /pharmac|hospital|clinic|medic|\bdental|\bhmo\b|laborator|medplus|healthplus/],
+      ["School and education", /school|tuition|university|college|udemy|coursera|exam|lesson/],
+      ["Subscriptions", /netflix|spotify|youtube|apple\.com|icloud|google|showmax|amazon prime|openai|anthropic|claude|microsoft|canva/],
+      ["Shopping", /jumia|konga|amazon|aliexpress|temu|boutique|\bstores?\b|fashion|slot syst/],
+      ["Giving and family", /tithe|offering|church|donation|mosque|zakat|charity/],
+      ["Loans and insurance", /\bloan\b|repayment|carbon|fairmoney|palmcredit|insurance|pension/],
+      ["Transfers to people", /\btrf\b|transfer|\bnip\b|\btfr\b|\bft\b|\bsend\b|\bto\b/]
+    ];
+    const norm2 = (s) => s.toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|ref|from|nip|trf|the|and|for|ngn|via|web|pos|mob)$/.test(w)).slice(0, 4).join(" ");
+    function category2(r, rules) {
+      const k = norm2(r.x);
+      if (k && rules && Object.prototype.hasOwnProperty.call(rules, k)) return rules[k];
+      if (r.i && !r.o) return /piggy ?vest|piggytech|cowry ?wise|safelock|rise ?vest/i.test(r.x) && !/interest/i.test(r.x) ? "Own transfers" : "Money in";
+      const t = r.x.toLowerCase();
+      if (/salary|own account|\bself\b/.test(t) && /own account|\bself\b/.test(t)) return "Own transfers";
+      const h = RULES2.find((q) => q[1].test(t));
+      return h ? h[0] : "Other";
+    }
+    return category2;
+  })();
+  const FEE = "(charges?|chgs?|chrgs?|fees?|commissions?|comm|levy|vat|tax)", BANKY = "(nip|nibss|neft|rtgs|ussd(?: session)?|sms|e-?mail|alert|pos|web|atm|card|debit card|token|hardware token|transfer|transf|trf|tfr|tnf|ft|funds? transfer|instant payment|inter-?bank|intra-?bank|cash (?:handling|deposit|withdrawal|advance)|deposit|withdrawal|cheque|chq|cheque ?book|statement|stmt|acct|account|a\\/c|maintenance|maint|mtce|bank|banking|service|processing|transaction|txn|trans|excess|overdraft|od|international|intl|fx|cross ?border|merchant|e-?channels?|mobile|internet|online|outward|inward|cbn|fgn|reactivation|dormant)";
+  const BANK = [
+    /\bstamp ?dut(y|ies)\b/,
+    /\bemtl\b|\be-?levy\b|electronic money transfer( levy| charge| fee|$)|money transfer levy/,
+    /\bcot\b|commission on turnover|\bcamf?\b (charge|fee)|\bamf\b/,
+    /value added tax|\bvat\b (on|for|charge|chg)|(\+|&|and|plus|incl\w*) ?vat\b|^\W*(\d+\W+)*vat\b/,
+    /with-?holding tax|\bwht\b/,
+    /\b(debit|overdraft|od|excess) interest|interest (charged?|on overdraft|on od|debit)|unarranged/,
+    /card (issuance|replacement|renewal|maintenance|request|production|re-?issue)|token (issuance|replacement)/,
+    /\b(acct|account|a\/c|card|current|ledger)\b.{0,12}\b(maintenance|maint|mtce|maint\w*)\b|maintenance (fee|charge)/,
+    /sms (alert|charge|notif|fee|bank)|alert (charge|fee)|sms\b.{0,20}\b(charges?|fees?)/,
+    new RegExp("\\b" + BANKY + "( ?[-\\/:]? ?" + BANKY + ")?[-\\/: ]+" + FEE + "\\b"),
+    new RegExp("\\b" + FEE + "\\b[-\\/: ]*(on|for|of|-|:)?[-\\/: ]*" + BANKY + "\\b"),
+    new RegExp("^\\W*(bank )?" + FEE + "( ?(\\+|&|and) ?(vat|tax|levy))?( deduct\\w*| taken| applied)?\\W*$")
+  ];
+  const NOTBANK = /school|tuition|student|\bexam|waec|neco|jamb|lesson|hostel|hospital|clinic|pharmac|\brent\b|landlord|estate|caution|agency|agreement|legal|lawyer|visa\b(?! (card|debit|pos))|passport|embassy|\bcac\b|deliver|dispatch|logistic|shipping|waybill|\bgym\b|registration|\bform\b|church|wedding|training|course|salon|service charge for|\bloan\b|insurance|consult|designer?|repair|install/;
+  const SMALL = /* @__PURE__ */ new Set([4, 4.3, 5, 6, 6.45, 6.98, 7.5, 10, 10.75, 20, 21.5, 25, 26.87, 26.88, 35, 37.63, 50, 53.75, 100, 107.5, 0.75, 1.87, 1.88, 3.75, 0.3, 0.45]);
+  const TOWHO = /\b(to|for|b\/?o|ifo|favou?r of|beneficiary)\b[\s:\/-]+(?!(nip|nibss|trf|tfr|transfer|sms|bank|pos|ussd|card|acct|account|the|other|month|period|atm|web|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b)[a-z]{3,}/;
+  function fromBank(t, v) {
+    if (/piggy ?vest|cowry ?wise|airtime|\bdata (bundle|purchase|sub)/.test(t)) return false;
+    let at = -1;
+    for (const q of BANK) {
+      const m = q.exec(t);
+      if (m && (at < 0 || m.index < at)) at = m.index;
+    }
+    if (SMALL.has(v) && /\b(commission|comm|vat|levy|nip charge|sms charge)\b/.test(t)) return true;
+    if (at < 0) return false;
+    if (NOTBANK.test(t)) return false;
+    const w = TOWHO.exec(t);
+    if (w && w.index < at) return false;
+    if (/(nip|trf|tfr|tnf|fip|uto|mob)[\/:][a-z ]+[\/:]/.test(t) && !/^\W*(charge|comm|vat|fee|nip charge|levy)/.test(t)) return false;
+    return !v || v <= 5e3 || /interest|turnover|\bcot\b|maint|tax|international|\bfx\b|stamp ?dut|excess|overdraft|statement/.test(t);
+  }
+  const SENT = /\btrf\b|transfer|\btransf\b|\bnip\b|\btfr\b|\btnf\b|\bfip\b|\buto\b|\bft\b|\bsen[dt]\b|\bto\b [a-z]|nibss|instant payment/;
   const RULES = [
-    ["Savings", /piggy ?vest|piggytech|cowry ?wise|\bsavings\b|safelock|rise ?vest|bamboo|\binvest/],
-    ["Bank charges", /stamp duty|\bemtl\b|e-?levy|electronic money transfer|sms (alert|charge)|\bvat\b|maintenance fee|\bcharges?\b|commission|\bcot\b|card (issuance|fee)|\bfee\b/],
-    ["Cash withdrawal", /\batm\b|cash (withdrawal|wdl)|\bwdl\b/],
-    ["Airtime and data", /airtime|\bmtn\b|\bairtel\b|\bglo\b|9mobile|etisalat|\bdata (bundle|purchase|sub)|mobile data|recharge|\bspectranet\b|\bsmile\b|starlink|\bvtu\b/],
-    ["Electricity and bills", /electric|ikedc|ekedc|aedc|ibedc|phed|kedco|\bnepa\b|prepaid meter|\bdstv\b|gotv|startimes|multichoice|water board|\blawma\b|utility|\bbills?\b/],
-    ["Transport and fuel", /\buber\b|\bbolt\b|indrive|\btaxi\b|\bfuel\b|petrol|diesel|filling station|total ?energies|\bnnpc\b|mobil\b|\bconoil\b|\boando\b|\brubis\b|\blcc\b|toll|\bbrt\b|cowry|transport|parking|air ?peace|arik|\bflight|gig ?m/],
-    ["Food and groceries", /shoprite|\bspar\b|supermarket|\bmart\b|grocer|market|restaurant|chicken republic|\bkfc\b|domino|mr ?bigg|kilimanjaro|sweet sensation|\bfoods?\b|eatery|bakery|bukka|\bcafe\b|chowdeck|glovo|jumia food|provisions/],
-    ["Rent and housing", /\brent\b|landlord|service charge|caution fee|\bestate\b|plumb|house ?hold/],
-    ["Health", /pharmac|hospital|clinic|medic|\bdental|\bhmo\b|laborator|medplus|healthplus/],
-    ["School and education", /school|tuition|university|college|udemy|coursera|exam|lesson/],
-    ["Subscriptions", /netflix|spotify|youtube|apple\.com|icloud|google|showmax|amazon prime|openai|anthropic|claude|microsoft|canva/],
-    ["Shopping", /jumia|konga|amazon|aliexpress|temu|boutique|\bstores?\b|fashion|slot syst/],
-    ["Giving and family", /tithe|offering|church|donation|mosque|zakat|charity/],
-    ["Loans and insurance", /\bloan\b|repayment|carbon|fairmoney|palmcredit|insurance|pension/],
-    ["Transfers to people", /\btrf\b|transfer|\bnip\b|\btfr\b|\bft\b|\bsend\b|\bto\b/]
+    ["Savings", /piggy ?vest|piggytech|cowry ?wise|safelock|rise ?vest|\bbamboo\b|\bi-?invest\b|\btrove\b|\bchaka\b|\bsavings (plan|goal|target|deposit|wallet|pot|contribution)|\b(my|target|auto|monthly|weekly|daily|for|into?|to) savings?\b(?! (a\/c|acct|account))|^\W*savings?\W*$|auto-?save|save ?(\+|and|&) ?spend|spend ?(\+|and|&) ?save|treasury bill|\bt-?bills?\b|money market|mutual fund|fixed deposit|fgn (savings )?bond|\bsukuk\b|investment (plan|deposit|wallet)|\b(ajo|esusu)\b|thrift|cooperative (contribution|savings)/],
+    ["Loans and insurance", /\bloans?\b|repayment|fairmoney|fair money|palmcredit|\bcarbon\b|\brenmoney\b|\bbranch (loan|international)|\bokash\b|\beasybuy\b|\bcredpal\b|\binsurance\b|\bassurance\b|leadway|\baxa\b|\baiico\b|\bpension\b|mortgage/],
+    ["Bank charges", null],
+    ["Cash withdrawal", /\batm\b|cash (withdrawal|wdl|w\/d)|\bcash ?out\b|\bwdl\b|pos (cash )?(withdrawal|wdl|withdraw)|withdrawal at|counter withdrawal|(self|cash) cheque/],
+    ["School and education", /\bschools?\b|\btuition\b|\buniversity\b|\bcolleges?\b|polytechnic|academy|\budemy\b|coursera|\bexams?\b|examination|\bwaec\b|\bneco\b|\bjamb\b|\blessons?\b|\bhostel\b|\bcreche\b|\btextbooks?\b|\bstudent\b|\bcourse\b|\btraining\b|\bielts\b|\btoefl\b/],
+    ["Airtime and data", /airtime|\bmtn\b|\bairtel\b|\bglo\b|\b9 ?mobile\b|etisalat|\bdata (bundle|purchase|sub\w*|plan|top)|mobile data|\brecharge\b|\bspectranet\b|\bsmile (4g|data|comm\w*|network|recharge|bundle)|starlink|\bvtu\b|\bswift (network|4g)|\bipnx\b|\bfibre ?one\b|\bvop\b|\be-?pin\b|\btizeti\b/],
+    ["Electricity and bills", /electric|\bikedc\b|\bekedc\b|\bekedp\b|\baedc\b|\bibedc\b|\bphedc?\b|\bkedco\b|\bjedc?\b|\bbedc\b|\beedc\b|\bkaedco\b|\byedc\b|\bnepa\b|prepaid meter|\bmeter\b|\bdstv\b|\bgotv\b|startimes|multichoice|water (board|corporation|bill|rate)|\blawma\b|\bwaste\b|refuse|utility|utilities|\bbills? payment|\bbills?\b|cooking gas|\bgas refill\b|\bremita\b(?=.*(water|power))/],
+    ["Rent and housing", /\brent\b|\b(house|flat|shop|office|property|apartment) rental\b|landlord|landlady|service charge|caution (fee|deposit)|\bestate\b|plumb|carpent|house ?hold|\bhousing\b|\bapartment\b|agency fee|agreement fee|furniture/],
+    ["Health", /pharmac|hospitals?\b|\bclinics?\b|\bmedic(al|als|ine|ines|are)\b|\bdental|dentist|\bhmo\b|laborator|\blab test|medplus|healthplus|\bhealth\b|\boptic(al|ian)|\beye ?care|diagnostic|\bdrugs?\b|\bscan centre|reliance hmo/],
+    ["Tax and government", /\bfirs\b|\bnrs\b|\blirs\b|\binland revenue|\btax\b|\bremita\b|\bpassport\b|immigration|\bcac\b|\bnimc\b|\bfrsc\b|vehicle licen[cs]e|driver'?s? licen[cs]e|\bcustoms\b|\bgovernment\b|\bcourt\b|ministry of|local govt/],
+    ["Betting and games", /bet9ja|sporty ?bet|\b1x ?bet\b|bet ?king|betway|naira ?bet|\bbetting\b|\blott(o|ery)\b|baba ?ijebu|merrybet|\bmsport\b|22bet|\bcasino\b|\bparipesa\b|accessbet|playstation|\bxbox\b/],
+    ["Subscriptions", /netflix|spotify|youtube|apple\.com|\bapple (music|services|bill)|\bitunes\b|icloud|\bgoogle\b(?! ?pay)|showmax|prime video|amazon prime|openai|chatgpt|anthropic|\bclaude\b|microsoft|\bcanva\b|\bzoom\b|\badobe\b|boomplay|audiomack|\bsubscription\b|capcut|linkedin|\btruecaller\b/],
+    ["Food and groceries", /shoprite|\bspar\b|super ?market|\b(hyper|mini)? ?mart\b|grocer|\bmarket\b|restaurant|chicken republic|\bkfc\b|domino'?s|domino pizza|\bpizza\b|mr ?bigg|kilimanjaro|sweet sensation|tantalizers|the place\b|\bfoods?\b|foodstuff|\beatery\b|\bbakery\b|\bbread\b|\bbukka?\b|\bcafe\b|\bcoffee\b|\bchowdeck\b|\bglovo\b|heyfood|\bfoodcourt\b|cold ?stone|provisions|\bebeano\b|justrite|hubmart|\bprince ebeano|\baddide\b|market ?square|blenco|\bbolt food|\blunch\b|\bbreakfast\b|\bdinner\b|\bsuya\b|\bamala\b|\bkitchen\b|\bbutcher|\brice\b|\bmeals?\b|\bsnacks?\b/],
+    ["Transport and fuel", /\buber\b|\bbolt\b|\bindrive\b|\brida\b|\btaxi\b|\bfuel\b|\bpetrol\b|\bdiesel\b|filling station|total ?energies|\btotal (nig|filling|station)|\bnnpc\b|\bmobil\b|\bconoil\b|\boando\b|\bardova\b|\brubis\b|\blcc\b|\btoll\b|\bbrt\b|\blamata\b|cowry ?card|\btransport\w*\b|\btfare\b|\bbus fare|\bparking\b|air ?peace|\barik air|\bibom air|united nigeria|dana air|green africa|\bvalue ?jet|\bflight\b|\bairlines?\b|\bairways\b|\btravels?\b|\bgig ?m\b|god is good motors|\babc transport|peace mass|chisco|\bmechanic\b|\btyres?\b|car wash|\bcar (hire|rental)|vulcani[sz]er|\bmotors?\b|\bpetroleum\b|\bnipco\b|\brain ?oil\b|\beterna\b|\bbovas\b|matrix energy|\bnorthwest petrol/],
+    ["Hair and beauty", /\bsalon\b|\bbarb(er|ers|ing)\b|\bspa\b|\bhair\b|\bwigs?\b|\bbeauty\b|\bmake-?up\b|cosmetic|\bnails?\b|\blash(es)?\b|\bskin ?care|\bperfumes?\b/],
+    ["Outings and hotels", /\bhotels?\b|\bsuites\b|\blounge\b|\bnight ?club\b|\bcinemas?\b|filmhouse|\bresorts?\b|\bbar (and|&) |\bsports bar\b|\bgrills?\b|\bairbnb\b|booking\.com|\bevents?\b|\btickets?\b|\btix\.africa|\bbeach\b|\bgym\b|\bfitness\b/],
+    ["Giving and family", /\btithes?\b|\bofferings?\b|\bchurch\b|\bchapel\b|\bparish\b|\brccg\b|\bmfm\b|winners chapel|living faith|deeper life|\bdunamis\b|\bcoza\b|daystar|house on the rock|\bministries\b|donation|\bmosque\b|zakat|sadaqah|charity|\bfirst ?fruit|\bseed (offering|sowing|faith)|\bupkeep\b|\bpocket money|\bfor (my )?(mum|dad|mom|mummy|daddy|parents|family|wife|husband|son|daughter)\b|\bgifts\b|\b(birthday|wedding|xmas|christmas) gift|\bgift for\b|\bbirthday\b|\bwedding\b|\baso ?ebi\b/],
+    ["Shopping", /\bjumia\b|\bkonga\b|\bamazon\b|aliexpress|\btemu\b|\bshein\b|\basos\b|boutique|\bstores?\b|\bstore\b|\bshops?\b|\bshopping\b|fashion|\bslot (syst|nig)|\bpointek\b|clothing|\bclothes\b|\bshoes?\b|\bfabrics?\b|\btailor|\bjiji\b|\bgadgets?\b|\bphones?\b(?! no)|\blaptops?\b|electronics|\bplaza\b|\bmall\b|\bikea\b|\bdeliver(y|ies)\b|\bdispatch\b|logistics|\bwaybill\b/],
+    ["Transfers to people", SENT]
   ];
   const CATS = [...RULES.map((r) => r[0]), "Other", "Own transfers"];
   const norm = (s) => s.toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|ref|from|nip|trf|the|and|for|ngn|via|web|pos|mob)$/.test(w)).slice(0, 4).join(" ");
+  const SELF = /own account|\b(current|savings)( a\/c| acct| account)? to (my )?(current|savings)\b|\bself\b|between (my )?accounts|\bmy (other |own )?(account|acct|bank)\b|\bo-?wealth (deposit|withdrawal)|\b(to|from|into) (my )?o-?wealth\b|save to o-?wealth|\bcashbox (deposit|withdrawal)|\bwallet (top ?up|funding)\b(?!.*bet)|\bfund(ing)? (my )?wallet\b(?!.*bet)/;
   function category(r, rules) {
     const k = norm(r.x);
     if (k && rules && Object.prototype.hasOwnProperty.call(rules, k)) return rules[k];
-    if (r.i && !r.o) return /piggy ?vest|piggytech|cowry ?wise|safelock|rise ?vest/i.test(r.x) && !/interest/i.test(r.x) ? "Own transfers" : "Money in";
-    const t = r.x.toLowerCase();
-    if (/salary|own account|\bself\b/.test(t) && /own account|\bself\b/.test(t)) return "Own transfers";
-    const h = RULES.find((q) => q[1].test(t));
-    return h ? h[0] : "Other";
+    const t = r.x.toLowerCase().replace(/[_|]+/g, " ");
+    if (r.i && !r.o) return !/interest/.test(t) && (/piggy ?vest|piggytech|cowry ?wise|safelock|rise ?vest/.test(t) || SELF.test(t)) ? "Own transfers" : "Money in";
+    if (SELF.test(t) && !/bet|sport|lott/.test(t)) return "Own transfers";
+    for (const [n, q] of RULES) if (n === "Bank charges" ? fromBank(t, r.o) : q.test(t)) return n;
+    return "Other";
   }
   function pairs(list, rules) {
     const own = (r) => {
@@ -307,6 +376,6 @@ const Statement = (() => {
       return { ...r, id: a.toString(36) + b.toString(36) };
     });
   }
-  return { parse, reconcile, category, pairs, withIds, norm, CATS, dateAt, money, toLines };
+  return { parse, reconcile, category, legacy, pairs, withIds, norm, CATS, dateAt, money, toLines };
 })();
 if (typeof module !== "undefined") module.exports = Statement;
