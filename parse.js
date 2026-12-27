@@ -314,7 +314,7 @@ const Statement = (() => {
   }
   const SENT = /\btrf\b|transfer|\btransf\b|\bnip\b|\btfr\b|\btnf\b|\bfip\b|\buto\b|\bft\b|\bsen[dt]\b|\bto\b [a-z]|nibss|instant payment/;
   const RULES = [
-    ["Savings", /piggy ?vest|piggytech|cowry ?wise|safelock|rise ?vest|\bbamboo\b|\bi-?invest\b|\btrove\b|\bchaka\b|\bsavings (plan|goal|target|deposit|wallet|pot|contribution)|\b(my|target|auto|monthly|weekly|daily|for|into?|to) savings?\b(?! (a\/c|acct|account))|^\W*savings?\W*$|auto-?save|save ?(\+|and|&) ?spend|spend ?(\+|and|&) ?save|treasury bill|\bt-?bills?\b|money market|mutual fund|fixed deposit|fgn (savings )?bond|\bsukuk\b|investment (plan|deposit|wallet)|\b(ajo|esusu)\b|thrift|cooperative (contribution|savings)/],
+    ["Savings", /piggy ?vest|piggytech|cowry ?wise|safelock|rise ?vest|\bbamboo\b|\bi-?invest\b|\btrove\b|\bchaka\b|\bsavings (plan|goal|target|deposit|wallet|pot|contribution)|\b(my|target|auto|monthly|weekly|daily|for|into?|to) savings?\b(?! (a\/c|acct|account))|^\W*savings?\W*$|auto[- ]?sav(e|ing)|fixed ?sav(e|ings?)\b|\bsavings? invest\w*|\bsafe ?box\b|save ?(\+|and|&) ?spend|spend ?(\+|and|&) ?save|treasury bill|\bt-?bills?\b|money market|mutual fund|fixed deposit|fgn (savings )?bond|\bsukuk\b|investment (plan|deposit|wallet)|\b(ajo|esusu)\b|thrift|cooperative (contribution|savings)/],
     ["Loans and insurance", /\bloans?\b|repayment|fairmoney|fair money|palmcredit|\bcarbon\b|\brenmoney\b|\bbranch (loan|international)|\bokash\b|\beasybuy\b|\bcredpal\b|\binsurance\b|\bassurance\b|leadway|\baxa\b|\baiico\b|\bpension\b|mortgage/],
     ["Bank charges", null],
     ["Cash withdrawal", /\batm\b|cash (withdrawal|wdl|w\/d)|\bcash ?out\b|\bwdl\b|pos (cash )?(withdrawal|wdl|withdraw)|withdrawal at|counter withdrawal|(self|cash) cheque/],
@@ -336,12 +336,12 @@ const Statement = (() => {
   ];
   const CATS = [...RULES.map((r) => r[0]), "Other", "Own transfers"];
   const norm = (s) => s.toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|ref|from|nip|trf|the|and|for|ngn|via|web|pos|mob)$/.test(w)).slice(0, 4).join(" ");
-  const SELF = /own account|\b(current|savings)( a\/c| acct| account)? to (my )?(current|savings)\b|\bself\b|between (my )?accounts|\bmy (other |own )?(account|acct|bank)\b|\bo-?wealth (deposit|withdrawal)|\b(to|from|into) (my )?o-?wealth\b|save to o-?wealth|\bcashbox (deposit|withdrawal)|\bwallet (top ?up|funding)\b(?!.*bet)|\bfund(ing)? (my )?wallet\b(?!.*bet)/;
+  const SELF = /\bcash ?box\b|own account|\b(current|savings)( a\/c| acct| account)? to (my )?(current|savings)\b|\bself\b|between (my )?accounts|\bmy (other |own )?(account|acct|bank)\b|\bo-?wealth (deposit|withdrawal)|\b(to|from|into) (my )?o-?wealth\b|save to o-?wealth|\bcashbox (deposit|withdrawal)|\bwallet (top ?up|funding)\b(?!.*bet)|\bfund(ing)? (my )?wallet\b(?!.*bet)/;
   function category(r, rules) {
     const k = norm(r.x);
     if (k && rules && Object.prototype.hasOwnProperty.call(rules, k)) return rules[k];
     const t = r.x.toLowerCase().replace(/[_|]+/g, " ");
-    if (r.i && !r.o) return !/interest/.test(t) && (/piggy ?vest|piggytech|cowry ?wise|safelock|rise ?vest/.test(t) || SELF.test(t)) ? "Own transfers" : "Money in";
+    if (r.i && !r.o) return !/interest/.test(t) && (/piggy ?vest|piggytech|cowry ?wise|safelock|fixed ?sav(e|ings?)\b|\bsafe ?box\b|rise ?vest/.test(t) || SELF.test(t)) ? "Own transfers" : "Money in";
     if (SELF.test(t) && !/bet|sport|lott/.test(t)) return "Own transfers";
     if (/^\W*(bus|keke|okada|taxi|transport|t\/?fare)\b/.test(t)) return "Transport and fuel";
     for (const [n, q] of RULES) if (n === "Bank charges" ? fromBank(t, r.o) : q.test(t)) return n;
