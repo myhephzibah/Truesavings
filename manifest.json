@@ -43,7 +43,14 @@
           "name": "pdf",
           "accept": [
             "application/pdf",
-            ".pdf"
+            ".pdf",
+            "image/*",
+            ".xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".csv",
+            "text/csv",
+            ".docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           ]
         }
       ]

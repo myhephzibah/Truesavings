@@ -326,7 +326,7 @@ const Statement = (() => {
     ["Tax and government", /\bfirs\b|\bnrs\b|\blirs\b|\binland revenue|\btax\b|\bremita\b|\bpassport\b|immigration|\bcac\b|\bnimc\b|\bfrsc\b|vehicle licen[cs]e|driver'?s? licen[cs]e|\bcustoms\b|\bgovernment\b|\bcourt\b|ministry of|local govt/],
     ["Betting and games", /bet9ja|sporty ?bet|\b1x ?bet\b|bet ?king|betway|naira ?bet|\bbetting\b|\blott(o|ery)\b|baba ?ijebu|merrybet|\bmsport\b|22bet|\bcasino\b|\bparipesa\b|accessbet|playstation|\bxbox\b/],
     ["Subscriptions", /netflix|spotify|youtube|apple\.com|\bapple (music|services|bill)|\bitunes\b|icloud|\bgoogle\b(?! ?pay)|showmax|prime video|amazon prime|openai|chatgpt|anthropic|\bclaude\b|microsoft|\bcanva\b|\bzoom\b|\badobe\b|boomplay|audiomack|\bsubscription\b|capcut|linkedin|\btruecaller\b/],
-    ["Food and groceries", /shoprite|\bspar\b|super ?market|\b(hyper|mini)? ?mart\b|grocer|\bmarket\b|restaurant|chicken republic|\bkfc\b|domino'?s|domino pizza|\bpizza\b|mr ?bigg|kilimanjaro|sweet sensation|tantalizers|the place\b|\bfoods?\b|foodstuff|\beatery\b|\bbakery\b|\bbread\b|\bbukka?\b|\bcafe\b|\bcoffee\b|\bchowdeck\b|\bglovo\b|heyfood|\bfoodcourt\b|cold ?stone|provisions|\bebeano\b|justrite|hubmart|\bprince ebeano|\baddide\b|market ?square|blenco|\bbolt food|\blunch\b|\bbreakfast\b|\bdinner\b|\bsuya\b|\bamala\b|\bkitchen\b|\bbutcher|\brice\b|\bmeals?\b|\bsnacks?\b/],
+    ["Food and groceries", /shoprite|\bspar\b|super ?market|\b(hyper|mini)? ?mart\b|grocer|\bmarket\b|restaurant|chicken republic|\bkfc\b|domino'?s|domino pizza|\bpizza\b|mr ?bigg|kilimanjaro|sweet sensation|tantalizers|the place\b|\bfoods?\b|foodstuff|\beatery\b|\bbakery\b|\bbread\b|\bbukka?\b|\bcafe\b|\bcoffee\b|\bchowdeck\b|\bglovo\b|heyfood|\bfoodcourt\b|cold ?stone|provisions|\bebeano\b|justrite|hubmart|\bprince ebeano|\baddide\b|market ?square|blenco|\bbolt food|\blunch\b|\bbreakfast\b|\bdinner\b|\bsuya\b|\bamala\b|\bkitchen\b|\bbutcher|\b(rice|beans|garri|gari|yams?|plantains?|pepper|tomato(es)?|onions?|fish|meat|chicken|eggs?|indomie|noodles|semo|palm oil|groundnut oil|vegetables?|fruits?)\b|\bmeals?\b|\bsnacks?\b/],
     ["Transport and fuel", /\buber\b|\bbolt\b|\bindrive\b|\brida\b|\btaxi\b|\bfuel\b|\bpetrol\b|\bdiesel\b|filling station|total ?energies|\btotal (nig|filling|station)|\bnnpc\b|\bmobil\b|\bconoil\b|\boando\b|\bardova\b|\brubis\b|\blcc\b|\btoll\b|\bbrt\b|\blamata\b|cowry ?card|\btransport\w*\b|\btfare\b|\bbus fare|\bparking\b|air ?peace|\barik air|\bibom air|united nigeria|dana air|green africa|\bvalue ?jet|\bflight\b|\bairlines?\b|\bairways\b|\btravels?\b|\bgig ?m\b|god is good motors|\babc transport|peace mass|chisco|\bmechanic\b|\btyres?\b|car wash|\bcar (hire|rental)|vulcani[sz]er|\bmotors?\b|\bpetroleum\b|\bnipco\b|\brain ?oil\b|\beterna\b|\bbovas\b|matrix energy|\bnorthwest petrol/],
     ["Hair and beauty", /\bsalon\b|\bbarb(er|ers|ing)\b|\bspa\b|\bhair\b|\bwigs?\b|\bbeauty\b|\bmake-?up\b|cosmetic|\bnails?\b|\blash(es)?\b|\bskin ?care|\bperfumes?\b/],
     ["Outings and hotels", /\bhotels?\b|\bsuites\b|\blounge\b|\bnight ?club\b|\bcinemas?\b|filmhouse|\bresorts?\b|\bbar (and|&) |\bsports bar\b|\bgrills?\b|\bairbnb\b|booking\.com|\bevents?\b|\btickets?\b|\btix\.africa|\bbeach\b|\bgym\b|\bfitness\b/],
@@ -343,6 +343,7 @@ const Statement = (() => {
     const t = r.x.toLowerCase().replace(/[_|]+/g, " ");
     if (r.i && !r.o) return !/interest/.test(t) && (/piggy ?vest|piggytech|cowry ?wise|safelock|rise ?vest/.test(t) || SELF.test(t)) ? "Own transfers" : "Money in";
     if (SELF.test(t) && !/bet|sport|lott/.test(t)) return "Own transfers";
+    if (/^\W*(bus|keke|okada|taxi|transport|t\/?fare)\b/.test(t)) return "Transport and fuel";
     for (const [n, q] of RULES) if (n === "Bank charges" ? fromBank(t, r.o) : q.test(t)) return n;
     return "Other";
   }
@@ -378,4 +379,258 @@ const Statement = (() => {
   }
   return { parse, reconcile, category, legacy, pairs, withIds, norm, CATS, dateAt, money, toLines };
 })();
+const Book = /* @__PURE__ */ (() => {
+  const MO = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 }, M = "(jan|feb|mar|apr|may|jun|jul|aug|sept|sep|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|tember|ember|ober)?(?![a-z])";
+  const two = (n) => String(n).padStart(2, "0"), ok = (y, m, d) => {
+    const t = new Date(y, m - 1, d);
+    return m >= 1 && m <= 12 && d >= 1 && t.getMonth() === m - 1 && t.getDate() === +d ? `${y}-${two(m)}-${two(d)}` : null;
+  };
+  const near = (m, d, today) => {
+    let y = +today.slice(0, 4), s = ok(y, m, d);
+    if (s && s > today) s = ok(y - 1, m, d);
+    return s;
+  };
+  const yr = (y) => +y < 100 ? 2e3 + +y : +y;
+  function findDate(s, today) {
+    let m;
+    const hit = (d, m2) => d && d <= today && d > "2000" ? { d, at: m2.index, len: m2[0].length } : null, t = s.toLowerCase();
+    const day = (n) => {
+      const x = /* @__PURE__ */ new Date(today + "T12:00");
+      x.setDate(x.getDate() - n);
+      return `${x.getFullYear()}-${two(x.getMonth() + 1)}-${two(x.getDate())}`;
+    };
+    if (m = /\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/.exec(t)) return hit(ok(+m[1], +m[2], +m[3]), m);
+    if (m = /\b(\d{1,2})\s?[-\/.]\s?(\d{1,2})\s?[-\/.]\s?(\d{4}|\d{2})\b/.exec(t)) return hit(ok(yr(m[3]), +m[2], +m[1]) || ok(yr(m[3]), +m[1], +m[2]), m);
+    if (m = new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?(?:\\s+of)?[-\\/. ,]*" + M + "\\b[-\\/. ,']*(\\d{4}\\b|\\d{2}\\b(?![,.:]?\\d))?", "i").exec(t)) return hit(m[3] ? ok(yr(m[3]), MO[m[2]], +m[1]) : near(MO[m[2]], +m[1], today), m);
+    if (m = new RegExp("\\b" + M + "[-. ]+(\\d{1,2})(?:st|nd|rd|th)?\\b(?![,.]\\d{3})(?:[, ]+(\\d{4})\\b)?", "i").exec(t)) return hit(m[3] ? ok(+m[3], MO[m[1]], +m[2]) : near(MO[m[1]], +m[2], today), m);
+    if ((m = /(?:^|\s)(\d{1,2})[\/-](\d{1,2})(?=\s|$|:|,\s)/.exec(t)) && +m[2] <= 12) return hit(near(+m[2], +m[1], today), m);
+    if (m = /\byesterday\b/.exec(t)) return hit(day(1), m);
+    if (m = /\btoday\b/.exec(t)) return hit(today, m);
+    return null;
+  }
+  const UNIT = /^\s?(bags?|kgs?|kilos?|pcs|pieces?|cartons?|crates?|packs?|packets?|litres?|liters?|ltrs?|yards?|dozens?|cups?|mudus?|paints?|rubbers?|baskets?|bunches?|tubers?|sachets?|bottles?|rolls?|sets?|pairs?|people|persons?|customers?|months?|weeks?|days?|hrs?|hours?|gb|mb|inch|x\b|\*|@|%|am\b|pm\b)/i;
+  function amounts(s) {
+    const out = [], q = /([+\-−–]?)\s?((?:₦|#|ngn|n|=n=)\s?)?([+\-−–]?)\s?(\d{1,3}(?:[, ]\d{3})+(?!\d)(?:\.\d{1,2}(?!\d))?|\d+(?:\.\d{1,2}(?!\d))?)\s?(k|m|h)?(?![a-z\d])/gi;
+    let m;
+    while (m = q.exec(s)) {
+      const raw = m[4], v0 = parseFloat(raw.replace(/[, ]/g, "")), mult = m[5] ? { k: 1e3, m: 1e6, h: 100 }[m[5].toLowerCase()] : 1, after = s.slice(m.index + m[0].length), glued = m[2] && /[a-z]/i.test(m[2]) && /[a-z]$/i.test(s.slice(0, m.index + m[0].indexOf(m[2]))), cur = !!m[2] && !glued, at = glued ? m.index + m[0].indexOf(m[2]) + m[2].length : m.index, before = s.slice(0, at);
+      if (!(v0 > 0) || /[\/:]\s*$/.test(before) || /[a-z]$/i.test(before) && !cur && /^\S/.test(s.slice(at))) continue;
+      if (/^\d{10,}$/.test(raw) || /^0\d/.test(raw)) continue;
+      if (!cur && !m[5] && (UNIT.test(after) || /^\s?[:\/]\d/.test(after) || /[x×*@]\s*$/i.test(before) && /=/.test(after))) continue;
+      const g = (m[1] || "") + (m[3] || "");
+      out.push({ v: Math.round(v0 * mult * 100) / 100, sign: /\+/.test(g) ? 1 : /[-−–]/.test(g) && (cur || /(^|\s)$/.test(before)) ? -1 : 0, cur, at, end: m.index + m[0].length, eq: /=\s*$/.test(before) });
+    }
+    return out;
+  }
+  const IN = /\b(sold|sales?|sell|selling|received?|recieved|got from|credit(ed)?|deposit(ed)?|paid me|pays? me|gave me|sent me|customer|income|salary|refund|collected?|money in|inflow|contribution from|transfer from|from)\b/i, OUT = /\b(bought|buy|buying|purchased?|paid (for|to)|pay|payment|expenses?|spent|transport|fuel|rent|debit(ed)?|withdrawn?|gave|sent to|cost|data|airtime|to|for shop|levy|feeding)\b/i;
+  const HIN = /^\W*(sales?|sold|money in|received?|income|credits?|inflow|cash in)\W*$/i, HOUT = /^\W*(expenses?|money out|bought|purchases?|spent|debits?|cash out|outflow|spending)\W*$/i, SKIP = /^\W*((grand|sub)?[ -]?total|sum|balance|bal\b|b\/?f\b|c\/?f\b|brought forward|carried forward|profit|gain|opening|closing)/i, OWE = /\b(owe[sd]?|owing|debt|debtor|on credit|not paid|unpaid|never pay|yet to pay)\b/i;
+  const clean = (s) => {
+    s = s.replace(/₦|=n=/gi, " ").replace(/\b(ngn|naira)\b/gi, " ").replace(/[|_~•*"“”]+/g, " ").replace(/\s{2,}/g, " ").replace(/^[\s\-–—.,:;=+)\]]+|[\s\-–—.,:;=+(\[@x]+$/gi, "").trim();
+    return s ? s[0].toUpperCase() + s.slice(1) : s;
+  };
+  const way = (s, sec) => IN.test(s) && !/\bto\b/i.test(s.replace(IN, "")) || /^\s*[a-z][a-z .']+\s+paid\W*$/i.test(s) ? 1 : OUT.test(s) ? -1 : IN.test(s) ? 1 : sec || -1;
+  function fromText(text, today) {
+    const out = [];
+    let cur = null, sec = 0, last = null;
+    for (let l of String(text).split(/\r?\n/)) {
+      l = l.replace(/\u00a0/g, " ").replace(/^\s*(\(?\d{1,3}[.)]\s+(?=\D)|[-•*]\s+(?=[a-z]))/i, "").trim();
+      if (!l) continue;
+      const dt = findDate(l, today);
+      let s = dt ? l.slice(0, dt.at) + "  " + l.slice(dt.at + dt.len) : l;
+      const timed = /\b\d{1,2}:\d{2}(:\d{2})?\s?(am|pm)?\b/i.test(s);
+      s = s.replace(/\b\d{1,2}:\d{2}(:\d{2})?\s?(am|pm)?\b/gi, " ").replace(/\b(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?\b[,.]?/gi, " ");
+      if (HIN.test(s)) {
+        sec = 1;
+        if (dt) cur = dt.d;
+        last = null;
+        continue;
+      }
+      if (HOUT.test(s)) {
+        sec = -1;
+        if (dt) cur = dt.d;
+        last = null;
+        continue;
+      }
+      const A = SKIP.test(s) ? [] : amounts(s);
+      if (!A.length) {
+        if (SKIP.test(s)) {
+          last = null;
+          continue;
+        }
+        if (dt) {
+          if (last && last.nod && (timed || /success|complet|pending|fail/i.test(s))) {
+            last.d = dt.d;
+            last.nod = false;
+          } else cur = dt.d;
+          last = null;
+        } else if (last && /^\s*(successful|completed)\W*$/i.test(s)) continue;
+        else if (!dt && /[a-z]{3}/i.test(s) && s.length < 60) out.hold = s;
+        continue;
+      }
+      const eq = A.filter((a) => a.eq), c = A.filter((a) => a.cur), sg = A.filter((a) => a.sign), p = eq[eq.length - 1] || sg[0] || c[0] || A[A.length - 1];
+      let x = clean(s.slice(0, p.at) + " " + s.slice(p.end));
+      if ((!x || x.length < 3) && out.hold) x = clean(out.hold);
+      out.hold = "";
+      if (/^(fail|declin|revers)/i.test(x)) continue;
+      const g = p.sign || way(x, sec), r = { d: dt ? dt.d : cur || today, x: (x || (g > 0 ? "Money received" : "Money spent")).slice(0, 120), o: g > 0 ? 0 : p.v, i: g > 0 ? p.v : 0, b: null, nod: !dt && !cur, owe: OWE.test(s) };
+      out.push(r);
+      last = r;
+    }
+    return out.map((r) => r);
+  }
+  const HD = { date: /^(date|day|when|trans.*date|value date)/i, bal: /balance|^bal\b/i, out: /debit|withdraw|money out|paid out|expen|spent|cash out|outflow|^out$|purchases? amount/i, in: /credit|deposit|money in|receiv|^sales?( amount)?$|income|paid in|cash in|inflow|^in$/i, type: /^(type|dr\/?cr|in\/?out|direction)/i, amt: /amount|^total|^price|^value|naira|₦|^sum/i, x: /desc|narrat|detail|item|particular|name|customer|product|goods|remark|what|activity|purpose|category/i };
+  const num = (v) => {
+    if (typeof v === "number") return v;
+    const m = /^\s*([-(]?)\s*(?:₦|n|ngn|#)?\s*([-(]?)\s*(\d[\d, ]*(?:\.\d+)?)\s*\)?\s*(k|dr|cr)?\s*$/i.exec(String(v != null ? v : ""));
+    if (!m) return null;
+    const n = parseFloat(m[3].replace(/[, ]/g, "")) * (/k/i.test(m[4] || "") ? 1e3 : 1);
+    return m[1] || m[2] || /dr/i.test(m[4] || "") ? -n : n;
+  };
+  const serial = (n) => {
+    const t = new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 864e5);
+    return t.toISOString().slice(0, 10);
+  };
+  function fromGrid(g, today) {
+    var _a, _b, _c;
+    g = g.map((r) => r.map((c) => c == null ? "" : c)).filter((r) => r.some((c) => String(c).trim()));
+    let H = null, at = -1;
+    for (let i = 0; i < Math.min(g.length, 25) && at < 0; i++) {
+      const h = {};
+      g[i].forEach((c, k) => {
+        if (typeof c !== "string" || !c.trim() || c.length > 40) return;
+        for (const n in HD) if (HD[n].test(c.trim())) {
+          if (h[n] === void 0) h[n] = k;
+          break;
+        }
+      });
+      if (Object.keys(h).length >= 2 && (h.amt !== void 0 || h.out !== void 0 || h.in !== void 0)) {
+        H = h;
+        at = i;
+      }
+    }
+    if (!H) return fromText(g.map((r) => r.map((c) => typeof c === "number" && c >= 36526 && c <= 6e4 && Number.isInteger(c) && r.indexOf(c) === 0 ? serial(c) : typeof c === "number" ? String(Math.round(c * 100) / 100) : String(c)).join("  ")).join("\n"), today);
+    const out = [];
+    let cur = null;
+    for (const r of g.slice(at + 1)) {
+      const dc = H.date === void 0 ? "" : r[H.date];
+      let d = null;
+      if (typeof dc === "number" && dc > 2e4 && dc < 8e4) d = serial(dc);
+      else if (String(dc).trim()) {
+        const f = findDate(String(dc), today);
+        d = f && f.d;
+      }
+      if (d && d > today) d = null;
+      if (d) cur = d;
+      const X = H.x !== void 0 ? String((_a = r[H.x]) != null ? _a : "").trim() : r.filter((c, k) => typeof c === "string" && k !== H.date && k !== H.type && num(c) === null).join(" ").trim();
+      if (SKIP.test(X) || SKIP.test(String((_b = r[0]) != null ? _b : ""))) continue;
+      const got = (k) => H[k] === void 0 ? null : num(r[H[k]]), o = got("out"), i = got("in"), a = got("amt"), ty = H.type === void 0 ? "" : String((_c = r[H.type]) != null ? _c : ""), add = (v, inn) => out.push({ d: d || cur || today, x: (X ? X[0].toUpperCase() + X.slice(1) : inn ? "Money received" : "Money spent").slice(0, 120), o: inn ? 0 : Math.round(Math.abs(v) * 100) / 100, i: inn ? Math.round(Math.abs(v) * 100) / 100 : 0, b: null, nod: !d && !cur, owe: OWE.test(r.join(" ")) });
+      if (o || i) {
+        if (i) add(i, true);
+        if (o) add(o, false);
+      } else if (a) add(a, ty ? /cr|in|sale|receiv|income|deposit/i.test(ty) && !/debit|out/i.test(ty) : a < 0 ? false : way(X, 0) > 0);
+    }
+    return out;
+  }
+  function csv(t) {
+    const L = t.slice(0, 3e3), d = ["	", ";", ","].sort((a, b) => L.split(b).length - L.split(a).length)[0], R = [[]];
+    let c = "", q = false;
+    for (let k = 0; k < t.length; k++) {
+      const h = t[k];
+      if (q) {
+        if (h === '"') {
+          if (t[k + 1] === '"') {
+            c += '"';
+            k++;
+          } else q = false;
+        } else c += h;
+      } else if (h === '"') q = true;
+      else if (h === d) {
+        R[R.length - 1].push(c);
+        c = "";
+      } else if (h === "\n") {
+        R[R.length - 1].push(c);
+        c = "";
+        R.push([]);
+      } else if (h !== "\r") c += h;
+    }
+    R[R.length - 1].push(c);
+    return R;
+  }
+  async function unzip(buf) {
+    const u = new Uint8Array(buf), v = new DataView(buf);
+    let e = u.length - 22;
+    while (e >= 0 && v.getUint32(e, true) !== 101010256) e--;
+    if (e < 0) throw { bad: 1 };
+    const n = v.getUint16(e + 10, true), F = {};
+    let p = v.getUint32(e + 16, true);
+    const td = new TextDecoder();
+    for (let k = 0; k < n; k++) {
+      if (v.getUint32(p, true) !== 33639248) break;
+      const nl = v.getUint16(p + 28, true), name = td.decode(u.subarray(p + 46, p + 46 + nl));
+      F[name] = { m: v.getUint16(p + 10, true), s: v.getUint32(p + 20, true), o: v.getUint32(p + 42, true) };
+      p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    }
+    return { names: Object.keys(F), text: async (name) => {
+      const f = F[name];
+      if (!f) return "";
+      const a = f.o + 30 + v.getUint16(f.o + 26, true) + v.getUint16(f.o + 28, true), z = u.subarray(a, a + f.s);
+      if (!f.m) return td.decode(z);
+      if (!window.DecompressionStream) throw { old: 1 };
+      return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    } };
+  }
+  const xml = (t) => new DOMParser().parseFromString(t, "application/xml"), all = (n, t) => [...n.getElementsByTagNameNS("*", t)];
+  async function xlsx(buf) {
+    const z = await unzip(buf), ss = all(xml(await z.text("xl/sharedStrings.xml") || "<a/>"), "si").map((s) => all(s, "t").filter((t) => t.parentNode.localName !== "rPh").map((t) => t.textContent).join("")), st = xml(await z.text("xl/styles.xml") || "<a/>"), cf = {};
+    all(st, "numFmt").forEach((f) => {
+      cf[f.getAttribute("numFmtId")] = f.getAttribute("formatCode");
+    });
+    const xf = all(st, "cellXfs")[0], isD = xf ? [...xf.children].map((x) => {
+      const i = +x.getAttribute("numFmtId");
+      return i >= 14 && i <= 22 || /[dy]/i.test((cf[i] || "").replace(/"[^"]*"|\[[^\]]*\]/g, ""));
+    }) : [], G = [];
+    for (const n of z.names.filter((n2) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n2)).sort((a, b) => a.length - b.length || (a < b ? -1 : 1))) {
+      const g = [];
+      for (const r of all(xml(await z.text(n)), "row").slice(0, 5e3)) {
+        const row = [];
+        all(r, "c").forEach((c, k) => {
+          const ref = /^[A-Z]+/.exec(c.getAttribute("r") || ""), col = ref ? [...ref[0]].reduce((t2, h) => t2 * 26 + h.charCodeAt(0) - 64, 0) - 1 : k, t = c.getAttribute("t"), v = all(c, "v")[0], w = v ? v.textContent : "";
+          while (row.length < col) row.push("");
+          row[col] = t === "s" ? ss[+w] || "" : t === "inlineStr" ? all(c, "t").map((x) => x.textContent).join("") : t === "str" || t === "e" ? w : w === "" ? "" : isD[+c.getAttribute("s") || 0] && +w > 2e4 && +w < 8e4 ? serial(+w) : +w;
+        });
+        g.push(row);
+      }
+      if (g.length) G.push(g);
+    }
+    return G;
+  }
+  async function docx(buf, today) {
+    const z = await unzip(buf), d = xml(await z.text("word/document.xml")), b = all(d, "body")[0];
+    if (!b) throw { bad: 1 };
+    const P = (p) => {
+      let s = "";
+      for (const n of p.getElementsByTagNameNS("*", "*")) {
+        if (n.localName === "t") s += n.textContent;
+        else if (n.localName === "tab") s += "  ";
+        else if (n.localName === "br") s += "\n";
+      }
+      return s;
+    }, out = [];
+    let t = [];
+    for (const n of b.children) {
+      if (n.localName === "p") t.push(P(n));
+      else if (n.localName === "tbl") {
+        if (t.length) {
+          out.push(...fromText(t.join("\n"), today));
+          t = [];
+        }
+        out.push(...fromGrid(all(n, "tr").map((r) => [...r.children].filter((c) => c.localName === "tc").map((c) => all(c, "p").map(P).join(" ").trim())), today));
+      }
+    }
+    if (t.length) out.push(...fromText(t.join("\n"), today));
+    return out;
+  }
+  return { fromText, fromGrid, csv, xlsx, docx, findDate, amounts };
+})();
 if (typeof module !== "undefined") module.exports = Statement;
+if (typeof module !== "undefined") module.exports.Book = Book;

@@ -374,6 +374,9 @@ GH-600|Developing in Agentic AI Systems|github|0` },
 
   // The assistant's own guide: k = words to listen for, a = answer, p = page to open
   help: [
+    { k: 'handwriting handwritten hand wrote written write book notebook photo picture snap scan screenshot read', a: 'Yes, if it is clear. Tap Add, then Scan your records. I read each line and show you what I found, so you can correct it before you save. Neat, printed or typed writing works best. If it is hard to read, you can type it in yourself.', p: 'add' },
+    { k: 'plan birthday exam study', a: 'Birthday: open Birthdays and gifts, add the day and a gift, and I work out what to save each week. Exam or course: on Save, tap Add a target, then enter the fee and the exam date. Studying abroad: open Study abroad to see the costs and a weekly amount.', p: 'save' },
+    { k: 'excel word google sheet csv spreadsheet document file import', a: 'Tap Add, then choose Excel, Google Sheet or Word. I read the dates, items and amounts, and you check them before you save.', p: 'add' },
     { k: 'add upload statement pdf file import bank', a: 'Tap Add PDF, choose the statement from your phone, check the transactions, then tap Save. The PDF itself is not kept.', p: 'add' },
     { k: 'locked protected pdf open statement password', a: 'If your PDF has a password, choose it as normal and the app will ask you for it. The password is used once and not saved.', p: 'add' },
     { k: 'opay palmpay moniepoint download get statement weekly daily', a: 'Download the last 7 days as a PDF from your bank app once a week. I have the steps for OPay, PalmPay, Moniepoint and other banks.', p: 'stm' },
