@@ -634,3 +634,146 @@ const Book = /* @__PURE__ */ (() => {
 })();
 if (typeof module !== "undefined") module.exports = Statement;
 if (typeof module !== "undefined") module.exports.Book = Book;
+const Who = (() => {
+  const B = [
+    ["Access Bank", "access ?bank|access bank plc|diamond bank", "access|acc|diamond"],
+    ["GTBank", "gt ?bank|gtb|guaranty trust(?: bank)?|gtworld|gtbplc", "gt"],
+    ["Zenith Bank", "zenith ?bank|zenithbank", "zenith|zib|zen"],
+    ["First Bank", "first ?bank(?: of nigeria)?|fbn(?: ?mobile)?|firstbanknigeria|firstmobile", "first"],
+    ["UBA", "uba|united bank for africa", ""],
+    ["Fidelity Bank", "fidelity ?bank", "fidelity|fid"],
+    ["FCMB", "fcmb|first city monument(?: bank)?", ""],
+    ["Union Bank", "union ?bank", "union|ubn"],
+    ["Sterling Bank", "sterling ?bank", "sterling|sbp"],
+    ["Stanbic IBTC", "stanbic(?: ?ibtc)?(?: bank)?|ibtc", ""],
+    ["Wema Bank", "wema(?: ?bank)?|alat", ""],
+    ["Polaris Bank", "polaris ?bank|skye bank", "polaris"],
+    ["Keystone Bank", "keystone ?bank", "keystone"],
+    ["Unity Bank", "unity ?bank", "unity"],
+    ["Ecobank", "eco ?bank", "eco|ebn"],
+    ["Providus Bank", "providus(?: ?bank)?", ""],
+    ["Jaiz Bank", "jaiz(?: ?bank)?", ""],
+    ["Globus Bank", "globus ?bank", "globus"],
+    ["Titan Trust Bank", "titan ?trust(?: ?bank)?|paystack-?titan", "titan"],
+    ["PremiumTrust Bank", "premium ?trust(?: ?bank)?", ""],
+    ["Parallex Bank", "parallex(?: ?bank)?", ""],
+    ["SunTrust Bank", "sun ?trust(?: ?bank)?", ""],
+    ["Lotus Bank", "lotus ?bank", "lotus"],
+    ["TAJBank", "taj ?bank", "taj"],
+    ["Optimus Bank", "optimus ?bank", "optimus"],
+    ["Signature Bank", "signature ?bank", ""],
+    ["Standard Chartered", "standard chartered(?: bank)?", "scb"],
+    ["Citibank", "citi ?bank", "citi"],
+    ["Coronation Bank", "coronation(?: merchant)? bank", ""],
+    ["OPay", "o-?pay|paycom", ""],
+    ["PalmPay", "palm ?pay", ""],
+    ["Moniepoint", "monie ?point|team ?apt", ""],
+    ["Kuda", "kuda(?: ?(?:bank|microfinance bank|mfb))?", ""],
+    ["FairMoney", "fair ?money(?: mfb| microfinance bank)?", ""],
+    ["VFD", "vfd(?: mfb| microfinance bank)?|v ?bank", ""],
+    ["Carbon", "carbon (?:mfb|microfinance bank)", "carbon"],
+    ["Rubies", "rubies(?: mfb| bank)?", ""],
+    ["Sparkle", "sparkle (?:mfb|microfinance bank)", "sparkle"],
+    ["Paga", "paga", ""],
+    ["MoMo", "momo ?psb|mtn momo", "momo"],
+    ["SmartCash", "smart ?cash(?: psb)?", ""],
+    ["9PSB", "9 ?psb|9 payment service bank", ""],
+    ["Renmoney", "renmoney", ""],
+    ["LAPO", "lapo(?: mfb| microfinance bank)?", ""],
+    ["PiggyVest", "piggy ?vest|piggytech", ""],
+    ["Cowrywise", "cowry ?wise", ""],
+    ["LemFi", "lemfi", ""],
+    ["Chipper Cash", "chipper ?cash", "chipper"],
+    ["Grey", "grey\\.co", "grey"],
+    ["Wise", "wise\\.com|transferwise", "wise"],
+    ["PayPal", "paypal", ""],
+    ["Revolut", "revolut", ""],
+    ["Monzo", "monzo", ""],
+    ["Barclays", "barclays", ""],
+    ["HSBC", "hsbc", ""],
+    ["Lloyds Bank", "lloyds(?: bank)?", ""],
+    ["NatWest", "natwest", ""],
+    ["Santander", "santander", ""],
+    ["Chase", "jpmorgan|chase bank|chase\\.com", ""],
+    ["Bank of America", "bank of america", ""],
+    ["Wells Fargo", "wells fargo", ""]
+  ];
+  const SURE = B.map((b) => [b[0], new RegExp("(^|[^a-z0-9])(" + b[1] + ")(?![a-z0-9])( plc| nigeria| limited| ltd| nig)*", "i")]), ALONE = B.map((b) => [b[0], new RegExp("^\\s*(?:(?:from|frm|to)\\s+)?(?:" + b[1] + (b[2] ? "|" + b[2] : "") + ")(?: ?bank)?(?: plc| nigeria| nig| limited| ltd)*\\s*$", "i")]);
+  const names = B.map((b) => b[0]);
+  function bankIn(t) {
+    for (const s of t.split(/[\/|:;,\\()]+|\s+-+\s*|\s*-+\s+|(?<=[a-z])-(?=[a-z])/i)) {
+      const h = ALONE.find((b) => b[1].test(s));
+      if (h) return h[0];
+    }
+    let best = null;
+    for (const [n, q] of SURE) {
+      const m = q.exec(t);
+      if (m && (!best || m.index < best[1])) best = [n, m.index];
+    }
+    return best ? best[0] : "";
+  }
+  function ofStatement(lines, file) {
+    const sc = {}, add = (t, w) => {
+      for (const [n, q] of SURE) if (q.test(t)) sc[n] = (sc[n] || 0) + w;
+    };
+    let k = lines.findIndex((l) => /^\s*(\d+\s+)?(\d{1,2}[-\/. ](\d{1,2}|[a-z]{3,9})[-\/., ]+\d{2,4}|\d{4}-\d\d-\d\d)\b.*\d[.,]\d\d\b/i.test(l));
+    if (k < 0) k = Math.min(30, lines.length);
+    lines.slice(0, Math.min(k, 45)).forEach((l, n) => add(l, n < 8 ? 3 : 2));
+    add(String(file || "").replace(/[_\-.+]+/g, " "), 4);
+    for (const l of lines) {
+      const m = /(?:www\.|@)([a-z0-9-]+)\.(?:com|ng|co|africa)/i.exec(l);
+      if (m) add(m[1], 2);
+    }
+    const s = Object.entries(sc).sort((a, b) => b[1] - a[1]);
+    return s.length && (s.length < 2 || s[0][1] > s[1][1]) ? s[0][0] : "";
+  }
+  const STOP = /^(nip|nibss|neft|rtgs|trf|tfr|trsf|tnf|transf|transfer|transfers|fip|uto|cip|ft|mob|mobile|app|ussd|web|pos|atm|int|inw|inward|outward|outw|cr|dr|credit|debit|payment|payments|pymt|pmt|instant|inter|intra|interbank|intrabank|bank|banking|online|internet|channel|via|ref|reference|session|id|no|number|acct|account|a\/c|ac|money|received|receive|sent|send|funds?|cash|deposit|withdrawal|own|self|others?|customers?|between|successful|ng|ngn|naira|lagos|abuja|plc|the|and|of|in|on|at|from|frm|to|for|by|trn|txn|trans|transaction|wallet|savings|current|charge|charges|fee|vat|levy|commission|comm|reversal|rvsl|rev|mb|ib|etz|nxg|gtworld|eb|val|value|date)$/i;
+  const NOTE = /^(rent|food|foodstuff|fuel|transport|tfare|school|fees|tuition|salary|gift|upkeep|airtime|data|loan|refund|balance|bal|part|full|contribution|thanks|thank|happy|birthday|wedding|support|help|groceries|shopping|delivery|goods|items?|medicine|drugs|hospital|offering|tithe|seed|monthly|weekly|daily|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|token|meter|subscription|sub|house|light|water|bill|bills|dinner|lunch|breakfast|project|work|job|pay|allowance|advance|dues|market|clothes?|shoes?|repairs?|service|purchase|order|invoice)$/i;
+  const nice = (s) => s.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  function clean(s) {
+    let t = s.replace(/\b[a-z]*\d[\w*]*\b|[*#_]+/gi, " ").replace(/[^a-z .&'-]/gi, " ").replace(/(^|\s)[-.&']+(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+    for (const [, q] of SURE) t = t.replace(q, " ").replace(/\s+/g, " ").trim();
+    let w = t.split(" ").filter(Boolean);
+    while (w.length && STOP.test(w[0].replace(/\.$/, ""))) w.shift();
+    while (w.length && (STOP.test(w[w.length - 1]) || w.length > 2 && NOTE.test(w[w.length - 1]))) w.pop();
+    const k = w.findIndex((x) => /^(ref|via|session|for|to|from|frm|being|b\/o|trf|nip|transfer|payment)$/i.test(x));
+    if (k > 0) w = w.slice(0, k);
+    return w.slice(0, 6);
+  }
+  const okName = (w) => w.length >= 2 && w.filter((x) => x.replace(/[^a-z]/gi, "").length > 1).length >= 2 && !NOTE.test(w[0]) && w.filter((x) => NOTE.test(x)).length < w.length / 2;
+  const MOVE = /\b(nip|nibss|neft|rtgs|trf|tfr|trsf|tnf|transf|transfers?|fip|uto|cip|ft|instant payment|money received|received from|sent to|inward|outward|b\/o)\b/i, FEE = /\b(charge|charges|fee|vat|levy|commission|stamp dut|sms alert)\b/i;
+  function of(r) {
+    const x = String(r.x || ""), inn = !!r.i, t = x.replace(/\s+/g, " ").replace(/_/g, " ");
+    let n = r.who || "", b = r.wb || "";
+    if (n || b) {
+      if (!n || !b) {
+        const g = of({ ...r, who: "", wb: "" });
+        n = n || g.n;
+        b = b || g.b;
+      }
+      return { n, b };
+    }
+    if (r.f === "Cash" || r.bk === "Cash" || FEE.test(t) && !/\b(to|from)\b/i.test(t) || !MOVE.test(t) && !/^\s*(from|to)\s/i.test(t) && !(/[|\/]|\s-\s/.test(t) && bankIn(t))) return { n: "", b: "" };
+    const put = (q) => {
+      const m = q.exec(t);
+      if (!m) return false;
+      const w = clean(m[1].split(/[\/|:;,]|\s-\s|-(?=\d)|\s{2,}/)[0]);
+      if (w.length && (okName(w) || w.length === 1 && w[0].length > 2 && !NOTE.test(w[0]) && !STOP.test(w[0]))) {
+        n = nice(w.join(" "));
+        return true;
+      }
+      return false;
+    };
+    const D = inn ? "(?:from|frm|fr|b\\/o|by order of|sender)" : "(?:to|b\\/o|ifo|i\\.f\\.o|in favou?r of|favou?r|beneficiary|recipient)";
+    put(new RegExp("(?:^|[\\s\\/|:;,(-])" + D + "[\\s:\\/-]+(?:acct|account|a\\/c)?\\s*(.+)$", "i"));
+    if (!n) {
+      const seg = t.split(/[\/|:;,\\]+|\s+-+\s*|\s*-+\s+|-/).filter((s) => !ALONE.some((q) => q[1].test(s))).map(clean);
+      const w = seg.find(okName);
+      if (w) n = nice(w.join(" "));
+    }
+    b = bankIn(n ? t.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), " ") : t);
+    return { n, b };
+  }
+  return { names, bankIn, ofStatement, of };
+})();
+if (typeof module !== "undefined") module.exports.Who = Who;

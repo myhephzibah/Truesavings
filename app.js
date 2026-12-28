@@ -163,7 +163,8 @@ var _a;
     $("head").innerHTML = ui.tab === "home" ? `<div class="row flat sb"><h1 class="vh">Home</h1><button class="who" data-tab="rec">${ava(46)}<span><span class="dim">${greetWord}</span><b>${first() ? esc(first()) : "Welcome"}</b></span></button><div class="row flat" style="gap:8px"><button class="eye cur" data-act="view" aria-label="Currency and appearance">${esc(shown()[0])}</button>${eye}</div></div>` : `<div class="row flat sb"><div class="row flat">${SUB[ui.tab] ? `<button class="eye" data-tab="more" aria-label="Back">${svg("M15 5l-7 7 7 7")}</button>` : ""}<h1>${title}</h1></div>${ui.tab === "rec" && auth && !demo ? `<button class="so" data-act="signout">${svg(OUT)}Sign out</button>` : eye}</div>`;
     const plain = ["ask", "rec", "more", "inv", "abr", "occ", "rem", "fx", "stm"].includes(ui.tab);
     const top = (note ? `<p class="dim" style="margin-bottom:14px">${esc(note)}</p>` : "") + (demo && !plain ? '<div class="row flat sb sample"><span class="dim">Sample figures, not yours</span><button data-act="demo-off">Clear the sample</button></div>' : "");
-    homeTop = top + (seg ? `<div class="bar1">${pager(all)}${seg}</div>` : "");
+    homeDay = isoOf(/* @__PURE__ */ new Date());
+    homeTop = top + (rows().length ? `<p class="tdy">${today1()}</p>` : "");
     $("main").innerHTML = !ready ? top + '<p class="dim">Opening your records…</p>' : ui.tab === "home" ? vHome2(all) : top + (seg ? `<div class="bar1">${pager(all)}${seg}</div>` : "") + tipBar(all) + ({ home: vHome2, ana: vAna2, list: vList2, add: vAdd2, save: vSave2, more: vMore2, ask: vAsk2, inv: vInv2, abr: vAbr2, occ: vOcc2, rem: vRem2, fx: vFx2, stm: vStm2, rec: vRec2, les: vLes2 }[ui.tab] || vHome2)(all);
     glide2(from, moved, all);
     if (ui.tab === "list") drawList2();
@@ -175,7 +176,7 @@ var _a;
     const list = all.filter((r) => r.d >= a && r.d <= b), was = all.filter((r) => r.d >= pa && r.d <= pEnd), oldest = all[all.length - 1].d;
     const n = days(a > oldest ? a : oldest, partial ? latest : b), len = days(a, b), spent = sum(list, "o"), now = isoOf(/* @__PURE__ */ new Date()), over = b < now;
     const bud = set.budget && set.budget._ ? set.budget._ * (mode === "w" ? 12 / 52 : 1) : 0;
-    return { list, was, a, b, pa, pb, partial, latest, spent, got: sum(list, "i"), saved: savedIn(list), prev: sum(was, "o"), hasPrev: oldest <= pa || was.length > 0 && oldest <= plus(pa, 3), n, len, left: over ? 0 : days(now, b) - (latest >= now ? 1 : 0), over, stale: !over && days(latest, now) > 4, bud };
+    return { list, was, a, b, pa, pb, partial, latest, spent, got: sum(list, "i"), saved: savedBetw(a, b), prev: sum(was, "o"), hasPrev: oldest <= pa || was.length > 0 && oldest <= plus(pa, 3), n, len, left: over ? 0 : days(now, b) - (latest >= now ? 1 : 0), over, stale: !over && days(latest, now) > 4, bud };
   }, balance2 = function(all) {
     const l = all.filter((r) => r.d === all[0].d && r.b != null), c = l.filter((r) => !l.some((q) => q !== r && Math.abs(q.b + q.o - q.i - r.b) < 0.011));
     return c.length === 1 ? { v: c[0].b, d: c[0].d } : null;
@@ -230,7 +231,7 @@ var _a;
     return f.join("") || '<p class="dim">Nothing to flag here.</p>';
   }, quick2 = function() {
     const o = set.est || {};
-    D().innerHTML = `<form class="stackv"><div><h2>Start with two numbers</h2><p class="dim">Your best guess is fine. A bank statement makes it exact later.${rows().length ? " This also resets your savings share and monthly budget. Your records stay." : ""}</p></div><label>What do you earn in a month?${inCur()}<input id="qe" inputmode="decimal" autocomplete="off" value="${o.e ? o.e.toLocaleString("en-GB") : ""}"></label><label>What do you spend in a month?<input id="qs" inputmode="decimal" autocomplete="off" value="${o.s ? o.s.toLocaleString("en-GB") : ""}"></label><div class="qr" id="qo" role="status"></div><button class="go" id="qg" disabled>Use this plan</button><button type="button" id="qz">Close</button></form>`;
+    D().innerHTML = `<form class="stackv"><div><h2>Start with two numbers</h2><p class="dim">Your best guess is fine. A bank statement makes it exact later.${rows().length ? " This also resets your savings share and periodic budget. Your records stay." : ""}</p></div><label>What do you earn in a month?${inCur()}<input id="qe" inputmode="decimal" autocomplete="off" value="${o.e ? o.e.toLocaleString("en-GB") : ""}"></label><label>What do you spend in a month?<input id="qs" inputmode="decimal" autocomplete="off" value="${o.s ? o.s.toLocaleString("en-GB") : ""}"></label><div class="qr" id="qo" role="status"></div><button class="go" id="qg" disabled>Use this plan</button><button type="button" id="qz">Close</button></form>`;
     const calc = () => {
       if (!$("qe")) return;
       const e = nv("qe"), s = nv("qs"), ok = e > 0 && $("qs").value.trim() !== "";
@@ -271,13 +272,13 @@ var _a;
     const cd = deals().find((e) => e.left && e.n0 !== null && e.n0 <= 7);
     if (cd) add("user", "i8", `Return ${esc(fxm(cd.left))} to ${esc(cd.c)}`, cd.n0 < 0 ? "This is late" : cd.n0 === 0 ? "Due today" : `Due ${F(cd.by, { weekday: "long", day: "numeric", month: "long" })}`, 'data-tab="fx"');
     if (canNote() && !notesOn() && Notification.permission !== "denied") add("chat", "i7", "Turn on messages", "A scripture and a saving step each morning", 'data-act="noteon"');
-    if (all.length && !(set.budget && set.budget._)) add("gear", "i3", "Set a monthly budget", "See what is safe to spend each day", 'data-act="budget"');
+    if (all.length && !(set.budget && set.budget._)) add("gear", "i3", "Set a periodic budget", "See what is safe to spend each day", 'data-act="budget"');
     if (!(set.goals || []).length) add("save", "i4", "Add a savings target", "Rent, a trip, school or an emergency fund", 'data-act="goal"');
-    if (!set.name || !set.photo) add("user", "i5", set.name ? "Add your photo" : "Add your name and photo", "Make the app yours", 'data-tab="rec"');
+    if (!set.name || !faceOf()) add("user", "i5", set.name ? "Add your photo" : "Add your name and photo", "Make the app yours", 'data-tab="rec"');
     return l.length ? `<section class="panel full"><h2 style="margin-bottom:4px">To do</h2>${l.slice(0, 2).join("")}</section>` : "";
   }, lite2 = function(all, c, tot, top, w, big) {
-    const row2 = ([q, v]) => `<button class="cat" data-cat="${esc(q)}" aria-pressed="${ui.cat === q}">${tile(CI[q])}<span><span class="row flat sb"><span>${esc(q)} <small class="dim">${Math.round(v / tot * 100)}%</small></span><b class="num">${esc(amt(v))}</b></span><span class="meter"><i style="width:${v / top * 100}%"></i></span></span></button>`;
-    return `<section class="panel full"><div class="row flat sb" style="margin-bottom:12px"><h2>Where it went</h2><button class="txt" data-tab="ana">See analysis</button></div>${c.slice(0, 4).map(row2).join("") || '<p class="dim">No spending recorded here.</p>'}</section>${ui.cat ? `<section class="panel full"><h2>Largest in ${esc(ui.cat)}</h2>${big.map(tx).join("")}</section>` : ""}<div class="full"><button class="wide1" data-act="all1">Show everything on Home</button></div>`;
+    const row2 = ([q, v]) => `<button class="cat" data-made="c${esc(q)}">${tile(CI[q])}<span><span class="row flat sb"><span>${esc(q)} <small class="dim">${Math.round(v / tot * 100)}%</small></span><b class="num">${esc(amt(v))}</b></span><span class="meter"><i style="width:${v / top * 100}%"></i></span></span></button>`;
+    return `<section class="panel full"><div class="row flat sb" style="margin-bottom:12px"><h2>Where it went</h2><button class="txt" data-tab="ana">See analysis</button></div>${c.slice(0, 4).map(row2).join("") || '<p class="dim">No spending recorded here.</p>'}</section>${ui.cat ? `<section class="panel full"><h2>Largest in ${esc(ui.cat)}</h2>${big.map(tx).join("")}</section>` : ""}`;
   }, jobGuess2 = function(v, d) {
     var _a2;
     const st = v >= 5e4 ? 1e3 : v >= 5e3 ? 100 : 10, r0 = (x) => Math.floor(x / st) * st, n = { save: r0(v * ((_a2 = set.rate) != null ? _a2 : 20) / 100) }, left = v - n.save, by = {};
@@ -385,8 +386,35 @@ var _a;
     }).join("")}${free >= 1 ? `<p class="dim">${esc(amt(free))} has no job yet.</p>` : ""}</section>`;
   }, saveCard2 = function(all, wp, est) {
     const left = wp.due - wp.done, pct = wp.due >= 1 ? Math.min(100, wp.done / wp.due * 100) : 0;
-    return `<section class="svc full"><p>Saved this week</p><p class="big num">${esc(amt(wp.done))}</p>${wp.due >= 1 ? `<div class="meter"><i style="width:${pct}%"></i></div><p>${left >= 1 ? `${wp.done ? "Good start." : "Nothing saved yet."} ${planSay(wp.due)}` : `Well done. You reached ${hasPlan() ? "your plan of" : "the suggested"} ${esc(amt(wp.due))}.`}</p>` : "<p>The app suggests an amount when money comes in.</p>"}<div class="row"><button class="sb1" data-act="saved">${wp.done ? "I have saved more" : "I have saved"}</button><button class="sb2" ${est ? 'data-act="quick"' : 'data-tab="save"'}>${est ? "Change my numbers" : hasPlan() ? "See my plan" : "Make a plan"}</button></div>${est ? '<p class="sml">From the two numbers you typed. Add your bank statement to make it exact.</p>' : ""}</section>`;
+    return `<section class="svc full">${est ? `<p class="svh">Target savings</p><p class="big num">${esc(amt(wp.done))} <small>saved this week</small></p>` : '<p class="svh">Target savings</p>'}${wp.due >= 1 ? `<div class="meter"><i style="width:${pct}%"></i></div><p>${left >= 1 ? `${wp.done ? "Good start." : "Nothing saved this week yet."} ${wp.done ? planSay(wp.due) : planSay(wp.due).replace(" this week", "")}` : `Well done. You reached ${hasPlan() ? "your plan of" : "the suggested"} ${esc(amt(wp.due))}.`}</p>` : "<p>The app suggests an amount when money comes in.</p>"}${sbudM() ? `<button class="sbl" data-act="budget"><i>Each month</i>${Object.keys(set.sbud).slice(0, 3).map((k) => `<span>${esc(k)} <b>${esc(amt(set.sbud[k]))}</b></span>`).join("")}${Object.keys(set.sbud).length > 3 ? `<span>${Object.keys(set.sbud).length - 3} more</span>` : ""}</button>` : ""}<div class="row"><button class="sb1" data-act="saved">Update savings</button><button class="sb2" ${est ? 'data-act="quick"' : 'data-tab="save"'}>${est ? "Change my numbers" : hasPlan() ? "See my plan" : "Make a plan"}</button></div>${est ? '<p class="sml">From the two numbers you typed. Add your bank statement to make it exact.</p>' : ""}</section>`;
   }, vHome2 = function(all) {
+    const m = ui.mode, s = ui.sel;
+    ui.mode = "m";
+    ui.sel = { ...s, m: isoOf(/* @__PURE__ */ new Date()).slice(0, 7) };
+    try {
+      return vHome12(all);
+    } finally {
+      ui.mode = m;
+      ui.sel = s;
+    }
+  }, weekBox2 = function(all, p) {
+    const bg = set.budget || {}, bm = bg._ || Object.entries(bg).reduce((t, [k, v]) => t + (k === "_" ? 0 : +v || 0), 0), used = bg._ ? p.spent : p.list.reduce((t, r) => t + (r.o && bg[r.c] && !NOT.has(r.c) ? r.o : 0), 0), left = bm - used;
+    return `<div class="duo"><button data-act="budget"><span class="dim">Income this month</span><b class="num">${esc(amt(p.got))}</b><span class="lnk">${bm || sbudM() ? `Periodic budget <b>${perAmt(bm + sbudM())}` : "Set a periodic budget"}</span></button><button data-tab="ana"><span class="dim">Spent this month</span><b class="num">${esc(amt(p.spent))}</b><span class="lnk">${!bm ? "See where it went" : left < 0 ? `<b class="bad">${esc(amt(-left))}</b> over budget` : bg._ && p.left > 0 ? `Safe to spend <b>${esc(amt(left / p.left))}</b> a day` : `<b>${esc(amt(left))}</b> of budget left`}</span></button></div>`;
+  }, savedSay2 = function(all, p) {
+    const n = all[0].d < p.a ? `Your records stop at ${F(all[0].d, { day: "numeric", month: "long" })}. Add newer ones.` : "", w = p.was.length ? savedBetw(p.was[p.was.length - 1].d.slice(0, 7) + "-01", p.was[0].d) : 0, d = p.saved - w;
+    return n || (!p.saved ? "Nothing saved yet. Start with any amount." : !p.hasPrev || Math.abs(d) < 1 ? "Well done. Keep going." : `${amt(Math.abs(d))} ${d > 0 ? "more" : "less"} than ${p.partial ? "the same days of " : ""}the month before`);
+  }, toKnow2 = function(all) {
+    const m = ui.mode, s = ui.sel;
+    ui.mode = "m";
+    ui.sel = { ...s, m: isoOf(/* @__PURE__ */ new Date()).slice(0, 7) };
+    try {
+      const p = period2(all, ui.sel.m), c = byCat(p.list);
+      return c.length ? `<section class="panel"><h2>What to know this month</h2>${facts2(all, p, c)}</section>` : "";
+    } finally {
+      ui.mode = m;
+      ui.sel = s;
+    }
+  }, vHome12 = function(all) {
     const fc = !set.plain && { xmas: ["christmas", "Christmas is a season to share love", "Send a Christmas wish"], newyear: ["newyear", "A new year, a fresh start", "Send a New Year wish"] }[fest()], card = fc ? `<section class="cheer full"><div class="gra">${scene2(fc[0])}</div><div><h2>${fc[1]}</h2><button data-wish="${fc[0]}">${fc[2]}</button></div></section>` : "";
     if (!all.length) return `<div class="grid g2"><div class="full"><section class="sky" style="padding-bottom:40px">${rise([22, 38, 56, 76, 100], 2)}${homeTop}<h2>See where your money goes</h2><p style="max-width:34ch">Add the statement PDF from your bank, or start without one.</p><div class="row"><button class="go2" data-act="pick">Add your bank statement</button>${set.est ? "" : '<button class="ghost" data-act="quick">Start without a statement</button>'}</div><div class="row lk2"><button data-tab="stm">Where do I get it?</button><button data-act="demo">Try a sample</button></div></section></div>${rings()}${set.est && set.est.m > 0 ? saveCard2(all, weekPlan(all), 1) : ""}${deals().some((e) => e.left && e.n0 !== null && e.n0 <= 7) ? todo2(all, { due: 0, done: 0 }, 0) : ""}${card}${firstSteps2(all)}${askAmy()}${foryou()}${((s) => s ? `<section class="full one">${s}</section>` : "")(scripture2())}</div>`;
     const k = ui.sel[ui.mode], w = ui.mode === "w", p = period2(all, k), c = byCat(p.list), late = days(all[0].d, isoOf(/* @__PURE__ */ new Date())) - 1, bal = balance2(all), wp = weekPlan(all), u = w ? "week" : "month";
@@ -403,30 +431,7 @@ var _a;
     const d = p.spent - p.prev, cmp = !p.hasPrev ? "" : Math.round(d) === 0 ? `Same as the ${u} before` : `${amt(Math.abs(d))} ${d > 0 ? "more" : "less"} than ${p.partial ? "the same days of " : ""}the ${u} before`;
     const rest = p.bud - p.spent, tot = p.spent || 1, reg = regulars2(all).slice(0, 5), top = c.length ? c[0][1] : 1;
     const big = p.list.filter((r) => r.o && !NOT.has(r.c) && (!ui.cat || r.c === ui.cat)).sort((x, y) => y.o - x.o).slice(0, 6);
-    if (!ui.all1) return `<div class="grid g2"><div class="full"><section class="sky sk1"><span class="sheen"></span>${rise(ks.slice(-5).map((q) => to[q] || 0), 2)}${homeTop}<p class="f">Spent this ${u}</p><p class="big num">${esc(amt(p.spent))}</p><p class="f">${esc(cmp)}</p>
-  ${p.bud ? `<div class="meter"><i style="width:${Math.min(100, p.spent / p.bud * 100)}%"></i></div><p>${rest < 0 ? `<b>${esc(amt(-rest))} over</b> your ${esc(amt(p.bud))} budget` : `<b>${esc(amt(rest))} left</b>${p.left > 0 ? `. Safe to spend <b>${esc(amt(rest / p.left))} a day</b>${p.stale ? `, going by records up to ${F(p.latest, { day: "numeric", month: "short" })}` : ""}` : ` of ${esc(amt(p.bud))}`}`}</p>` : '<button class="go2" data-act="budget">Set a budget</button>'}</section></div>${rings()}<div class="full"><div class="acts">${ACT.slice(0, 4).map((x) => `<button class="act" ${x[3]}>${tile2(x[1], x[2])}${x[0]}</button>`).join("")}</div></div>${saveCard2(all, wp, !!estWeek(all) && wp.due >= 1)}${jobCard2()}${card}${liveCard2(all, p)}${late > 7 || deals().some((e) => e.left && e.n0 !== null && e.n0 <= 7) ? todo2(all, wp, late) : ""}${foryou()}${askAmy()}${billCard2(all)}${lite2(all, c, tot, top, w, big)}</div>`;
-    return `<div class="grid g2">
-  <div class="full"><section class="sky"><span class="sheen"></span>${rise(ks.slice(-5).map((q) => to[q] || 0), 2)}${homeTop}<p class="f">Spent this ${u}</p><p class="big num">${esc(amt(p.spent))}</p><p class="f">${esc(cmp)}</p>
-  ${p.bud ? `<div class="meter"><i style="width:${Math.min(100, p.spent / p.bud * 100)}%"></i></div><p>${rest < 0 ? `<b>${esc(amt(-rest))} over</b> your ${esc(amt(p.bud))} budget` : `<b>${esc(amt(rest))} left</b>${p.left > 0 ? `. Safe to spend <b>${esc(amt(rest / p.left))} a day</b>${p.stale ? `, going by records up to ${F(p.latest, { day: "numeric", month: "short" })}` : ""}` : ` of ${esc(amt(p.bud))}`}`}</p>` : '<button class="go2" data-act="budget">Set a budget</button>'}</section>
-  <div class="duo"><button data-tab="ana">${tile("down", "i3")}<span class="dim">${bal ? "Balance, " + F(bal.d, { day: "numeric", month: "short" }) : "Money in this " + u}</span><b class="num">${esc(amt(bal ? bal.v : p.got))}</b><span class="dim">${bal ? esc(amt(p.got)) + " came in" : "See the analysis"}</span></button><button data-act="saved">${tile("save", "i2")}<span class="dim">Saved this week</span><b class="num">${esc(amt(wp.done))}</b><span class="dim">${wp.due >= 1 ? `of ${esc(amt(wp.due))}. Tap to add` : "Tap to add savings"}</span></button></div></div>
-  ${card}${rings()}${liveCard2(all, p)}
-  <div class="full">${shortcuts()}</div>
-  ${foryou()}
-  ${askAmy()}
-  ${todo2(all, wp, late)}
-  <section class="panel full"><div class="row flat sb" style="margin-bottom:4px"><h2>Latest transactions</h2><button class="txt" data-act="all">See all</button></div>${all.slice(0, 4).map(tx).join("")}</section>
-  <div class="col"><section class="panel"><h2>What to know</h2>${facts2(all, p, c)}</section>
-  <section class="panel"><div class="row sb" style="margin-bottom:12px"><h2>Where it went</h2><button class="txt" data-act="budget">Budgets</button></div>${c.map(([q, v]) => {
-      const lim = (set.budget && set.budget[q] || 0) * (w ? 12 / 52 : 1);
-      return `<button class="cat" data-cat="${esc(q)}" aria-pressed="${ui.cat === q}">${tile(CI[q])}<span><span class="row flat sb"><span>${esc(q)}</span><b class="num">${esc(amt(v))}</b></span><span class="meter"><i style="width:${lim ? Math.min(100, v / lim * 100) : v / top * 100}%"></i></span><span class="dim">${Math.round(v / tot * 100)}% of spending${lim ? v > lim ? `, <span class="bad">over its ${esc(amt(lim))} budget</span>` : `, budget ${esc(amt(lim))}` : ""}</span></span></button>`;
-    }).join("") || '<p class="dim">No spending recorded here.</p>'}</section></div>
-  <div class="col"><section class="panel"><h2>Money in and out</h2><div class="key"><span><i style="background:var(--in)"></i>In</span><span><i style="background:var(--out)"></i>Out</span></div><div class="bars">${ks.map((q) => {
-      const t = `${label(q)}: ${amt(ti[q] || 0)} in, ${amt(to[q] || 0)} out`;
-      return `<button data-k="${q}" class="${q === k ? "on" : ""}" title="${esc(t)}" aria-label="${esc(t)}" ${q < first2 || q > last ? "disabled" : ""}><span class="pr"><i style="background:var(--in);height:${(ti[q] || 0) / mx * 100}%"></i><i style="background:var(--out);height:${(to[q] || 0) / mx * 100}%"></i></span><span>${short(q)}</span></button>`;
-    }).join("")}</div></section>
-  ${!w && p.hasPrev ? `<section class="panel"><h2>Spending day by day</h2><div class="key"><span><i style="background:var(--out)"></i>${short(k)}</span><span><i style="background:var(--dim)"></i>${short(step(k, -1))}</span></div><svg id="pace" role="img" aria-label="Running total of spending by day, this month against last month"></svg><p class="dim" id="paceat">Touch the chart to compare a day.</p></section>` : ""}
-  ${reg.length ? `<section class="panel"><h2>Regular payments coming up</h2>${reg.map((r) => `<div class="fact">${tile(CI[r.c])}<p style="flex:1">${esc(r.x.slice(0, 50))}<br><span class="dim">Expected about ${F(r.next, { day: "numeric", month: "short" })}</span></p><b class="num">${esc(amt(r.v))}</b></div>`).join("")}</section>` : ""}
-  <section class="panel"><h2>${ui.cat ? "Largest in " + esc(ui.cat) : "Largest payments"}</h2>${big.map(tx).join("") || '<p class="dim">None in this period.</p>'}<button class="txt" data-act="all">See all activity</button></section></div><div class="full"><button class="wide1" data-act="all1">Show less</button></div></div>`;
+    return `<div class="grid g2"><div class="full"><section class="sky sk1"><span class="sheen"></span>${rise(ks.slice(-5).map((q) => to[q] || 0), 2)}${homeTop}<p class="f">Saved this month</p><p class="big num">${esc(amt(p.saved))}</p><p class="f">${esc(savedSay2(all, p))}</p><button class="go2" data-tab="add">Add your records</button></section>${weekBox2(all, p)}</div>${rings()}${liveCard2(all, p)}${askAmy()}${foryou()}${jobCard2()}${card}${late > 7 || deals().some((e) => e.left && e.n0 !== null && e.n0 <= 7) ? todo2(all, wp, late) : ""}${billCard2(all)}${lite2(all, c, tot, top, w, big)}</div>`;
   }, drawPace2 = function(all) {
     const el = $("pace"), p = period2(all, ui.sel.m), cum = (a, b) => {
       const o = [];
@@ -456,20 +461,19 @@ var _a;
   }, drawList2 = function() {
     if (!$("txs")) return;
     const q = ui.q.trim().toLowerCase(), [a, b] = span(ui.sel[ui.mode]);
-    const l = rows().filter((r) => (q ? (r.x + " " + (r.o || r.i).toFixed(2)).toLowerCase().includes(q.replace(/,/g, "")) : r.d >= a && r.d <= b) && (!ui.cat || r.c === ui.cat));
+    const l = rows().filter((r) => (q ? (r.x + " " + (r.bk || "") + " " + (r.who || "") + " " + (r.o || r.i).toFixed(2)).toLowerCase().includes(q.replace(/,/g, "")) : r.d >= a && r.d <= b) && (!ui.cat || r.c === ui.cat));
     $("txs").innerHTML = `<p class="dim" style="margin-top:14px">${l.length} transactions, ${esc(amt(l.reduce((t, r) => t + r.o, 0)))} out, ${esc(amt(l.reduce((t, r) => t + r.i, 0)))} in</p>` + l.slice(0, ui.shown).map(tx).join("") + (l.length > ui.shown ? '<button data-act="more" style="margin-top:16px;width:100%">Show more</button>' : "");
   }, plan2 = function(all) {
     var _a2;
-    const w = ui.mode === "w", [a, b] = span(ui.sel[ui.mode]), rate = (_a2 = set.rate) != null ? _a2 : 20, sp = set.spread || 4, tw = monday(isoOf(/* @__PURE__ */ new Date())), due = {}, bank = {}, mark = {};
+    const w = ui.mode === "w", [a, b] = span(ui.sel[ui.mode]), rate = (_a2 = set.rate) != null ? _a2 : 20, sp = set.spread || 4, tw = monday(isoOf(/* @__PURE__ */ new Date())), due = {}, svd = {};
     for (const r of all) {
       if (income(r)) for (let j = 0; j < sp; j++) {
         const m = plus(monday(r.d), 7 * j);
         due[m] = (due[m] || 0) + r.i * rate / 100 / sp;
       }
-      if (r.c === SAVE && r.o) bank[monday(r.d)] = (bank[monday(r.d)] || 0) + r.o;
     }
-    for (const m of set.saved || []) mark[monday(m.d)] = (mark[monday(m.d)] || 0) + m.a;
-    const wk = (s) => ({ s, e: plus(s, 6), due: due[s] || 0, done: Math.max(bank[s] || 0, mark[s] || 0), now: s === tw, past: s < tw }), weeks = [];
+    for (const e of savEv2()) svd[monday(e.d)] = (svd[monday(e.d)] || 0) + e.a;
+    const wk = (s) => ({ s, e: plus(s, 6), due: due[s] || 0, done: svd[s] || 0, now: s === tw, past: s < tw }), weeks = [];
     for (let s = w || monday(a) <= tw && b >= tw ? monday(a) : a > monday(a) ? plus(monday(a), 7) : a; s <= b; s = plus(s, 7)) weeks.push(wk(s));
     const cur = weeks.find((x) => x.now), head = cur || { due: weeks.reduce((t, x) => t + x.due, 0), done: weeks.reduce((t, x) => t + x.done, 0) };
     let behind = 0;
@@ -483,44 +487,172 @@ var _a;
   }, vSave2 = function(all) {
     if (estWeek(all)) return `<div class="grid g2">${saveCard2(all, weekPlan(all), 1)}<div class="col"><section class="panel stackv"><h2 style="margin:0">How this was worked out</h2><p>You earn ${esc(amt(set.est.e))} and spend ${esc(amt(set.est.s))} a month. Saving ${esc(amt(set.est.m))} a month leaves ${esc(amt(set.est.e - set.est.m))} to live on.</p><button class="go" data-act="pick">Add your bank statement</button></section></div><div class="col">${targets(needOf(), "")}</div></div>`;
     if (!all.length) return (set.goals || []).length ? `<div class="grid g2">${targets(needOf(), "")}<section class="ask stackv"><h2 style="margin:0">Get a plan from your income</h2><p>Add a statement, or record money you received, and the app works out how much to save each week.</p><button class="go" data-tab="add">Add money received</button></section></div>` : emptyPage("How much should I save?", "This page tells you what to put aside each week when money comes in. Add your bank statement to fill it.");
-    const q = plan2(all), D2 = (s, e) => `${F(s, { day: "numeric", month: "short" })} to ${F(e, { day: "numeric", month: "short" })}`, h = q.head, left = Math.max(0, h.due - h.done), n = q.src.length, unit = q.w ? "week" : "month";
+    const q = plan2(all), sv = sbudW();
+    if (sv) {
+      for (const x of q.weeks) if (!x.past) x.due = sv;
+      if (q.cur) q.head = { ...q.head, due: sv };
+    }
+    const D2 = (s, e) => `${F(s, { day: "numeric", month: "short" })} to ${F(e, { day: "numeric", month: "short" })}`, h = q.head, left = Math.max(0, h.due - h.done), n = q.src.length, unit = q.w ? "week" : "month";
     const need = needOf(), needs = need.reduce((t, g) => t + g.per, 0);
     const free = q.in4 - q.out4, want = q.in4 * q.rate / 100, fits = free >= want;
-    return `<div class="grid g2"><section class="hero stackv full"><div><p class="f">${q.cur ? "Saved this week" : "Saved that " + unit}</p><p class="big num">${esc(amt(h.done))}</p>
-  <p class="f">${h.due ? `${q.cur ? planSay(h.due) : `${hasPlan() ? "Your plan was" : "We suggested"} ${esc(amt(h.due))}.`} That is ${q.rate}% of what you received, from ${n} payment${n > 1 ? "s" : ""} in, each spread over ${q.sp === 1 ? "one week" : q.sp + " weeks"}.` : `${h.done ? "Well done. " : ""}The app has no money received in the ${q.sp === 1 ? "week" : q.sp + " weeks"} up to here, so it cannot suggest an amount yet. Add your statement, or record money you received, and it will.`}</p></div>
-  ${h.due ? `<div class="stackv" style="gap:8px"><div class="meter"><i style="width:${h.due ? Math.min(100, h.done / h.due * 100) : 100}%"></i></div><p>${left >= 1 ? hasPlan() ? `${esc(amt(left))} to go.` : h.done ? "Good start. Every bit counts." : "Start with any amount." : `Well done. You reached ${hasPlan() ? "your plan" : "the suggestion"}.`}</p></div>` : ""}${!h.due ? '<button data-tab="add">Add money received</button>' : ""}${q.cur ? `<button data-act="saved">I have saved some${h.done ? " more" : ""}</button>` : ""}</section>
-  <div class="col"><section class="panel stackv"><h2 style="margin:0">${hasPlan() ? "Your plan" : "Make it your own plan"}</h2>${hasPlan() ? "" : '<p class="dim">This is only a suggestion. Change it to suit you, or keep it as it is.</p>'}<label>Share of all money received to save: <b id="ratev" style="color:var(--ink);font-size:20px">${q.rate}%</b><input type="range" id="rate" min="1" max="60" value="${q.rate}"></label>
+    return `<div class="grid g2"><section class="svc hero full"><p class="svh">Target savings</p>${h.due >= 1 ? `<div class="meter"><i style="width:${Math.min(100, h.done / h.due * 100)}%"></i></div>` : ""}<p>${q.cur ? h.done ? `<b>${esc(amt(h.done))} saved this week.</b> ` : "Nothing saved this week yet. " : `You saved <b>${esc(amt(h.done))}</b> that ${unit}. `}${h.due >= 1 ? q.cur ? left >= 1 ? (h.done && hasPlan() ? `${esc(amt(left))} to go. ` : "") + (h.done ? planSay(h.due) : planSay(h.due).replace(" this week", "")) : `Well done. You reached ${hasPlan() ? "your plan of" : "the suggested"} ${esc(amt(h.due))}.` : `${hasPlan() ? "Your plan was" : "We suggested"} ${esc(amt(h.due))}.` : "The app suggests an amount when money comes in."}</p><div class="row"><button class="sb1" data-act="saved">Update savings</button><button class="sb2" data-act="splan">${sv ? "Change my plan" : "Make a plan"}</button></div>${h.due >= 1 ? `<p class="sml">${sv ? `From your savings budget of ${esc(amt(sbudM()))} a month.` : `${q.rate}% of what you received, from ${n} payment${n > 1 ? "s" : ""} in, spread over ${q.sp === 1 ? "one week" : q.sp + " weeks"}.`}</p>` : ""}</section>${remRow()}
+  <div class="col">${savedPanel2(q.a, q.b, q.w, q.cur ? q.w ? "this week" : "this month" : "that " + unit)}${sv ? "" : `<section class="panel stackv"><h2 style="margin:0">${hasPlan() ? "Your plan" : "Make it your own plan"}</h2>${hasPlan() ? "" : '<p class="dim">This is only a suggestion. Change it to suit you, or keep it as it is.</p>'}<label>Share of all money received to save: <b id="ratev" style="color:var(--ink);font-size:20px">${q.rate}%</b><input type="range" id="rate" min="1" max="60" value="${q.rate}"></label>
   <label>Spread each payment received over<select id="spread">${[[1, "1 week"], [2, "2 weeks"], [4, "4 weeks"], [8, "8 weeks"]].map((o) => `<option value="${o[0]}" ${o[0] === q.sp ? "selected" : ""}>${o[1]}</option>`).join("")}</select></label>
   ${q.in4 ? `<div class="fact" style="border:0;padding:0">${tile(fits ? "ok" : "warn", fits ? "g" : "w")}<p>In the last 4 weeks of your records you received ${esc(amt(q.in4))} and spent ${esc(amt(q.out4))}. ${fits ? `The ${esc(amt(free))} left covers saving ${q.rate}%.` : free > 0 ? `That leaves ${esc(amt(free))}, enough to save about ${Math.floor(free / q.in4 * 100)}%, not ${q.rate}%.` : "Nothing was left over, so start with a small share or cut some spending."}</p></div>` : ""}</section>
-  <section class="panel stackv" style="padding-block:14px">${hasPlan() ? '<button data-act="planoff">Go back to a suggestion</button>' : `<button class="go" data-act="planon">Make this my plan</button>`}</section><section class="panel"><h2>Week by week</h2>${q.weeks.map((x) => `<div class="wk ${x.now ? "now" : ""}"><span>${D2(x.s, x.e)}${x.now ? ", this week" : ""}</span><b class="num">${esc(amt(x.done))} saved</b><span class="meter"><i style="width:${x.due ? Math.min(100, x.done / x.due * 100) : x.done ? 100 : 0}%"></i></span><span class="dim">${x.due >= 1 ? `${hasPlan() ? "Plan" : "Suggested"}: ${esc(amt(x.due))}` : "Nothing suggested yet"}</span></div>`).join("")}${q.weeks.some((x) => !x.past && !x.now) ? '<p class="dim" style="margin-top:10px">Coming weeks rise each time more money comes in.</p>' : ""}</section>
-  <section class="panel"><h2>Money received behind this</h2>${q.src.slice(0, 12).map((r) => `<button class="tx" data-id="${esc(r.id)}">${tile("down", "g")}<span><em>${esc(r.x || "No description")}</em><span class="dim">${F(r.d, { day: "numeric", month: "short" })}, adds ${esc(amt(r.i * q.rate / 100 / q.sp))} a week</span></span><b class="num good">${esc(amt(r.i))}</b></button>`).join("")}${n > 12 ? `<p class="dim">And ${n - 12} more.</p>` : ""}${n ? '<p class="dim" style="margin-top:10px">Not really income, such as a move between your own accounts? Tap it and choose Own transfers.</p>' : '<p class="dim">Nothing yet. Add a statement, or record cash you received.</p>'}<button class="txt" data-tab="add">Add money received</button></section></div>
+  <section class="panel stackv" style="padding-block:14px">${hasPlan() ? '<button data-act="planoff">Go back to a suggestion</button>' : `<button class="go" data-act="planon">Make this my plan</button>`}</section>`}<section class="panel"><h2>Week by week</h2>${q.weeks.map((x) => `<button type="button" data-made="w${x.s}/${x.e}" class="wk ${x.now ? "now" : ""}"><span>${D2(x.s, x.e)}${x.now ? ", this week" : ""}</span><b class="num">${esc(amt(x.done))} saved</b><span class="meter"><i style="width:${x.due ? Math.min(100, x.done / x.due * 100) : x.done ? 100 : 0}%"></i></span><span class="dim">${x.due >= 1 ? `${hasPlan() && !(sv && x.past) ? "Plan" : "Suggested"}: ${esc(amt(x.due))}` : "Nothing suggested yet"}</span></button>`).join("")}${q.weeks.some((x) => !x.past && !x.now) && !sv ? '<p class="dim" style="margin-top:10px">Coming weeks rise each time more money comes in.</p>' : ""}</section>
+  ${sv ? "" : `<section class="panel"><h2>Money received behind this</h2>${q.src.slice(0, 12).map((r) => `<button class="tx" data-id="${esc(r.id)}">${tile("down", "g")}<span><em>${esc(r.x || "No description")}</em><span class="dim">${F(r.d, { day: "numeric", month: "short" })}, adds ${esc(amt(r.i * q.rate / 100 / q.sp))} a week</span></span><b class="num good">${esc(amt(r.i))}</b></button>`).join("")}${n > 12 ? `<p class="dim">And ${n - 12} more.</p>` : ""}${n ? '<p class="dim" style="margin-top:10px">Not really income, such as a move between your own accounts? Tap it and choose Own transfers.</p>' : '<p class="dim">Nothing yet. Add a statement, or record cash you received.</p>'}<button class="txt" data-tab="add">Add money received</button></section>`}</div>
   <div class="col">${targets(need, `${needs > 0 && q.cur ? `<p>${needs > q.cur.due ? `Your targets need <b>${esc(amt(needs))} a week</b>, more than the ${esc(amt(q.cur.due))} planned this week. Raise the share, or move a date.` : `Your targets need <b>${esc(amt(needs))} a week</b>, and this week's plan covers it.`}</p>` : ""}`)}
   <p class="dim">This app plans and tracks. It does not move your money: transfer it yourself in your bank or savings app. Transfers to PiggyVest, Cowrywise and similar are counted as savings from your statement.</p></div></div>`;
-  }, budgets2 = function() {
-    const b = set.budget || {}, l = [.../* @__PURE__ */ new Set([...Object.keys(b).filter((k) => k !== "_"), ...byCat(rows()).map((c) => c[0]), "Food and groceries", "Transport and fuel", "Rent and housing", "Electricity and bills", "Airtime and data"])];
-    D().innerHTML = `<form class="stackv" method="dialog"><div><h2>Monthly budgets</h2><p class="dim">Leave a box empty for no limit. Weeks use a weekly share.</p></div><label class="bl"><b>Everything</b><input id="b_" inputmode="decimal" value="${b._ || ""}"></label>${l.map((c, i) => `<label class="bl">${esc(c)}<input id="b${i}" inputmode="decimal" value="${b[c] || ""}"></label>`).join("")}<button class="go" id="bs">Save budgets</button><button type="button" id="bx">Close</button></form>`;
-    $("bx").onclick = () => D().close();
-    $("bs").onclick = (e) => {
-      e.preventDefault();
-      const n = {};
-      if (nv("b_")) n._ = nv("b_");
-      l.forEach((c, i) => {
-        if (nv("b" + i)) n[c] = nv("b" + i);
-      });
-      set.budget = n;
-      D().close();
-      keep("Budgets saved");
+  }, budgets2 = function(o0) {
+    const V = "+", B = { ...set.budget || {} }, all = rows(), now = thisMon(), isS = (k) => k[0] === V, nm = (k) => k === "_" ? "All my spending" : isS(k) ? k.slice(1) : k, d = D(), F1 = { w: 52 / 12, m: 1, y: 1 / 12 };
+    for (const [k, v] of Object.entries(set.sbud || {})) B[V + k] = v;
+    let per = F1[set.bper] ? set.bper : "m", open = o0 === "v" || Object.keys(B).length && Object.keys(B).every(isS) ? "v" : "s", more = {}, typing = "";
+    const m0 = isoOf(/* @__PURE__ */ new Date()).slice(0, 7), ms = [...new Set(all.map((r) => r.d.slice(0, 7)))].filter((m) => m < m0).slice(0, 3), usual = (k) => !isS(k) && ms.length ? spentOf(all.filter((r) => ms.includes(r.d.slice(0, 7))), k) / ms.length : 0, tidy = (v) => {
+      const p = v >= 1e5 ? 5e3 : v >= 1e4 ? 1e3 : 100;
+      return Math.ceil(v / p) * p;
     };
-    D().showModal();
+    const base = ["Food and groceries", "Transport and fuel", "Rent and housing", "Electricity and bills", "Airtime and data", "School and education", "Giving and family"], rest = cats().filter((k) => !["Money in", OWN, SAVE, ...base].includes(k)), val = (k) => B[k] ? Math.round(B[k] / F1[per]).toLocaleString("en-GB") : "", icon = (k) => k === "_" ? "list" : isS(k) ? saimI(k.slice(1)) : CI[k] || "list", W = () => ({ w: "week", m: "month", y: "year" })[per];
+    const tot = (s) => {
+      const l = Object.keys(B).filter((k) => isS(k) === s);
+      return !s && B._ ? B._ : l.reduce((t, k) => t + (B[k] || 0), 0);
+    };
+    const find = (i) => [...d.querySelectorAll("[data-b]")].find((x) => x.dataset.b === i);
+    const row2 = (k) => {
+      const s = usual(k), u = isS(k) ? evSum(savEv2(m0 + "-01", m0 + "-31").filter((e) => e.k === nm(k))) : spentOf(now, k);
+      return `<div class="bd">${tile(icon(k))}<span><b>${esc(nm(k))}</b><small class="dim">${u ? `${esc(amt(u))} ${isS(k) ? "saved" : "spent"} this month` : isS(k) ? "Nothing saved yet" : "Nothing spent yet"}</small></span><input data-b="${esc(k)}" inputmode="decimal" placeholder="Amount" value="${val(k)}" aria-label="${isS(k) ? "Save for" : "Budget for"} ${esc(nm(k))}"><button type="button" class="x" data-off="${esc(k)}" aria-label="Remove ${esc(nm(k))}">${svg("M6 6l12 12M18 6L6 18")}</button>${s >= 100 && !B[k] ? `<button type="button" class="use" data-use="${esc(k)}">You usually spend ${esc(amt(s / F1[per]))}. Use ${esc(amt(tidy(s / F1[per])))}</button>` : ""}</div>`;
+    };
+    const group = (g, name, icn, line) => {
+      const s = g === "v", on = Object.keys(B).filter((k) => isS(k) === s), L = s ? SAIM.map((x) => V + x[0]) : ["_", ...base, ...rest], n = s ? 7 : 8, off2 = L.slice(0, more[g] ? 99 : n).filter((k) => !(k in B)), up = open === g;
+      return `<section class="bgr"><button type="button" class="bgh" data-grp="${g}" aria-expanded="${up}">${tile(icn, s ? "g" : "")}<span><b>${name}</b><small class="dim">${line}</small></span><b class="num" data-tot="${g}">${tot(s) ? esc(amt(tot(s) / F1[per])) : ""}</b>${svg(up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6")}</button>${up ? `${on.length ? `<div class="budl">${on.map(row2).join("")}</div>` : ""}<div class="picks">${off2.map((k) => `<button type="button" data-on="${esc(k)}">${svg(I[icon(k)] || I.list)}${esc(nm(k))}</button>`).join("")}<button type="button" data-oth="${g}" aria-pressed="${typing === g}">${svg(I.plus)}Others</button>${L.length > n ? `<button type="button" data-all="${g}" class="mr">${more[g] ? "Less" : "More"}</button>` : ""}</div>${typing === g ? `<div class="row flat oth"><input id="oth" maxlength="30" placeholder="${s ? "What are you saving for?" : "Type the category"}" aria-label="${s ? "What are you saving for?" : "Type the category"}"><button type="button" id="othb">Add</button></div>` : ""}` : ""}</section>`;
+    };
+    const show = (focus) => {
+      const any = Object.keys(B).length;
+      d.innerHTML = `<form class="stackv bud"><div><h2>${any ? "Your periodic budget" : "What do you want to budget for?"}</h2><p class="dim">Pick only the ones you want, then type an amount.</p></div><div class="seg bseg" role="group" aria-label="Budget period">${[["w", "Weekly"], ["m", "Monthly"], ["y", "Yearly"]].map((x) => `<button type="button" data-per="${x[0]}" aria-pressed="${per === x[0]}">${x[1]}</button>`).join("")}</div>
+    ${group("s", "Spending", "list", `The most to spend in a ${W()}`)}${group("v", "Savings", "save", `What to put aside in a ${W()}`)}
+    ${any ? '<p class="btot"></p>' : ""}${any || Object.keys(set.budget || {}).length || sbudM() ? '<button class="go" id="bs">Save</button>' : ""}<button type="button" id="bx">Close</button></form>`;
+      const on = (q, f) => d.querySelectorAll(q).forEach((b) => {
+        b.onclick = () => {
+          read();
+          f(b.dataset, b);
+        };
+      }), sums3 = () => {
+        for (const g of ["s", "v"]) {
+          const e2 = d.querySelector(`[data-tot=${g}]`), t2 = tot(g === "v");
+          e2.textContent = t2 ? amt(t2 / F1[per]) : "";
+        }
+        const e = d.querySelector(".btot"), t = tot(false) + tot(true);
+        if (e) e.innerHTML = tot(false) && tot(true) ? `Spending and savings together: <b>${esc(amt(t / F1[per]))}</b> a ${W()}` : "";
+      };
+      on("[data-per]", (x) => {
+        per = x.per;
+        show();
+      });
+      on("[data-grp]", (x) => {
+        open = open === x.grp ? "" : x.grp;
+        typing = "";
+        show();
+      });
+      on("[data-on]", (x) => {
+        B[x.on] = 0;
+        show(x.on);
+      });
+      on("[data-off]", (x) => {
+        delete B[x.off];
+        show();
+      });
+      on("[data-all]", (x) => {
+        more[x.all] = !more[x.all];
+        show();
+      });
+      on("[data-use]", (x) => {
+        B[x.use] = tidy(usual(x.use) / F1[per]) * F1[per];
+        show();
+      });
+      on("[data-oth]", (x) => {
+        typing = typing === x.oth ? "" : x.oth;
+        show();
+        if ($("oth")) $("oth").focus();
+      });
+      if ($("oth")) {
+        const add = () => {
+          read();
+          const t = $("oth").value.trim().replace(/\s+/g, " ").replace(/^[+_]+/, ""), s = typing === "v", n = t && t[0].toUpperCase() + t.slice(1);
+          if (!n) return $("oth").focus();
+          const was = (s ? [...SAIM.map((x) => x[0]), ...Object.keys(B).filter(isS).map(nm)] : [...cats(), ...Object.keys(B).filter((k2) => !isS(k2))]).find((k2) => k2.toLowerCase() === n.toLowerCase()) || n;
+          if (!s && ["Money in", OWN, SAVE].includes(was)) {
+            open = "v";
+            typing = "";
+            return show();
+          }
+          const k = s ? V + was : was;
+          if (!(k in B)) B[k] = 0;
+          typing = "";
+          show(k);
+        };
+        $("othb").onclick = add;
+        $("oth").onkeydown = (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            add();
+          }
+        };
+      }
+      d.querySelectorAll("[data-b]").forEach((x) => {
+        x.oninput = () => {
+          read();
+          sums3();
+        };
+      });
+      sums3();
+      $("bx").onclick = () => d.close();
+      d.firstChild.onsubmit = (e) => {
+        e.preventDefault();
+        read();
+        const miss = Object.keys(B).find((k) => !B[k]);
+        if (miss) {
+          open = isS(miss) ? "v" : "s";
+          show(miss);
+          return toast2(`Type an amount for ${nm(miss)}, or remove it.`);
+        }
+        const E = Object.entries(B);
+        set.budget = Object.fromEntries(E.filter((x) => !isS(x[0])));
+        set.sbud = Object.fromEntries(E.filter((x) => isS(x[0])).map((x) => [x[0].slice(1), x[1]]));
+        set.bper = per;
+        d.close();
+        keep(E.length ? "Budget saved" : "Budget removed");
+      };
+      if (focus) {
+        const e = find(focus);
+        if (e) e.focus();
+      }
+    }, read = () => d.querySelectorAll("[data-b]").forEach((x) => {
+      if (x.value === val(x.dataset.b)) return;
+      B[x.dataset.b] = (Math.round(parseFloat(x.value.replace(/[^\d.]/g, "")) * 100) / 100 || 0) * F1[per];
+    });
+    show();
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+    if (document.activeElement && d.contains(document.activeElement)) document.activeElement.blur();
   }, goal2 = function(id) {
     const g = (set.goals || []).find((q) => q.id === id) || { n: "", t: "", s: 0, by: plus(isoOf(/* @__PURE__ */ new Date()), 180) }, old = !!g.id;
-    D().innerHTML = `<form class="stackv"><h2>${old ? esc(g.n) : "New savings target"}</h2>${old ? `<label>Add money to this target<input id="gadd" inputmode="decimal" placeholder="Amount you have put aside"></label>` : ""}<label>What are you saving for?<input id="gn" maxlength="40" value="${esc(g.n)}" required></label><div class="row flat"><label style="flex:1">Target amount<input id="gt" inputmode="decimal" value="${g.t}" required></label><label style="flex:1">Saved already<input id="gs" inputmode="decimal" value="${g.s}"></label></div><label>By when?<input type="date" id="gb" value="${g.by}" required></label><button class="go">Save target</button><div class="row sb">${old ? '<button type="button" class="bad" id="gd">Delete</button>' : "<span></span>"}<button type="button" id="gx">Close</button></div></form>`;
+    D().innerHTML = `<form class="stackv"><h2>${old ? esc(g.n) : "What are you saving for?"}</h2>${old ? "" : `<div class="picks" id="gp">${AIMS.map((x) => `<button type="button" data-aim="${esc(x[0])}">${svg(I[x[1]] || I.save)}${esc(x[0])}</button>`).join("")}</div><div class="stackv" id="gf" hidden>`}${old ? `<label>Add money to this target<input id="gadd" inputmode="decimal" placeholder="Amount you have put aside"></label>` : ""}<label>Name<input id="gn" maxlength="40" value="${esc(g.n)}" required></label><div class="row flat"><label style="flex:1">Target amount<input id="gt" inputmode="decimal" value="${g.t}" required></label><label style="flex:1">Saved already<input id="gs" inputmode="decimal" value="${g.s}"></label></div><label>By when?<input type="date" id="gb" value="${g.by}" required></label><button class="go">Save target</button>${old ? "" : "</div>"}<div class="row sb">${old ? '<button type="button" class="bad" id="gd">Delete</button>' : "<span></span>"}<button type="button" id="gx">Close</button></div></form>`;
     $("gx").onclick = () => D().close();
     if (old) $("gd").onclick = () => {
       set.goals = set.goals.filter((q) => q.id !== id);
       D().close();
       keep("Target deleted");
     };
+    if (!old) D().querySelectorAll("[data-aim]").forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.aim, o = k === "Something else", t = isoOf(/* @__PURE__ */ new Date());
+        D().querySelectorAll("[data-aim]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+        $("gf").hidden = false;
+        $("gn").value = o ? "" : k;
+        if (k === "December") $("gb").value = (t.slice(5) < "11-15" ? t.slice(0, 4) : +t.slice(0, 4) + 1) + "-12-01";
+        $(o ? "gn" : "gt").focus({ preventScroll: true });
+        $("gf").scrollIntoView({ block: "nearest", behavior: "smooth" });
+      };
+    });
     D().firstChild.onsubmit = (e) => {
       e.preventDefault();
       if (!nv("gt")) {
@@ -550,7 +682,7 @@ var _a;
     let i = -1;
     const last = () => i >= L.length, show = () => {
       const [h, p] = i < 0 ? [first() ? `Hello ${esc(first())}! I’m Amy.` : "Hello! I’m Amy.", "You want to save? I like that. Let me share a few ideas first."] : last() ? ["Ready to put something aside?", wp.due >= 1 && wp.due > wp.done ? planSay(wp.due) : "Any amount is fine. What matters is that you start."] : L[i];
-      d.innerHTML = `<div class="kg"><div class="ksay" key="${i}"><h2>${h}</h2><p>${p}</p></div>${kolo(i < 0 ? "wave" : last() ? "eat" : "talk")}<div class="kdots" aria-hidden="true">${[-1, ...L.map((x, k) => k), L.length].map((k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>${last() ? '<button class="go" id="kn">I have saved some</button><button id="kx">Not now</button>' : `<button class="go" id="kn">${i < 0 ? "Show me" : "Next"}</button><button id="kx">Skip to saving</button>`}</div>`;
+      d.innerHTML = `<div class="kg"><div class="ksay" key="${i}"><h2>${h}</h2><p>${p}</p></div>${kolo(i < 0 ? "wave" : last() ? "eat" : "talk")}<div class="kdots" aria-hidden="true">${[-1, ...L.map((x, k) => k), L.length].map((k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>${last() ? '<button class="go" id="kn">Update savings</button><button id="kx">Not now</button>' : `<button class="go" id="kn">${i < 0 ? "Show me" : "Next"}</button><button id="kx">Skip to saving</button>`}</div>`;
       $("kn").onclick = () => {
         if (last()) return go();
         i++;
@@ -568,6 +700,65 @@ var _a;
     show();
     d.showModal();
     d.scrollTop = 0;
+  }, savEv2 = function(a = "", b = "9999") {
+    const T = rows().filter((r) => r.c === SAVE && r.o).map((r) => ({ d: r.d, a: r.o, k: r.sp || (SAIM.find((s) => new RegExp("\\b" + s[0].split(" ")[0] + "\\b", "i").test(r.x)) || [""])[0], ex: r.sp || "", r }));
+    for (const m of set.saved || []) {
+      const t = T.filter((q) => q.r && !q.m && q.a === m.a && dGap(q.d, m.d) <= 7).sort((p, q) => dGap(p.d, m.d) - dGap(q.d, m.d))[0];
+      if (t) {
+        t.m = m;
+        if (!t.ex && m.k) t.k = t.ex = m.k;
+      } else T.push({ d: m.d, a: m.a, k: m.k || "", ex: m.k || "", m });
+    }
+    return T.filter((e) => e.d >= a && e.d <= b).sort((p, q) => p.d < q.d ? 1 : p.d > q.d ? -1 : 0);
+  }, savedPanel2 = function(a, b, wk, name) {
+    var _a2, _b, _c;
+    const l = savEv2(a, b), G = {};
+    for (const e of l) ((_b = G[_a2 = e.k || NOFOR]) != null ? _b : G[_a2] = []).push(e);
+    for (const k of Object.keys(set.sbud || {})) (_c = G[k]) != null ? _c : G[k] = [];
+    const tot = evSum(l), L = Object.entries(G).map(([k, x]) => [k, evSum(x), x.length]).sort((p, q) => (p[0] === NOFOR) - (q[0] === NOFOR) || q[1] - p[1]);
+    return `<section class="panel" id="savp"><div class="row flat sb" style="margin-bottom:10px"><h2 style="margin:0">Saved ${name}</h2><b class="num" style="font-size:18px">${esc(amt(tot))}</b></div>${L.map(([k, v, n]) => {
+      const pl = (set.sbud || {})[k] * (wk ? 12 / 52 : 1) || 0;
+      return `<button class="cat" data-made="p${esc(k)}">${tile(k === NOFOR ? "list" : saimI(k), "g")}<span><span class="row flat sb"><span>${esc(k)} <small class="dim">${tot ? Math.round(v / tot * 100) + "%" : ""}</small></span><b class="num">${esc(amt(v))}</b></span><span class="meter"><i style="width:${pl ? Math.min(100, v / pl * 100) : tot ? v / tot * 100 : 0}%"></i></span><small class="dim">${pl ? `of ${esc(amt(pl))} planned` : `${n} saving${n > 1 ? "s" : ""}`}</small></span></button>`;
+    }).join("") || '<p class="dim">Nothing saved here yet. Tap Update savings to add some.</p>'}</section>`;
+  }, savList2 = function(h, pick) {
+    const l = pick(), d = D();
+    savB = madeB = () => savList2(h, pick);
+    d.innerHTML = `<div class="stackv made"><div><h2>${esc(h)}</h2><p class="dim">${l.length ? `${esc(amt(evSum(l)))} saved. Tap a name to change what it is for.` : "Nothing saved for this yet. Tap Update savings to add some."}</p></div><div>${l.map((e, i) => {
+      const p = e.r ? payOf(e.r) : null;
+      return `<div class="tx svr">${tile(e.k ? saimI(e.k) : "save", "g")}<span>${e.r ? `<button type="button" class="svo" data-id="${esc(e.r.id)}">${p.bank ? `<b class="fi">${esc(p.bank)}</b>` : ""}<em>${esc(p.t)}</em></button>` : `<b class="fi">Typed in by you</b>`}<span class="dim svd">${F(e.d, { day: "numeric", month: "short", year: "numeric" })}</span><select data-svf="${i}" aria-label="What it is for">${forOpts(e.k, NOFOR)}</select></span><b class="num good">${esc(amt(e.a))}</b>${e.r ? "" : `<button type="button" class="x" data-svx="${i}" aria-label="Remove this saving">${svg("M6 6l12 12M18 6L6 18")}</button>`}</div>`;
+    }).join("")}</div><button class="go" data-act="saved">Update savings</button><button type="button" id="mx">Close</button></div>`;
+    d.querySelectorAll("[data-svf]").forEach((s) => {
+      s.onchange = () => bankOther2(s, async (v) => {
+        await setFor(l[+s.dataset.svf], v);
+        if (d.open) savList2(h, pick);
+      });
+    });
+    d.querySelectorAll(".svr .bko").forEach((q) => {
+      q.placeholder = "What is it for?";
+    });
+    d.querySelectorAll("[data-svx]").forEach((b) => {
+      b.onclick = async () => {
+        const e = l[+b.dataset.svx], was = set.saved, wg = set.goals;
+        if (demo) return toast2("This is sample data.");
+        goalAdd(e.ex, -e.a);
+        set.saved = set.saved.filter((m) => m !== e.m);
+        await keep("");
+        savList2(h, pick);
+        toast2("Removed", () => {
+          set.saved = was;
+          set.goals = wg;
+          keep("");
+          if (d.open) savList2(h, pick);
+        });
+      };
+    });
+    $("mx").onclick = () => {
+      madeB = null;
+      d.close();
+    };
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+    if (document.activeElement && d.contains(document.activeElement)) document.activeElement.blur();
   }, markSaved2 = function() {
     const t = isoOf(/* @__PURE__ */ new Date());
     let seen = "";
@@ -579,30 +770,168 @@ var _a;
     if (seen === t) return saveForm2();
     if (D().open) D().close();
     koloGuide2(saveForm2);
-  }, saveForm2 = function() {
-    D().innerHTML = `<form class="stackv"><div><h2>How much have you saved?</h2><p class="dim">Counts towards this week. If the same transfer later appears on your statement, it is not counted twice.</p></div><label>Amount${inCur()}<input id="sa" inputmode="decimal" required></label>${(set.goals || []).length ? `<label>Put it towards<select id="sg"><option value="">No particular target</option>${set.goals.map((g) => `<option value="${esc(g.id)}">${esc(g.n)}</option>`).join("")}</select></label>` : ""}<button class="go">Save</button><button type="button" id="sx">Close</button></form>`;
-    $("sx").onclick = () => D().close();
-    D().firstChild.onsubmit = (e) => {
-      e.preventDefault();
-      const a = nv("sa");
-      if (!a) {
-        $("sa").focus();
-        return;
-      }
-      const g = $("sg") && $("sg").value;
-      set.saved = [...set.saved || [], { d: isoOf(/* @__PURE__ */ new Date()), a }];
-      if (g) set.goals = set.goals.map((q) => q.id === g ? { ...q, s: q.s + a } : q);
-      D().close();
-      keep("Saved. Well done.");
+  }, saveForm2 = function(how = "a") {
+    madeB = null;
+    const d = D(), t = isoOf(/* @__PURE__ */ new Date()), C = rows().filter((r) => r.o && r.c !== SAVE && r.c !== "Bank charges" && r.d >= plus(t, -120)), on = /* @__PURE__ */ new Set();
+    let q = "", sg2 = "";
+    const list = () => {
+      const s = q.toLowerCase().replace(/,/g, ""), l = C.filter((r) => !s || (r.x + " " + bankOf(r) + " " + r.o.toFixed(2) + " " + r.c).toLowerCase().includes(s));
+      return l.slice(0, 60).map((r) => {
+        const p = payOf(r);
+        return `<label class="tx pkr"><input type="checkbox" data-pk="${esc(r.id)}" ${on.has(r.id) ? "checked" : ""}><span>${p.bank ? `<b class="fi">${esc(p.bank)}</b>` : ""}<em>${esc(p.t)}</em><span class="dim">${F(r.d, { day: "numeric", month: "short" })}, ${esc(r.c)}</span></span><b class="num">${esc(amt(r.o))}</b></label>`;
+      }).join("") || `<p class="dim">${C.length ? "Nothing matches that." : "No payments out in the last 4 months. Add your records first, or type an amount."}</p>`;
     };
-    D().showModal();
+    d.innerHTML = `<form class="stackv" id="usf"><div><h2>Update savings</h2><p class="dim">${how === "a" ? "Type what you put aside. If the same amount is on your statement too, it is counted once." : "Tick the payments that were savings."}</p></div><div class="seg bseg" role="group" aria-label="How to add it"><button type="button" data-how="a" aria-pressed="${how === "a"}">Type an amount</button><button type="button" data-how="t" aria-pressed="${how === "t"}">My transactions</button></div>
+  ${how === "a" ? `<div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount${inCur()}<input id="sa" inputmode="decimal" required></label><label style="flex:1">Date<input id="sd" type="date" value="${t}" max="${t}"></label></div>` : `<input type="search" id="pq" placeholder="Search a name, bank or amount" aria-label="Search"><div id="pkl" class="pkl">${list()}</div>`}
+  <label>What is it for?<select id="sg">${forOpts("", "Not sure yet")}</select></label><button class="go" id="usb">${how === "a" ? "Save" : "Mark as savings"}</button><button type="button" id="sx">Close</button></form>`;
+    $("sg").onchange = () => {
+      bankOther2($("sg"), () => {
+      });
+      const b = d.querySelector(".bko");
+      if (b) {
+        b.placeholder = "What is it for?";
+        b.setAttribute("aria-label", "What is it for?");
+        b.hidden = $("sg").value !== "+";
+      }
+    };
+    d.querySelectorAll("[data-how]").forEach((b) => {
+      b.onclick = () => saveForm2(b.dataset.how);
+    });
+    $("sx").onclick = () => d.close();
+    if (how === "t") {
+      const cnt = () => {
+        const n = on.size;
+        $("usb").textContent = n ? `Mark ${n} as savings, ${amt(C.filter((r) => on.has(r.id)).reduce((x, r) => x + r.o, 0))}` : "Mark as savings";
+      }, wire = () => d.querySelectorAll("[data-pk]").forEach((c) => {
+        c.onchange = (e) => {
+          e.stopPropagation();
+          c.checked ? on.add(c.dataset.pk) : on.delete(c.dataset.pk);
+          cnt();
+        };
+      });
+      wire();
+      $("pq").oninput = () => {
+        q = $("pq").value;
+        $("pkl").innerHTML = list();
+        wire();
+      };
+    }
+    d.firstChild.onsubmit = async (e) => {
+      e.preventDefault();
+      const k = forVal($("sg"));
+      if ($("sg").value === "+" && !k) {
+        const b = d.querySelector(".bko");
+        if (b) b.focus();
+        return toast2("Type what it is for.");
+      }
+      if (how === "a") {
+        const a = nv("sa");
+        if (!a) {
+          $("sa").focus();
+          return;
+        }
+        if (!demo) {
+          set.saved = [...set.saved || [], { d: $("sd").value || t, a, ...k ? { k } : {} }];
+          goalAdd(k, a);
+        }
+        d.close();
+        return keep("Savings updated. Well done.");
+      }
+      const l = C.filter((r) => on.has(r.id));
+      if (!l.length) return toast2("Tick at least one payment.");
+      d.close();
+      if (demo) return toast2("This is sample data, so changes are not kept.");
+      const wg = set.goals;
+      try {
+        await change(l.map((r) => ({ put: { ...r, c: SAVE, ...k ? { sp: k } : {} } })));
+        goalAdd(k, l.reduce((x, r) => x + r.o, 0));
+        await store.settings();
+        draw2();
+        toast2(`Savings updated. ${amt(l.reduce((x, r) => x + r.o, 0))} added.`, async () => {
+          try {
+            await change(l.map((put) => ({ put })));
+            set.goals = wg;
+            await store.settings();
+            draw2();
+          } catch (x) {
+            toast2(why(x));
+          }
+        });
+      } catch (x) {
+        toast2(why(x));
+      }
+    };
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+    if (document.activeElement && d.contains(document.activeElement)) document.activeElement.blur();
+  }, savRem2 = function() {
+    const d = D(), o = set.srem || {}, K = [.../* @__PURE__ */ new Set([...Object.keys(set.sbud || {}), ...(set.goals || []).map((g) => g.n)])];
+    let f = o.f === "m" ? "m" : "w", k = K.includes(o.k) ? o.k : "", dw = o.f === "w" ? +o.day : 4, dm = o.f === "m" ? o.day : "28", at = o.at || "18:00";
+    const plan1 = () => {
+      const need = k && needOf().find((g) => g.n === k), m = k ? (set.sbud || {})[k] : sbudM();
+      return m ? f === "m" ? m : m * 12 / 52 : need ? need.per * (f === "m" ? 52 / 12 : 1) : 0;
+    };
+    const read = () => {
+      k = $("sr1").value;
+      at = $("sr3").value || "18:00";
+      if (f === "m") dm = $("sr2").value;
+      else dw = +$("sr2").value;
+    };
+    const ev = () => {
+      read();
+      const now = /* @__PURE__ */ new Date(), t = isoOf(now), past = at <= p2(now.getHours()) + ":" + p2(now.getMinutes());
+      let q = past ? plus(t, 1) : t;
+      const hit = (x) => f === "w" ? (day(x).getDay() + 6) % 7 === dw : dm === "l" ? plus(x, 1).slice(8) === "01" : +x.slice(8) === +dm;
+      while (!hit(q)) q = plus(q, 1);
+      const a = plan1();
+      return { t: `${a >= 1 && !set.hide ? `Save ${amt(a)}` : "Save money"}${k ? ` for ${k}` : ""}`, d: q, at, r: f === "w" ? "FREQ=WEEKLY" : `FREQ=MONTHLY;BYMONTHDAY=${dm === "l" ? -1 : dm}`, x: "Move the money to your savings account. Then open TRUESAVINGS, go to Save and tap Update savings." };
+    };
+    const show = () => {
+      d.innerHTML = `<div class="stackv"><div><h2>Set a savings reminder</h2><p class="dim">Your phone’s calendar rings it, even when this app is closed.</p></div><label>What are you saving for?<select id="sr1"><option value="">All my savings</option>${K.map((x) => `<option ${x === k ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label><div class="seg bseg" role="group" aria-label="How often"><button type="button" data-rf="w" aria-pressed="${f === "w"}">Weekly</button><button type="button" data-rf="m" aria-pressed="${f === "m"}">Monthly</button></div>
+    <div class="row" style="flex-wrap:nowrap"><label style="flex:1">Day<select id="sr2">${f === "w" ? WDAY.map((x, i) => `<option value="${i}" ${i === dw ? "selected" : ""}>${x}</option>`).join("") : [...Array(28)].map((x, i) => `<option ${String(i + 1) === String(dm) ? "selected" : ""}>${i + 1}</option>`).join("") + `<option value="l" ${dm === "l" ? "selected" : ""}>Last day</option>`}</select></label><label style="flex:1">Time<input type="time" id="sr3" value="${at}"></label></div>
+    <p class="srs" id="sr4"></p><button class="go" id="sr5">Add to phone calendar</button><button type="button" id="sr6">Add to Google Calendar</button><p class="dim">On your phone, open the small file it saves, then tap Add. To stop a reminder, delete it in your calendar.</p><button type="button" id="sr7">Close</button></div>`;
+      const say = () => {
+        const e = ev();
+        $("sr4").innerHTML = `It will say: <b>${esc(e.t)}</b><br><span class="dim">First on ${F(e.d, { weekday: "long", day: "numeric", month: "long" })}, ${esc(e.at)}</span>`;
+      }, done = () => {
+        const e = ev();
+        if (!demo) {
+          set.srem = { k, f, day: f === "w" ? String(dw) : dm, at };
+          store.settings().catch(() => {
+          });
+        }
+        d.close();
+        draw2();
+        return e;
+      };
+      d.querySelectorAll("[data-rf]").forEach((b) => {
+        b.onclick = () => {
+          read();
+          f = b.dataset.rf;
+          show();
+        };
+      });
+      for (const i of ["sr1", "sr2", "sr3"]) $(i).onchange = say;
+      say();
+      $("sr5").onclick = () => putCal(done());
+      $("sr6").onclick = () => {
+        const u = gcal(ev());
+        window.open(u, "_blank", "noopener");
+        done();
+      };
+      $("sr7").onclick = () => d.close();
+    };
+    show();
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+    document.activeElement.blur();
   }, vAdd2 = function() {
     if (busy) return `<div class="rdg">${amyPic("ab")}<p role="status" id="busyp">${esc(busy)}</p><span class="meter"><i></i></span></div>`;
     if (rv && rv.lock) return `<form class="ask" id="lock"><h2>This PDF has a password</h2><p>${esc(rv.lock.name)}${rv.wrong ? '<br><span class="bad">That password did not open it.</span>' : ""}</p><label>Statement password<input type="password" id="pdfpass" autocomplete="off"></label><p class="dim">Used once to open the file on this device. It is not saved or sent.</p><button class="go">Open statement</button><button type="button" data-act="rv-off">Cancel</button></form>`;
     if (rv && rv.rows) return vReview2();
     const t = isoOf(/* @__PURE__ */ new Date());
     return `<div class="stackv"><div class="ask"><h2>${rv && rv.err ? "Could not read that one" : "Add your records"}</h2><p>${rv && rv.err ? esc(rv.err) : "PDF, Excel, Word or a picture. You check it before it is saved."}</p><button class="go" data-act="pick">Choose file</button>${rv && rv.err && (lastPages || lastImgs) ? askBtn() : ""}<p class="orr">Or add from</p>${addWays()}</div>
-  <form class="panel stackv" id="cash" style="max-width:560px"><h2>Input Manually</h2><div class="way" role="group" aria-label="Type"><button type="button" data-way="o" aria-pressed="true">Expenses</button><button type="button" data-way="i" aria-pressed="false">Received</button><input type="hidden" id="cway" value="o"></div><label>What was it?<input id="cx" required maxlength="120"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount${inCur()}<input id="ca" inputmode="decimal" required></label><label style="flex:1">Date<input id="cd" type="date" value="${t}" max="${t}" required></label></div><label id="ccl">Category<select id="cc"><option value="">Choose for me</option>${cats().filter((c) => c !== "Money in").map((c) => `<option>${esc(c)}</option>`).join("")}</select></label><button class="go">Save</button><button type="button" class="txt" data-act="quick">Or type what I earn and spend in a month</button></form>${askAmy()}</div>`;
+  <form class="panel stackv" id="cash" style="max-width:560px"><h2>Input Manually</h2><div class="way" role="group" aria-label="Type"><button type="button" data-way="o" aria-pressed="true">Expenses</button><button type="button" data-way="i" aria-pressed="false">Received</button><input type="hidden" id="cway" value="o"></div><label>What was it?<input id="cx" required maxlength="120"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount${inCur()}<input id="ca" inputmode="decimal" required></label><label style="flex:1">Date<input id="cd" type="date" value="${t}" max="${t}" required></label></div><label id="ccl">Category<select id="cc"><option value="">Choose for me</option>${cats().filter((c) => c !== "Money in").map((c) => `<option>${esc(c)}</option>`).join("")}</select></label><label>Bank or cash<select id="cbk">${bankOpts("Cash", "Not sure")}</select></label><button class="go">Save</button><button type="button" class="txt" data-act="quick">Or type what I earn and spend in a month</button></form>${askAmy()}</div>`;
   }, onPaper2 = function(im, w0, h0) {
     const k = 160 / Math.max(w0, h0), w = Math.max(8, Math.round(w0 * k)), h = Math.max(8, Math.round(h0 * k)), c = document.createElement("canvas");
     c.width = w;
@@ -800,7 +1129,8 @@ var _a;
     const n = rv.rows.filter((r) => r.on).length, opt = cats(), t = isoOf(/* @__PURE__ */ new Date()), nod = rv.rows.some((r) => r.nod), owe = rv.rows.some((r) => r.owe);
     return `<div class="stackv"><div class="ckh">${amyPic("ab")}<div><h2>Is this right?</h2><p>I found ${rv.rows.length} line${rv.rows.length > 1 ? "s" : ""}. Correct anything that is wrong, then save.</p></div></div>${picUrls.length ? `<div class="ckp">${picUrls.map((u) => `<img src="${u}" alt="Your picture" data-zoom>`).join("")}</div>` : ""}
   ${rv.pics ? `<p class="${rv.hard ? "bad" : "ckn"}">${rv.hard ? "This was hard to read. Check every line against your picture." : rv.rows.some((r) => r.unsure) ? "I was not sure about the orange amounts. Check them against your picture." : "Check each amount against your picture."}</p>` : ""}${nod ? '<p class="dim">Lines with no date are set to today. Change them if needed.</p>' : ""}${owe ? '<p class="dim">Money people still owe is unticked, because it has not been paid yet.</p>' : ""}
-  <div id="rvs">${rv.rows.map((r, j) => `<div class="rv ck ${r.on ? "" : "off"}${r.unsure ? " uns" : ""}" data-j="${j}"><input type="checkbox" id="on${j}" ${r.on ? "checked" : ""} aria-label="Include"><div class="ckf"><input id="rx${j}" value="${esc(r.x)}" maxlength="120" aria-label="What it was"><div class="ck2"><input id="ra${j}" inputmode="decimal" value="${(r.i || r.o).toLocaleString("en-GB")}" aria-label="Amount"><input id="rd${j}" type="date" value="${r.d}" max="${t}" aria-label="Date"></div><div class="ck2"><button data-flip="${j}" class="${r.i ? "inn" : ""}">${r.i ? "Money in" : "Money out"}</button><select id="rc${j}" aria-label="Category">${opt.map((c) => `<option ${c === r.c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>${r.dup ? '<span class="dim">Already in your records</span>' : ""}</div></div>`).join("")}</div>
+  <div class="rvb"><label>Which bank or cash is this from?<select id="rvk">${bankOpts(rv.bk || "", "Choose a bank or cash", rv.rows.length > 1)}</select></label></div>
+  <div id="rvs">${rv.rows.map((r, j) => `<div class="rv ck ${r.on ? "" : "off"}${r.unsure ? " uns" : ""}" data-j="${j}"><input type="checkbox" id="on${j}" ${r.on ? "checked" : ""} aria-label="Include"><div class="ckf"><input id="rx${j}" value="${esc(r.x)}" maxlength="120" aria-label="What it was"><div class="ck2"><input id="ra${j}" inputmode="decimal" value="${(r.i || r.o).toLocaleString("en-GB")}" aria-label="Amount"><input id="rd${j}" type="date" value="${r.d}" max="${t}" aria-label="Date"></div><div class="ck2"><button data-flip="${j}" class="${r.i ? "inn" : ""}">${r.i ? "Money in" : "Money out"}</button><select id="rc${j}" aria-label="Category">${opt.map((c) => `<option ${c === r.c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>${rv.bk === "*" ? `<span><select data-lbk="${j}" aria-label="Bank or cash">${bankOpts(r.bk || "", "Choose a bank or cash")}</select></span>` : ""}${r.dup ? '<span class="dim">Already in your records</span>' : ""}</div></div>`).join("")}</div>
   <button data-act="rvadd">Add a line I missed</button><div class="row sticky" style="flex-wrap:nowrap"><button data-act="rv-off">Discard</button><button class="go" data-act="save" ${n ? "" : "disabled"}>Save ${n}</button></div></div>`;
   }, pasteBox2 = function(sheet) {
     D().innerHTML = sheet ? `<div class="stackv"><h2>From Google Sheets</h2><ol class="steps"><li>Open your sheet.</li><li>Tap <b>File</b> or the three dots, then <b>Download</b> or <b>Share and export</b>.</li><li>Choose <b>Excel (.xlsx)</b> and save it.</li><li>Come back here and pick that file.</li></ol><button class="go" id="gs">Pick the file</button><button id="pz">Close</button></div>` : `<form class="stackv"><div><h2>Paste your list</h2><p class="dim">One line for each payment, like: Rice 5,000</p></div><textarea id="pt" rows="8" required placeholder="20 Dec&#10;Sold rice 45,000&#10;Transport 2,000"></textarea><button class="go">Read it</button><button type="button" id="pz">Close</button></form>`;
@@ -832,8 +1162,7 @@ var _a;
   <p class="${good ? "dim" : "bad"}" style="margin-top:8px">${rv.checked ? good ? `The statement's running balance agrees with ${rv.ok} of ${rv.checked} transactions.` : `The running balance agrees with only ${rv.ok} of ${rv.checked} transactions, so some may be missing or wrong. Compare with your PDF.` : "This statement has no running balance to check against. Compare the totals with your PDF."}${rv.missed ? ` ${rv.missed} dated lines had no amount and were left out.` : ""}</p>
   ${dup ? `<p class="dim" style="margin-top:8px">${dup} already in your records, so they are unticked.</p>` : ""}</div>
   ${!good && !rv.ai ? `<div class="stackv">${askBtn()}</div>` : ""}
-  <div id="rvs">${rv.rows.slice(0, rv.shown).map((r, j) => `<div class="rv ${r.on ? "" : "off"}" data-j="${j}"><input type="checkbox" id="on${j}" ${r.on ? "checked" : ""} aria-label="Include"><p>${esc(r.x || "No description")}<br><span class="dim">${F(r.d, { day: "numeric", month: "short", year: "numeric" })}</span></p><b>${r.i ? "+" : ""}${esc(amt2(r.i || r.o))}</b><div class="f"><select id="rc${j}" aria-label="Category">${opt.map((c) => `<option ${c === r.c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><button data-flip="${j}">${r.i ? "Money in" : "Money out"}</button></div></div>`).join("")}</div>
-  ${rv.rows.length > rv.shown ? `<button data-act="rv-more">Show the other ${rv.rows.length - rv.shown}</button>` : ""}
+  ${rvBank2()}${rvGroups2(opt)}
   <div class="row sticky" style="flex-wrap:nowrap"><button data-act="rv-off">Discard</button><button class="go" data-act="save" ${n.length ? "" : "disabled"}>Save ${n.length}</button></div></div>`;
   }, getApp2 = function() {
     D().innerHTML = `<div class="stackv" style="text-align:center"><img src="icon-192.png" alt="" width="76" height="76" style="border-radius:20px;margin:0 auto"><h2 style="margin:0;font-size:24px">Install TRUESAVINGS</h2><div id="gbox">${isIos ? iosBox() : getSteps()}</div><button id="gx">Not now</button></div>`;
@@ -875,14 +1204,14 @@ var _a;
   }, vRec2 = function(all) {
     const st = demo ? [] : statements(all), dm = (d) => F(d, { day: "numeric", month: "short", year: "numeric" });
     const own = store && store.name === "db";
-    return `<div class="grid g2"><section class="panel full"><h2>Currency and appearance</h2>${viewBox()}</section><section class="panel stackv full"><h2 style="margin:0">You</h2><div class="row">${ava(56)}<div class="row"><button data-act="photo">${set.photo ? "Change photo" : "Add a photo"}</button>${set.photo ? '<button data-act="nophoto">Remove</button>' : ""}</div></div><label>Your name<input id="pname" maxlength="40" value="${esc(set.name || "")}" autocomplete="given-name"></label>
+    return `<div class="grid g2"><section class="panel full"><h2>Currency and appearance</h2>${viewBox()}</section><section class="panel stackv full"><h2 style="margin:0">You</h2><div class="row">${ava(56)}<div class="row"><button data-act="photo">${set.photo ? "Change photo" : "Add a photo"}</button>${set.photo ? '<button data-act="nophoto">Remove</button>' : ""}</div></div>${sexPick(sexNow())}<label>Your name<input id="pname" maxlength="40" value="${esc(set.name || "")}" autocomplete="given-name"></label>
   ${ui.rec1 ? `<label class="chk"><input type="checkbox" id="ttrade" ${trades() ? "checked" : ""}>I trade (shows the Trader book)</label><label class="chk"><input type="checkbox" id="tverse" ${set.noverse ? "" : "checked"}>Show a daily scripture</label><label class="chk"><input type="checkbox" id="tword" ${set.wordOff ? "" : "checked"}>Amy shows Today’s word when I open the app</label><label class="chk"><input type="checkbox" id="tfest" ${set.plain ? "" : "checked"}>Christmas and New Year themes</label><div class="row"><button data-act="welc">See the welcome again</button><button data-act="wordnow">Preview daily scripture</button><button data-greet="christmas">Preview Christmas greeting</button><button data-greet="newyear">Preview New Year greeting</button></div>` : ""}</section><div class="col">${ui.rec1 ? `<section class="panel"><h2>Statements on record</h2>${st.map((q) => `<div class="fact">${tile("list")}<p style="flex:1;overflow-wrap:anywhere">${esc(q.f)}<br><span class="dim">${dm(q.a)} to ${dm(q.z)}, ${q.n} transactions<br>${esc(amt(q.i))} in, ${esc(amt(q.o))} out</span></p><button data-st="${esc(q.f)}" aria-label="Remove ${esc(q.f)}">Remove</button></div>`).join("") || '<p class="dim">None yet. Each statement you add is listed here.</p>'}<p class="dim" style="margin-top:12px">Only the transactions are kept, as a record in the app. The PDF is read once and never stored here, so you can delete your own copy after saving.</p></section>` : ""}
   ${lockPanel()}<section class="panel stackv"><h2 style="margin:0">Backup</h2><p>${all.length ? `${all.length} transactions, ${F(all[all.length - 1].d, { day: "numeric", month: "short", year: "numeric" })} to ${F(all[0].d, { day: "numeric", month: "short", year: "numeric" })}${demo ? " (sample)" : ""}.` : "Nothing saved yet."}${all.length && !demo ? set.backed ? ` Last backup: ${F(set.backed, { day: "numeric", month: "long", year: "numeric" })}.` : " Not backed up yet." : ""}</p>
   <button class="go" data-act="backup" ${all.length && !demo ? "" : "disabled"}>Back up my records</button><button data-act="restore">Restore a backup</button><p class="dim">Keep the file somewhere safe, such as Google Drive. Use it to move to another phone. Do not share it.</p></section></div>
   <div class="col">${prompter || deskApp ? `<section class="panel stackv"><h2 style="margin:0">Install as an app</h2><p>It opens in its own window with its own icon.</p><button class="go" data-act="install">Install on this device</button></section>` : ""}
   ${ui.rec1 ? `<section class="panel stackv"><h2 style="margin:0">Your records</h2><label>My statements are in<select id="cur">${Object.entries(MONEY).map(([c, m]) => `<option value="${c}" ${c === set.cur ? "selected" : ""}>${c} ${m[0]}</option>`).join("")}</select><span class="dim">Change this only if your bank account is not in naira.</span></label>
   <p class="dim">${own ? "Records are saved to your private area of this page, so they show on any phone or computer where you are signed in to Claude." : "Records are kept only on this device. Clearing browser data deletes them, so back up regularly."}</p>
-  ${all.length && !demo ? '<button data-act="wipe" class="bad">Delete all transactions</button>' : ""}</section>` : ""}${window.PWA ? `<section class="panel stackv"><h2 style="margin:0">App version</h2><p>Version ${VER}</p><button data-act="checkver">Check for a new version</button></section>` : ""}</div><div class="full"><button class="wide1" data-act="rec1">${ui.rec1 ? "Show less" : "Show more settings"}</button></div></div>`;
+  ${all.length && !demo ? '<button data-act="wipe" class="bad">Delete all transactions</button>' : ""}</section>` : ""}</div><div class="full"><button class="wide1" data-act="rec1">${ui.rec1 ? "Show less" : "Show more settings"}</button></div></div>`;
   }, showCode2 = function(code, after) {
     D().innerHTML = `<div class="stackv"><h2>Save your recovery code</h2><p>If you ever forget your password, this code lets you set a new one and keep your records.</p><p class="code">${code}</p><button class="go" id="r1">Save it as a file</button><button id="r2">Copy it</button><p class="dim">Keep it somewhere other than this device, such as your email or on paper. Anyone who has this code and your device can open your records. We cannot show it again, but you can make a new one in Profile and settings.</p><label class="chk"><input type="checkbox" id="r3">I have saved my code</label><button id="r4" disabled>Continue</button></div>`;
     D().oncancel = (e) => e.preventDefault();
@@ -972,7 +1301,7 @@ Keep it private.
       then();
     }, calm() ? 900 : 1900);
   }, vLogin2 = function() {
-    if (wantSign) return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Sign up</h2><p style="margin-top:8px">${rows().length ? "You do this once. Your records are safe, and only you will be able to open them." : "Welcome. You do this once, to keep your records private on this device."}</p></section><form class="panel stackv" id="signf"><label>Your name<input id="sname" maxlength="40" value="${esc(set.name || "")}" autocomplete="given-name"></label><label>Email or username<input id="luser" maxlength="80" autocomplete="username" autocapitalize="off" required></label>${passBox("lpass", "Password, at least 8 characters", "new-password")}${showBox}${stayBox}<p class="bad" role="alert">${esc(loginMsg)}</p><button class="go">Sign up</button><p class="dim">Let your phone or browser save the password when it asks. Next, you get a recovery code in case you forget it.</p></form><button data-act="skipsign">Not now</button>${getBtn()}</div>`;
+    if (wantSign) return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Sign up</h2><p style="margin-top:8px">${rows().length ? "You do this once. Your records are safe, and only you will be able to open them." : "Welcome. You do this once, to keep your records private on this device."}</p></section>${guestLine()}<form class="panel stackv" id="signf">${sexPick(sexNow())}<label>Your name<input id="sname" maxlength="40" value="${esc(set.name || guest.hi || "")}" autocomplete="given-name"></label><label>Email or username<input id="luser" maxlength="80" autocomplete="username" autocapitalize="off" required></label>${passBox("lpass", "Password, at least 8 characters", "new-password")}${showBox}${stayBox}<p class="bad" role="alert">${esc(loginMsg)}</p><button class="go">Sign up</button><p class="dim">Let your phone or browser save the password when it asks. Next, you get a recovery code in case you forget it.</p></form><button data-act="skipsign">Not now</button>${getBtn()}</div>`;
     if (auth && auth.b && !ui.pw) return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Sign in</h2><p style="margin-top:8px">Welcome back. ${isIos ? "Use Face ID or Touch ID to open your records." : "Touch the fingerprint sensor to open your records."}</p></section><section class="panel stackv" style="text-align:center;justify-items:center"><button class="fpb" data-act="bioin" aria-label="Open with ${isIos ? "" : "my "}${bioName()}">${svg(I.finger)}</button><p class="bad" role="alert">${esc(loginMsg)}</p><button data-act="usepw" style="width:100%">Use my password instead</button></section>${getBtn()}</div>`;
     return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero"><span class="chip">${logo(44)}</span><h2 style="font-size:26px;margin-top:22px">Sign in</h2><p style="margin-top:8px">Welcome back. Use your password to open your records.</p></section>${auth && auth.b ? `<button data-act="usebio">${svg(I.finger)} Use my ${bioName()}</button>` : ""}<form class="panel stackv" id="logf"><label>Email or username<input id="luser" autocomplete="username" autocapitalize="off" value="${esc(auth ? auth.user : "")}" required></label>${passBox("lpass", "Password", "current-password")}${showBox}${stayBox}<p class="bad" role="alert">${esc(loginMsg)}</p><button class="go">Sign in</button></form><button class="txt" data-act="forgot">Forgot your password?</button>${getBtn()}</div>`;
   }, lockDlg2 = function(kind) {
@@ -1103,7 +1432,7 @@ Keep it private.
   }, vAna2 = function(all) {
     if (!all.length) return emptyPage("What did I spend on?", "This page breaks your spending down by week, month or year. Add your bank statement to fill it.");
     const g = aRange2(all), A2 = ui.an, last = all[0].d, first2 = all[all.length - 1].d, hit = (r) => !A2.c || r.c === A2.c, l = all.filter((r) => r.d >= g.a && r.d <= g.b && hit(r)), end = g.b > last ? last : g.b, st = g.a < first2 ? first2 : g.a, n = Math.max(1, days(st, end));
-    const out = A2.c ? l.reduce((t, r) => t + r.o, 0) : sum(l, "o"), inn = A2.c ? l.reduce((t, r) => t + r.i, 0) : sum(l, "i"), sv = savedIn(l);
+    const out = A2.c ? l.reduce((t, r) => t + r.o, 0) : sum(l, "o"), inn = A2.c ? l.reduce((t, r) => t + r.i, 0) : sum(l, "i"), sv = A2.c ? savedIn(l) : savedBetw(g.a, g.b);
     let pv = null;
     if (g.s) {
       const s = uStep(A2.r, g.s, -1), L = days(g.a, end) - 1, e = [end < g.b ? plus(s, L) : plus(g.s, -1), plus(g.s, -1)].sort()[0];
@@ -1147,17 +1476,117 @@ Keep it private.
       const t = `${by === "w" ? "Week of " : ""}${F(b.s, by === "m" ? { month: "long", year: "numeric" } : { day: "numeric", month: "long" })}: ${amt(b.i)} in, ${amt(b.o)} out`;
       return `<button data-say="${esc(t)}" title="${esc(t)}" aria-label="${esc(t)}"><span class="pr"><i style="background:var(--in);height:${b.i / mx * 100}%"></i><i style="background:var(--out);height:${b.o / mx * 100}%"></i></span><span>${bn(b.s)}</span></button>`;
     }).join("")}</div></div><p class="dim" id="say">${hiB && hiB.o ? `Highest: ${by === "w" ? "week of " : ""}${F(hiB.s, by === "m" ? { month: "long" } : { day: "numeric", month: "long" })}, ${esc(amt(hiB.o))} out.` : "No spending here."} Tap a bar for its figures.</p></section>
-  ${A2.c ? "" : `<section class="panel"><h2>By category</h2>${cs.map(([c, v]) => row(c, v, cs[0][1], `${Math.round(v / (out || 1) * 100)}%${pv ? `, ${v - (pc[c] || 0) >= 0 ? "up" : "down"} ${esc(amt(Math.abs(v - (pc[c] || 0))))}` : ""}`, CI[c])).join("") || '<p class="dim">No spending here.</p>'}</section>`}</div>
-  <div class="col"><section class="panel"><h2>Who you paid most</h2>${pay2.map((p) => row(p.x.slice(0, 60), p.v, pay2[0].v, `${p.n} payment${p.n > 1 ? "s" : ""}`, CI[p.c])).join("") || '<p class="dim">None.</p>'}</section>
+  ${A2.c ? "" : `<section class="panel"><div class="row flat sb"><h2>By category</h2><button class="txt" data-act="budget">Budgets</button></div>${cs.map(([c, v]) => row(c, v, cs[0][1], `${Math.round(v / (out || 1) * 100)}%${pv ? `, ${v - (pc[c] || 0) >= 0 ? "up" : "down"} ${esc(amt(Math.abs(v - (pc[c] || 0))))}` : ""}`, CI[c])).join("") || '<p class="dim">No spending here.</p>'}</section>`}</div>
+  <div class="col">${toKnow2(all)}<section class="panel"><h2>Who you paid most</h2>${pay2.map((p) => row(p.x.slice(0, 60), p.v, pay2[0].v, `${p.n} payment${p.n > 1 ? "s" : ""}`, CI[p.c])).join("") || '<p class="dim">None.</p>'}</section>
   <section class="panel"><h2>Where money came from</h2>${src.map((p) => row(p.x.slice(0, 60), p.v, src[0].v, `${p.n} time${p.n > 1 ? "s" : ""}`, "down")).join("") || '<p class="dim">Nothing received here.</p>'}</section>
   ${n > 7 && out ? `<section class="panel"><h2>${dn[bd]} is your biggest spending day</h2>${dn.map((d, i) => `<div class="wk" style="padding:8px 0"><span>${d}</span><b class="num">${esc(amt(dw[i]))}</b><span class="meter"><i style="width:${dw[i] / dt * 100}%"></i></span></div>`).join("")}</section>` : ""}
   <button data-act="all">See the transactions</button></div></div>`;
+  }, sexSheet2 = function() {
+    D().innerHTML = `<div class="stackv" style="text-align:center"><div><h2>Choose your avatar</h2><p class="dim">You can add your own photo any time in Profile.</p></div>${sexPick("").replace("<legend>Choose your avatar</legend>", "")}</div>`;
+    D().showModal();
+    D().addEventListener("close", () => setTimeout(greet2, 400), { once: true });
+  }, friendCard2 = function() {
+    const d = D();
+    let own = "", use = set.photo ? "me" : "av", sx2 = sexNow() || "f", pic1 = null, n = 0, tm, url = "";
+    const def = "I use TRUESAVINGS to see where my money goes and what to save each week. I think you will like it too.";
+    d.innerHTML = `<div class="stackv"><h2>Share with a friend</h2><img id="fi" class="wpic" alt="Your card for a friend"><label>Your friend’s name<input id="ft" maxlength="30" autocomplete="off" placeholder="Type a name"></label><div><p class="lbl">Picture on the card</p><div class="fpk" role="group" aria-label="Picture on the card">${set.photo ? `<button type="button" data-fp="me"><img src="${esc(set.photo)}" alt=""><b>My photo</b></button>` : ""}<button type="button" data-fp="av"><img src="${avSrc(sx2)}" alt=""><b>Avatar</b></button><button type="button" data-fp="own">${svg(I.pic)}<b>Add my best photo</b></button></div><input type="file" id="ff" accept="image/*" hidden></div><label>Your name<input id="fm" maxlength="30" value="${esc(first())}"></label><label>Your message<textarea id="fx1" rows="3" maxlength="260"></textarea></label><button class="go" id="fs" disabled>Share the card and link</button><p class="dim" style="text-align:center">The message has a link they can tap. It opens TRUESAVINGS with their name on it.</p><button id="fc1">Copy the message and link</button><button id="fv" disabled>Save the picture</button><button id="fz">Close</button></div>`;
+    $("fx1").value = def;
+    const v = () => [nm30($("ft").value), nm30($("fm").value)], words = () => {
+      const [t, m] = v();
+      return `${t ? `Hello ${t}! ` : ""}${$("fx1").value.trim()}
+
+${inviteUrl(t, m)}
+
+${m ? `From ${m}
+` : ""}TRUESAVINGS: ${MOTTO}`;
+    };
+    const make = async () => {
+      const k = ++n;
+      d.querySelectorAll("[data-fp]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.fp === use));
+      try {
+        const [t, m] = v(), b = await friendPic(t, m, $("fx1").value.trim(), use === "own" ? own : use === "me" ? set.photo : sx2);
+        if (k !== n || !$("fi")) return;
+        pic1 = b;
+        if (url) URL.revokeObjectURL(url);
+        $("fi").src = url = URL.createObjectURL(b);
+        $("fs").disabled = $("fv").disabled = false;
+      } catch {
+        if ($("fi")) toast2("The picture could not be made. Try another photo.");
+      }
+    };
+    $("ft").oninput = $("fm").oninput = $("fx1").oninput = () => {
+      n++;
+      $("fs").disabled = $("fv").disabled = true;
+      clearTimeout(tm);
+      tm = setTimeout(make, 250);
+    };
+    make();
+    d.querySelectorAll("[data-fp]").forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.fp === "own" && (use === "own" || !own)) return $("ff").click();
+        use = b.dataset.fp;
+        make();
+      };
+    });
+    $("ff").onchange = async (e) => {
+      e.stopPropagation();
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      try {
+        const im = await createImageBitmap(f), z = Math.min(1, 1e3 / Math.min(im.width, im.height)), c = document.createElement("canvas");
+        c.width = Math.round(im.width * z);
+        c.height = Math.round(im.height * z);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        own = c.toDataURL("image/jpeg", 0.9);
+        use = "own";
+        const b = d.querySelector("[data-fp=own]");
+        b.innerHTML = `<img src="${own}" alt=""><b>Change photo</b>`;
+        make();
+      } catch {
+        toast2("That photo could not be opened. Try another one.");
+      }
+    };
+    $("fs").onclick = async () => {
+      const [t] = v(), file = new File([pic1], `TRUESAVINGS${t ? " for " + t : ""}.png`, { type: "image/png" }), text = words(), both = { files: [file], text };
+      if (navigator.canShare && navigator.canShare(both)) {
+        const cp = navigator.clipboard ? navigator.clipboard.writeText(text).catch(() => {
+        }) : 0;
+        try {
+          await navigator.share(both);
+          toast2("If the link did not come with the card, paste it. It is already copied.");
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+      }
+      if (await give(file.name, pic1) !== false) toast2("Picture saved and message copied. Attach the picture, then paste the message.");
+    };
+    $("fc1").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(words());
+        toast2("Message and link copied");
+      } catch {
+        toast2("Could not copy from here.");
+      }
+    };
+    $("fv").onclick = async () => {
+      const [t] = v();
+      if (await give(`TRUESAVINGS${t ? " for " + t : ""}.png`, pic1) !== false) toast2("Picture saved");
+    };
+    $("fz").onclick = () => d.close();
+    d.showModal();
+    if (document.activeElement) document.activeElement.blur();
+    d.scrollTop = 0;
   }, vMore2 = function() {
     const T = { list: ["Transactions", "Search and correct"], ask: ["Ask Amy", "Your transactions or the app"], stm: ["Get statements", "OPay, PalmPay and more"], rem: ["Reminders", "Messages and alarms"], les: ["Money lessons", "Learn and make a plan"], inv: ["Invest and learn", "Rates and courses"], abr: ["Study abroad", "Save for an MSc"], fx: ["Trader book", "Clients and my trades"], occ: ["Birthdays and gifts", "Ideas and prices"] };
     return `<div class="stackv"><button class="prof" data-tab="rec">${ava(60)}<span><b>${mine2() ? esc(mine2()) : "Add your name and photo"}</b><span class="dim">Profile and settings</span></span>${svg("M9 5l7 7-7 7")}</button>
   ${[["My money", ["list", "stm", "rem"]], ["Grow and plan", ["les", "inv", "abr", "occ", ...trades() ? ["fx"] : []]]].map((g) => `<h2 class="shead">${g[0]}</h2><div class="pics${g[1].length % 2 ? " odd" : ""}">${g[1].map((k) => picTile(k, T[k][0], T[k][1], `data-tab="${k}"`)).join("")}</div>`).join("")}
-  <h2 class="shead">Colour and help</h2><section class="hlp">${rowBtn("chat", "i7", "Ask Amy", "About your transactions or the app", 'data-tab="ask"')}${rowBtn("drop", "i4", "Choose your colour", "Light, blue, emerald, ruby, purple or black", 'data-act="look"')}${rowBtn("eye2", "i3", "Show me around", "Where everything is", 'data-act="tour"')}${howUrl() ? `<a class="todo" href="${esc(howUrl())}" target="_blank" rel="noopener">${tile("up", "i2")}<span><b>Watch how to use it</b></span></a>` : ""}${window.PWA ? rowBtn("gift", "i8", "Share with a friend", "Send them the link", 'data-act="share"') : ""}${canGet() ? rowBtn("down", "i1", "Get the app", "Install on this device", 'data-act="getapp"') : ""}</section>
-  ${secure()}
+  <h2 class="shead">Budget</h2><section class="hlp">${rowBtn("gear", "i3", "Budgets", "For spending and savings", 'data-act="budget"')}</section><h2 class="shead">Help Desk</h2><section class="hlp"><button class="todo amyr" data-tab="ask">${amyPic("ab")}<span><b>Ask Amy</b><span class="dim">TRUESAVINGS AI Assistant on Duty 24/7</span></span>${svg("M9 5l7 7-7 7")}</button>${howUrl() ? `<a class="todo" href="${esc(howUrl())}" target="_blank" rel="noopener">${tile("up", "i2")}<span><b>Watch how to use it</b></span></a>` : ""}</section>${window.PWA ? `<h2 class="shead">Share</h2><section class="hlp">${rowBtn("gift", "i8", "Share with a friend", "A card with their name and your picture", 'data-act="friend"')}${rowBtn("send", "i2", "Share the app link", "Choose anyone to send it to", 'data-act="share"')}</section><h2 class="shead">Software Update</h2><section class="hlp">${rowBtn("down", "i1", "Click for Updates", `You have version ${VER}`, 'data-act="checkver"')}${canGet() ? rowBtn("phone", "i3", "Get the app", "Install on this device", 'data-act="getapp"') : ""}</section>` : ""}
   <div style="padding:14px 0">${logo(44).replace('class="logo"', 'class="logo mid"')}</div></div>`;
   }, invSheet2 = function(i) {
     const v = CONTENT.invest[i];
@@ -1443,9 +1872,9 @@ Keep it private.
     const l = [], t = isoOf(/* @__PURE__ */ new Date()), add = (c, ic, k, big, small, btn, d) => l.push(`<div class="lc ${c}"><span class="lci">${svg(I[ic])}</span><p class="lck">${k}</p><p class="lcb">${big}</p><p>${small}</p><button ${d}>${btn}</button></div>`), sc = scripture2();
     if (sc) l.push(sc);
     const wp = all.length ? weekPlan(all) : { due: 0, done: 0 }, left = wp.due - wp.done, end = plus(monday(t), 6), g = needOf().filter((x) => x.r > 0).sort((x, y) => x.by < y.by ? -1 : 1)[0];
-    if (left >= 1) add("c1", "save", "Time to save", wp.done ? "You have started. Keep going" : "Put something aside this week", `${wp.done ? esc(amt(wp.done)) + " saved so far" : "Nothing saved yet"}. ${planSay(wp.due)} ${days(t, end) === 1 ? "Today is the last day." : `${days(t, end)} days left.`}`, "I have saved", 'data-act="saved"');
+    if (left >= 1) add("c1", "save", "Time to save", wp.done ? "Keep going" : "Save this week", `${wp.done ? esc(amt(wp.done)) + " saved so far" : "Nothing yet"}. Aim for ${esc(amt(wp.due))}. ${days(t, end) === 1 ? "Last day." : `${days(t, end)} days left.`}`, "Update savings", 'data-act="saved"');
     else if (wp.due >= 1) add("c1", "ok", "Well done", "This week’s saving is done", `You saved ${esc(amt(wp.done))}. Anything extra goes further.`, "Add more", 'data-act="saved"');
-    if (g) add("c4", "save", "Your target", esc(g.n), `${esc(amt(g.r))} to go. Put aside ${esc(amt(g.per))} a week to be ready by ${F(g.by, { day: "numeric", month: "long" })}.`, "See my targets", 'data-tab="save"');
+    if (g) add("c4", "save", "Your target", esc(g.n), `${esc(amt(g.r))} to go. Put aside ${esc(amt(g.per))} a week.`, "See my targets", 'data-tab="save"');
     else if (left < 1) add("c1", "save", "Time to save", "What are you saving for?", "Rent, school, a trip or an emergency fund. Pick one and see the weekly amount.", "Add a target", 'data-act="goal"');
     {
       const u = comingUp2(all, t);
@@ -1470,7 +1899,7 @@ Keep it private.
       const x = l[(n % l.length + l.length) % l.length];
       G.push({ k: "l", n: "Money lesson", c: x.c, w: "w1", i: "bars", s: lessonPages2(x) });
     }
-    G.push({ k: "s", n: "Time to save", c: "dg2", w: "w2", i: "save", s: [[9, () => left >= 1 ? `<p class="nm a" style="--d:80">Time to save</p><h2 ${AN(300)}>${p.done ? "You have started. Keep going." : "Have you put something aside this week?"}</h2><p ${AN(900)}>${p.done ? `You have saved ${esc(amt(p.done))} so far.` : "Nothing saved yet."} ${planSay(p.due)} ${days(t, end) === 1 ? "Today is the last day." : `${days(t, end)} days left.`}</p>` : p.due >= 1 ? `<p class="nm a" style="--d:80">Well done</p><h2 ${AN(300)}>This week’s saving is done. You saved ${esc(amt(p.done))}.</h2>` : `<p class="nm a" style="--d:80">Time to save</p><h2 ${AN(300)}>What are you saving for?</h2><p ${AN(900)}>Rent, school, a trip or an emergency fund. Pick one and see the weekly amount.</p>`, left >= 1 || p.due >= 1 ? `<button data-act="saved">${left >= 1 ? "I have saved" : "Add more"}</button>` : '<button data-act="goal">Add a target</button>']] });
+    G.push({ k: "s", n: "Time to save", c: "dg2", w: "w2", i: "save", s: [[9, () => left >= 1 ? `<p class="nm a" style="--d:80">Time to save</p><h2 ${AN(300)}>${p.done ? "You have started. Keep going." : "Have you put something aside this week?"}</h2><p ${AN(900)}>${p.done ? `You have saved ${esc(amt(p.done))} so far.` : "Nothing saved this week yet."} ${p.done ? planSay(p.due) : planSay(p.due).replace(" this week", "")} ${days(t, end) === 1 ? "Today is the last day." : `${days(t, end)} days left.`}</p>` : p.due >= 1 ? `<p class="nm a" style="--d:80">Well done</p><h2 ${AN(300)}>This week’s saving is done. You saved ${esc(amt(p.done))}.</h2>` : `<p class="nm a" style="--d:80">Time to save</p><h2 ${AN(300)}>What are you saving for?</h2><p ${AN(900)}>Rent, school, a trip or an emergency fund. Pick one and see the weekly amount.</p>`, left >= 1 || p.due >= 1 ? `<button data-act="saved">Update savings</button>` : '<button data-act="goal">Add a target</button>']] });
     G.push({ k: "c", n: "Coming up", c: "dg3", w: "w3", i: "cal", s: [[8, () => `<p class="nm a" style="--d:80">Coming up</p><h2 ${AN(300)}>${up[2]}</h2><p ${AN(900)}>${up[3]}</p>`, `<button ${up[5]}>${up[4]}</button>`]] });
     return G;
   }, playStory2 = function(G, g = 0, after) {
@@ -1620,6 +2049,11 @@ Keep it private.
   }, tour2 = function(G) {
     if (tourOn || locked()) return;
     D().open && D().close();
+    if (!G && (step1 || going)) {
+      ui.tab = "home";
+      draw2();
+      return void setTimeout(tour2, 420);
+    }
     if (G) G.st[0][3]();
     else {
       once("tour", 1);
@@ -1683,7 +2117,7 @@ Keep it private.
         }
       }
       const x = st[i], n = st.length + 1;
-      B.innerHTML = `<div class="td" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k === i ? "on" : k < i ? "dn" : ""}"></i>`).join("")}</div>` + (x ? `${x[0] ? `<div class="tam">${amyPic("ab")}<div><h2>${x[1]}</h2><p>${x[2]}</p></div></div>` : `${amyPic("af")}<h2>${x[1]}</h2><p>${x[2]}</p>`}<div class="row flat"><button class="txt" id="t0">${i ? "Back" : "Skip"}</button><button class="go" id="t1">${i || G ? "Next" : "Show me"}</button></div>` : G ? amyPic("af") + `<h2>${G.done[0]}</h2><p>${G.done[1]}</p><button class="go" id="t1">${G.done[2]}</button>` : all ? amyPic("af") + '<h2>You are ready</h2><p>Need me again? Tap More, then Ask Amy or Show me around.</p><button class="go" id="t1">Finish</button>' : amyPic("af") + '<h2>Now, your first statement</h2><p>You need the PDF from your bank app or email.</p><button class="go" id="t2">Choose file</button><button id="t3">Where do I get my statement?</button><button id="t4">Try a sample first</button><button class="txt" id="t1">Later</button>');
+      B.innerHTML = `<div class="td" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k === i ? "on" : k < i ? "dn" : ""}"></i>`).join("")}</div>` + (x ? `${x[0] ? `<div class="tam">${amyPic("ab")}<div><h2>${x[1]}</h2><p>${x[2]}</p></div></div>` : `${amyPic("af")}<h2>${x[1]}</h2><p>${x[2]}</p>`}<div class="row flat"><button class="txt" id="t0">${i ? "Back" : "Skip"}</button><button class="go" id="t1">${i || G ? "Next" : "Show me"}</button></div>` : G ? amyPic("af") + `<h2>${G.done[0]}</h2><p>${G.done[1]}</p><button class="go" id="t1">${G.done[2]}</button>` : all ? amyPic("af") + '<h2>You are ready</h2><p>Need me again? Tap Ask Amy.</p><button class="go" id="t1">Finish</button>' : amyPic("af") + '<h2>Now, your first statement</h2><p>You need the PDF from your bank app or email.</p><button class="go" id="t2">Choose file</button><button id="t3">Where do I get my statement?</button><button id="t4">Try a sample first</button><button class="txt" id="t1">Later</button>');
       const g = (k, f) => {
         if ($(k)) $(k).onclick = f;
       };
@@ -1739,10 +2173,10 @@ Keep it private.
     show();
   }, firstSteps2 = function(all) {
     if (demo || set.stepsOff) return "";
-    const s = [[all.length, "Add your bank statement", "It makes your plan exact", 'data-act="pick"'], [Object.keys(set.budget || {}).length, "Set a monthly budget", "The most you want to spend", 'data-act="budget"'], [(set.goals || []).length, "Choose what you are saving for", "Rent, a course, a trip", 'data-act="goal"']], n = s.filter((x) => x[0]).length;
+    const s = [[all.length, "Add your bank statement", "It makes your plan exact", 'data-act="pick"'], [Object.keys(set.budget || {}).length || sbudM(), "Set a periodic budget", "For spending and savings", 'data-act="budget"'], [(set.goals || []).length, "Choose what you are saving for", "Rent, a course, a trip", 'data-act="goal"']], n = s.filter((x) => x[0]).length;
     if (n === 3) return "";
     const now = s.findIndex((x) => !x[0]);
-    return `<section class="panel full steps"><div class="row flat sb"><h2 style="margin:0">Start here</h2><span class="dim">${n} of 3 done</span></div><div class="stp" role="presentation"><i style="width:${n / 3 * 100}%"></i></div>${s.map((x, i) => `<button class="stb${x[0] ? " dn" : i === now ? " nw" : ""}" ${x[0] ? "disabled" : x[3]}><i>${x[0] ? svg("M5 12.500l4.500 4.500L19 7.500") : i + 1}</i><span><b>${x[1]}</b><span class="dim">${x[0] ? "Done" : x[2]}</span></span>${x[0] ? "" : svg("M9 5l7 7-7 7")}</button>`).join("")}<button class="txt" data-act="tour">Show me around</button></section>`;
+    return `<section class="panel full steps"><div class="row flat sb"><h2 style="margin:0">Start here</h2><span class="dim">${n} of 3 done</span></div><div class="stp" role="presentation"><i style="width:${n / 3 * 100}%"></i></div>${s.map((x, i) => `<button class="stb${x[0] ? " dn" : i === now ? " nw" : ""}" ${x[0] ? "disabled" : x[3]}><i>${x[0] ? svg("M5 12.500l4.500 4.500L19 7.500") : i + 1}</i><span><b>${x[1]}</b><span class="dim">${x[0] ? "Done" : x[2]}</span></span>${x[0] ? "" : svg("M9 5l7 7-7 7")}</button>`).join("")}</section>`;
   }, dailyWord2 = function(force) {
     if (!ready || $("dlg").open || $("story").open || $("story").open || locked() || rv || busy || tourOn) return;
     if (!force && !demo && window.PWA && !once("amy")) {
@@ -1764,7 +2198,7 @@ Keep it private.
       localStorage.setItem("my-spending-look", "1");
     } catch {
     }
-    D().innerHTML = `<div class="stackv"><div><h2 style="font-size:24px;margin:0">Choose your colour</h2><p class="dim" style="margin-top:4px">Tap one to see it.</p></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lookg"><stop offset="0" stop-color="#D2430D"/><stop offset=".58" stop-color="#D02A2E"/><stop offset="1" stop-color="#A81350"/></linearGradient></defs></svg><div class="looks" role="group" aria-label="Colour">${Object.keys(LOOKS).map((k) => `<button type="button" data-look="${k}" aria-pressed="${k === now()}">${mini(k)}<span>${LOOKS[k][0]}</span></button>`).join("")}</div><button class="go" id="lk">Continue</button><p class="dim" style="text-align:center">Change it any time: tap More, then Choose your colour.</p></div>`;
+    D().innerHTML = `<div class="stackv"><div><h2 style="font-size:24px;margin:0">Choose your colour</h2><p class="dim" style="margin-top:4px">Tap one to see it.</p></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lookg"><stop offset="0" stop-color="#D2430D"/><stop offset=".58" stop-color="#D02A2E"/><stop offset="1" stop-color="#A81350"/></linearGradient></defs></svg><div class="looks" role="group" aria-label="Colour">${Object.keys(LOOKS).map((k) => `<button type="button" data-look="${k}" aria-pressed="${k === now()}">${mini(k)}<span>${LOOKS[k][0]}</span></button>`).join("")}</div><button class="go" id="lk">Continue</button><p class="dim" style="text-align:center">Change it any time in Profile and settings.</p></div>`;
     D().querySelectorAll("[data-look]").forEach((b) => b.onclick = () => {
       const k = b.dataset.look;
       if (k === "light") setTheme2("light");
@@ -1783,13 +2217,14 @@ Keep it private.
     D().scrollTop = 0;
     $("lk").blur();
   }, greet2 = function(force) {
+    if (!force && ready && !$("dlg").open && !$("story").open && !locked() && !demo && !faceOf()) return sexSheet2();
     if (!force && ready && !$("dlg").open && !locked() && !looked() && !demo) return lookSheet2();
     if (!ready || $("dlg").open || $("story").open || locked()) return;
     const t = isoOf(/* @__PURE__ */ new Date()), md = t.slice(5), k = force || (md === "12-25" ? "christmas" : md >= "01-01" && md <= "01-03" ? "newyear" : "");
     if (!k) return dailyWord2();
     const key = k + t.slice(0, 4);
     if (!force && (set.greeted || []).includes(key)) return dailyWord2();
-    const g = CONTENT.greetings[k], v = CONTENT.verses[k === "christmas" ? "xmas" : "newyear"][0], y = k === "christmas" ? t.slice(0, 4) : String(+t.slice(0, 4) - 1), l = demo ? [] : rows().filter((r) => r.d.startsWith(y)), sv = savedIn(l), nm = first();
+    const g = CONTENT.greetings[k], v = CONTENT.verses[k === "christmas" ? "xmas" : "newyear"][0], y = k === "christmas" ? t.slice(0, 4) : String(+t.slice(0, 4) - 1), l = demo ? [] : rows().filter((r) => r.d.startsWith(y)), sv = demo ? 0 : savedBetw(y + "-01-01", y + "-12-31"), nm = first();
     const [hello, rest] = g.title.split("{name}"), top = nm ? hello.replace(/,\s*$/, "") : hello.replace(/,\s*$/, "") + (rest || "");
     D().innerHTML = `<div class="gr g-${k}">${k === "christmas" ? flakes() : ""}<div class="grh"><div class="grt">${logo(46, 1)}</div><p class="g1a">${esc(top)}</p>${nm ? `<h2>${esc(nm)}${esc(rest || "")}</h2>` : ""}</div><div class="gra">${scene2(k)}</div>
   <div class="grb"><p>${esc(g.body)}</p>${sv ? `<p class="grs">You saved <b>${esc(amt(sv))}</b> in ${y}. That is worth celebrating.</p>` : ""}<p class="grv">${esc(v[1])}<br><span>${esc(v[0])}</span></p><p class="grf">${esc(g.from)}</p><button class="gold" id="gw">Send a wish to someone</button><button class="plain" id="gx2">Continue</button></div></div>`;
@@ -1997,7 +2432,7 @@ Keep it private.
       ui.sel = s;
       return { a: `This week’s plan is to save ${amt(p.head.due)}, which is ${p.rate}% of what you received, spread over ${p.sp} week${p.sp > 1 ? "s" : ""}.${hidden}`, p: "save" };
     }
-    if (/\bsaved?\b|savings/.test(q)) return { a: `You saved ${A2(savedIn(l))} ${n}.${stale(b)}${hidden}`, p: "save" };
+    if (/\bsaved?\b|savings/.test(q)) return { a: `You saved ${A2(savedBetw(a, b))} ${n}.${stale(b)}${hidden}`, p: "save" };
     if (/receiv|earn|income|came in|money in|paid me/.test(q)) return { a: `You received ${A2(sum(l, "i"))} ${n}.${stale(b)}${hidden}`, p: "ana" };
     const out = l.filter((r) => r.o && !NOT.has(r.c));
     if (/biggest|largest|highest/.test(q) && !/category/.test(q)) {
@@ -2175,7 +2610,7 @@ Keep it private.
       n = "in " + F(m, { month: "long", year: "numeric" });
     }
     const o = sum(l, "o"), i = sum(l, "i"), c = byCat(l)[0], b = (set.budget || {})._;
-    return { a: `Here is your money ${n}.`, tb: [["Received", amt(i)], ["Spent", amt(o)], ["Saved", amt(savedIn(l))], ...b ? [[o <= b ? "Left in your budget" : "Above your budget", amt(Math.abs(b - o)), o <= b ? "okk" : "bad"]] : []], pc: Math.min(100, b ? o / b * 100 : i ? o / i * 100 : o ? 100 : 0), ov: b ? o > b : i > 0 && o > i, a2: c ? `Most of it went to ${c[0].toLowerCase()}, ${amt(c[1])}.` : "You have no spending recorded here yet.", p: "ana" };
+    return { a: `Here is your money ${n}.`, tb: [["Received", amt(i)], ["Spent", amt(o)], ["Saved", amt(l.length ? savedBetw(l[0].d.slice(0, 7) + "-01", l[0].d.slice(0, 7) + "-31") : 0)], ...b ? [[o <= b ? "Left in your budget" : "Above your budget", amt(Math.abs(b - o)), o <= b ? "okk" : "bad"]] : []], pc: Math.min(100, b ? o / b * 100 : i ? o / i * 100 : o ? 100 : 0), ov: b ? o > b : i > 0 && o > i, a2: c ? `Most of it went to ${c[0].toLowerCase()}, ${amt(c[1])}.` : "You have no spending recorded here yet.", p: "ana" };
   }, recordAsk2 = function(q) {
     const s = q.toLowerCase(), v = nairaOf(s.replace(/\b(20[2-3]\d)\b/g, ""));
     if (!v || /\b(how|should|can i|could|would|if|not|never|didn'?t|will|want to|plan|target|goal|budget|remind)\b/.test(s) || /\?\s*$/.test(s)) return null;
@@ -2309,7 +2744,7 @@ Keep it private.
   }, vAsk2 = function() {
     const c = ui.chat || [], ex = [...rows().length ? ["Where does most of my money go?", "How much should I save this week?"] : [], "Can you read my handwritten list?", "How do I plan for a birthday, exam or study?", "How do I add my statement?"];
     return `<div class="chat">${c.length ? c.map(askIt).join("") : `<div class="askt">${amyPic("ab")}<div class="it"><p>Hello${first() ? " " + esc(first()) : ""}! I’m Amy. I can check your spending, record money, read your list or show you how to do something.</p></div></div>`}
-  <div class="row chips">${ex.slice(0, c.length ? 2 : 5).map((e) => `<button data-q="${esc(e)}">${esc(e)}</button>`).join("")}</div></div>
+  <div class="row chips"><button data-act="tour" class="shw">${svg(I.eye2)}Show me around</button>${ex.slice(0, c.length ? 2 : 5).map((e) => `<button data-q="${esc(e)}">${esc(e)}</button>`).join("")}</div></div>
   <div class="sticky">${askBox("aq", "Type your question")}<p class="dim" style="margin-top:6px">${smart() ? "Questions about your records are answered on this device. Other questions are sent to an AI, without your records." : "Works offline. Your questions and records stay on this device."}</p></div>`;
   }, review2 = function(list, info) {
     const have = new Set(demo ? [] : rows().map((r) => r.id)), seen = /* @__PURE__ */ new Set(), out = [];
@@ -2317,7 +2752,7 @@ Keep it private.
       if (seen.has(r.id)) continue;
       seen.add(r.id);
       const dup = have.has(r.id);
-      out.push({ id: r.id, d: r.d, x: r.x, o: r.o, i: r.i, b: r.b, f: r.f, c: S.category(r, set.rules), dup, on: !dup });
+      out.push({ id: r.id, d: r.d, x: r.x, o: r.o, i: r.i, b: r.b, f: r.f, ...r.bk ? { bk: r.bk } : {}, c: S.category(r, set.rules), dup, on: !dup });
     }
     S.pairs(out, set.rules);
     out.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
@@ -2377,19 +2812,89 @@ Keep it private.
   }, billCard2 = function(all) {
     const b = billsLeft2(all);
     return b.l.length ? `<section class="panel full"><div class="row flat sb"><h2>Bills coming up</h2><button class="txt" data-tab="rem">Remind me</button></div>${b.l.slice(0, 3).map((r) => `<div class="fact">${tile(CI[r.c])}<p style="flex:1">${esc(r.x.slice(0, 40))}<br><span class="dim">About ${F(r.next, { day: "numeric", month: "short" })}</span></p><b class="num">${esc(amt(r.v))}</b></div>`).join("")}${b.got > 0 && b.due ? `<p class="dim" style="margin-top:8px">${b.left >= 0 ? `After these, you would have <b>${esc(amt(b.left))}</b> left from this month’s money.` : `These would take you <b>${esc(amt(-b.left))}</b> over this month’s money.`}</p>` : ""}</section>` : "";
+  }, bankOther2 = function(sel, done) {
+    if (sel.value !== "+") return done(sel.value);
+    let q = sel.parentNode.querySelector(".bko");
+    if (!q) {
+      q = document.createElement("input");
+      q.className = "bko";
+      q.maxLength = 40;
+      q.placeholder = "Bank or company name";
+      q.setAttribute("aria-label", "Bank or company name");
+      sel.after(q);
+      q.onchange = (e) => {
+        e.stopPropagation();
+        done(q.value.trim());
+      };
+    }
+    q.focus();
+  }, payFacts2 = function(r) {
+    const l = payOf(r), D2 = F(r.d, { weekday: "long", day: "numeric", month: "long", year: "numeric" }), P = [[r.i ? "Received in" : "Paid from", l.bank || "Not set"], [r.i ? "Sent by" : "Sent to", l.n], [r.i ? "Their bank" : "Their bank", l.b], ["Amount", `${amt2(r.i || r.o)} ${r.i ? "in" : "out"}`], ["Date", D2], ["Balance after", r.b != null ? amt2(r.b) : ""], ["Words on the record", r.x], ["File", r.f && r.f !== "Cash" ? r.f : ""]];
+    return `<dl class="fcts">${P.filter((p) => p[1]).map((p) => `<div><dt>${p[0]}</dt><dd>${esc(p[1])}</dd></div>`).join("")}</dl>`;
+  }, madeOf2 = function(h, l, marks = [], note2 = "") {
+    const d = D();
+    madeB = () => madeOf2(h, l.map((r) => rows().find((q) => q.id === r.id)).filter(Boolean), marks, note2);
+    const o = l.reduce((t, r) => t + r.o, 0), i = l.reduce((t, r) => t + r.i, 0), n = l.length;
+    d.innerHTML = `<div class="stackv made"><div><h2>${esc(h)}</h2><p class="dim">${n ? `${n} payment${n > 1 ? "s" : ""}${o ? `, ${esc(amt(o))} out` : ""}${i ? `, ${esc(amt(i))} in` : ""}. Tap one to see it, or tap its category to change it.` : marks.length ? "" : "Nothing here yet."}${note2 ? ` ${esc(note2)}` : ""}</p></div>${n ? `<div>${l.slice(0, 150).map(tx).join("")}</div>` : ""}${marks.length ? `<div><p class="budh">You marked as saved</p>${marks.map((m) => `<div class="tx mk">${tile("save", "g")}<span><em>${esc(m.k || "Savings")}</em><span class="dim">${F(m.d, { day: "numeric", month: "short", year: "numeric" })}</span></span><b class="num good">${esc(amt(m.a))}</b></div>`).join("")}</div>` : ""}<button type="button" id="mx">Close</button></div>`;
+    $("mx").onclick = () => {
+      madeB = null;
+      d.close();
+    };
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+  }, madeGo2 = function(k) {
+    const [t, v] = [k.slice(0, 1), k.slice(1)], all = rows(), m = isoOf(/* @__PURE__ */ new Date()).slice(0, 7), big = (l) => l.slice().sort((a2, b2) => (b2.o || b2.i) - (a2.o || a2.i));
+    if (t === "c") return madeOf2(v, big(all.filter((r) => r.c === v && r.o && r.d.slice(0, 7) === m)), [], "This month.");
+    if (t === "p") {
+      const [x, y] = span(ui.sel[ui.mode]);
+      return savList2(v, () => savEv2(x, y).filter((e) => (e.k || NOFOR) === v));
+    }
+    const [a, b] = v.split("/");
+    savList2(`Saved, ${F(a, { day: "numeric", month: "short" })} to ${F(b, { day: "numeric", month: "short" })}`, () => savEv2(a, b));
+  }, rvBank2 = function() {
+    const fs = [...new Set(rv.rows.map((r) => r.f))];
+    return `<div class="rvb">${fs.map((f, i) => {
+      const v = (rv.rows.find((r) => r.f === f) || {}).bk || "";
+      return `<label>${fs.length > 1 ? `Bank for ${esc(f)}` : "Which bank is this statement from?"}<select data-fbk="${i}">${bankOpts(v, "Choose the bank")}</select></label>`;
+    }).join("")}</div>`;
+  }, rvRow2 = function(r, j, opt) {
+    const l = payOf(r), up = rv.see === j;
+    return `<div class="rv ${r.on ? "" : "off"}" data-j="${j}"><input type="checkbox" id="on${j}" ${r.on ? "checked" : ""} aria-label="Include"><button type="button" class="rvo" data-see="${j}" aria-expanded="${up}">${l.bank ? `<b class="fi">${esc(l.bank)}</b>` : ""}<span class="rvt">${esc(l.t)}</span><span class="dim">${F(r.d, { day: "numeric", month: "short", year: "numeric" })}</span></button><b class="${r.i ? "good" : ""}">${r.i ? "+" : ""}${esc(amt2(r.i || r.o))}</b>${up ? payFacts2(r) : ""}<div class="f"><select id="rc${j}" aria-label="Category">${opt.map((c) => `<option ${c === r.c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><button data-flip="${j}">${r.i ? "Money in" : "Money out"}</button></div></div>`;
+  }, rvGroups2 = function(opt) {
+    const G = {};
+    rv.rows.forEach((r, j) => {
+      var _a2, _b;
+      return ((_b = G[_a2 = r.c]) != null ? _b : G[_a2] = []).push([r, j]);
+    });
+    const L = Object.entries(G).map(([c, l]) => [c, l, l.reduce((t, x) => t + x[0].o + x[0].i, 0)]).sort((a, b) => (b[0] === "Money in") - (a[0] === "Money in") || b[2] - a[2]);
+    if (rv.grp === void 0) rv.grp = L[0][0];
+    return `<p class="dim">Tap a category to see what is in it. Tap a payment to see the bank, the name and more.</p><div id="rvs">${L.map(([c, l, t]) => {
+      const up = rv.grp === c, n = up && l.length > rv.shown ? rv.shown : l.length;
+      return `<section class="bgr rvg"><button type="button" class="bgh" data-rvg="${esc(c)}" aria-expanded="${up}">${tile(CI[c] || "list")}<span><b>${esc(c)}</b><small class="dim">${l.length} payment${l.length > 1 ? "s" : ""}</small></span><b class="num">${esc(amt(t))}</b>${svg(up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6")}</button>${up ? `<div>${l.slice(0, n).map(([r, j]) => rvRow2(r, j, opt)).join("")}</div>${n < l.length ? `<button data-act="rv-more">Show the other ${l.length - n}</button>` : ""}` : ""}</section>`;
+    }).join("")}</div>`;
   }, edit2 = function(id) {
     const r = rows().find((q) => q.id === id);
     if (!r) return;
-    const k = S.norm(r.x), like = k ? rows().filter((q) => q.id !== id && S.norm(q.x) === k && !!q.i === !!r.i) : [], D2 = $("dlg");
-    D2.innerHTML = `<form class="stackv" method="dialog"><div><h2>${esc(amt2(r.i || r.o))} ${r.i ? "in" : "out"}</h2><p class="dim">${F(r.d, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${r.f === "Cash" ? ", recorded by you" : r.f ? ", from " + esc(r.f) : ""}</p></div>
-  <label>Description<input id="ed2" maxlength="160" value="${esc(r.x)}"></label><label>Amount<input id="ea" inputmode="decimal" value="${(r.i || r.o).toFixed(2)}"></label>
-  <label>Category<select id="ec">${cats().map((c) => `<option ${c === r.c ? "selected" : ""}>${esc(c)}</option>`).join("")}<option value="+">New category…</option></select></label><label id="enl" hidden>New category name<input id="en" maxlength="40"></label>
+    const back = $("dlg").open ? madeB : null;
+    madeB = null;
+    const k = S.norm(r.x), like = k ? rows().filter((q) => q.id !== id && S.norm(q.x) === k && !!q.i === !!r.i) : [], D2 = $("dlg"), l = payOf(r), mates = r.f && r.f !== "Cash" ? rows().filter((q) => q !== r && q.f === r.f && !q.bk) : [], bv = r.bk || bankOf(r);
+    D2.innerHTML = `<form class="stackv" method="dialog"><div>${l.bank ? `<b class="fi">${esc(l.bank)}</b>` : ""}<h2 class="${r.i ? "good" : ""}">${r.i ? "+" : ""}${esc(amt2(r.i || r.o))}</h2><p>${esc(l.t)}</p></div>${payFacts2(r)}
+  <label>Category<select id="ec">${[.../* @__PURE__ */ new Set([...cats(), r.c])].map((c) => `<option ${c === r.c ? "selected" : ""}>${esc(c)}</option>`).join("")}<option value="+">New category…</option></select></label><label id="enl" hidden>New category name<input id="en" maxlength="40"></label>
   ${k ? `<label class="chk"><input type="checkbox" id="eall" checked>${like.length ? `Also change ${like.length} similar, and future ones` : "Use this for similar ones in future"}</label>` : ""}
-  <button class="go" id="es">Save</button><div class="row" style="justify-content:space-between"><button type="button" id="ed" class="bad">Delete</button><button type="button" id="ex">Close</button></div></form>`;
+  <details class="edm" ${l.bank ? "" : "open"}><summary>Correct the bank, name or amount</summary><div class="stackv"><label>${r.i ? "Received in" : "Paid from"}<select id="ebk">${bankOpts(bv, "Bank or cash")}</select></label>${mates.length ? `<label class="chk"><input type="checkbox" id="ebm" checked>Same for the other ${mates.length} from this file</label>` : ""}<label>${r.i ? "Sent by" : "Sent to"}<input id="ewho" maxlength="60" value="${esc(l.n)}" placeholder="Name"></label><label>Their bank<input id="ewb" maxlength="40" value="${esc(l.b)}" placeholder="Bank"></label><label>Description<input id="ed2" maxlength="160" value="${esc(r.x)}"></label><label>Amount<input id="ea" inputmode="decimal" value="${(r.i || r.o).toFixed(2)}"></label></div></details>
+  <button class="go" id="es">Save</button><div class="row" style="justify-content:space-between"><button type="button" id="ed" class="bad">Delete</button><button type="button" id="ex">${back ? "Back" : "Close"}</button></div></form>`;
+    let bk = bv;
+    $("ebk").onchange = () => bankOther2($("ebk"), (v) => {
+      bk = v;
+    });
     $("ec").onchange = () => {
       $("enl").hidden = $("ec").value !== "+";
+      if ($("ec").value === "+") $("en").focus();
     };
-    $("ex").onclick = () => D2.close();
+    $("ex").onclick = () => {
+      if (back) back();
+      else D2.close();
+    };
     $("ed").onclick = async () => {
       D2.close();
       if (demo) return toast2("This is sample data.");
@@ -2415,16 +2920,18 @@ Keep it private.
         $("en").focus();
         return;
       }
-      const v = nv("ea"), x = $("ed2").value.trim();
+      const o = D2.querySelector(".bko");
+      if (o && $("ebk").value === "+") bk = o.value.trim();
+      const v = nv("ea"), x = $("ed2").value.trim(), who = $("ewho").value.trim(), wb = $("ewb").value.trim(), bm = $("ebm") && $("ebm").checked && bk ? mates : [];
       if (!v) {
         $("ea").focus();
         return;
       }
       D2.close();
       if (demo) return toast2("This is sample data, so changes are not kept.");
-      const was = all ? [r, ...like] : [r], rule = set.rules[k];
+      const was = all && c !== r.c ? [r, ...like] : [r], rule = set.rules[k], keepOld = [.../* @__PURE__ */ new Set([...was, ...bm])], ch = new Set(was), bs = new Set(bm), one = { ...r, c, x, o: r.i ? 0 : v, i: r.i ? v : 0, ...bk !== bv || bm.length && bk ? { bk } : {}, ...who !== l.n ? { who } : {}, ...wb !== l.b ? { wb } : {} };
       try {
-        await change(was.map((q) => ({ put: q === r ? { ...q, c, x, o: q.i ? 0 : v, i: q.i ? v : 0 } : { ...q, c } })));
+        await change(keepOld.map((q) => ({ put: q === r ? one : { ...q, ...ch.has(q) ? { c } : {}, ...bs.has(q) ? { bk } : {} } })));
         if (all) {
           set.rules[k] = c;
           await store.settings();
@@ -2432,7 +2939,7 @@ Keep it private.
         draw2();
         toast2(was.length > 1 ? `Saved. ${was.length} now in ${c}` : "Saved", async () => {
           try {
-            await change(was.map((q) => ({ put: q })));
+            await change(keepOld.map((q) => ({ put: q })));
             if (all) {
               if (rule) set.rules[k] = rule;
               else delete set.rules[k];
@@ -2447,7 +2954,9 @@ Keep it private.
         toast2(why(e));
       }
     };
-    D2.showModal();
+    if (!D2.open) D2.showModal();
+    D2.scrollTop = 0;
+    if (document.activeElement && D2.contains(document.activeElement)) document.activeElement.blur();
   }, sampleData2 = function() {
     let s = 7;
     const R = () => (s = s * 16807 % 2147483647) / 2147483647, t = isoOf(/* @__PURE__ */ new Date()), l = [];
@@ -2464,11 +2973,11 @@ Keep it private.
     const m = {};
     l.forEach((r, k) => {
       var _a2, _b;
-      return ((_b = m[_a2 = r.d.slice(0, 7)]) != null ? _b : m[_a2] = []).push({ ...r, id: "demo" + k });
+      return ((_b = m[_a2 = r.d.slice(0, 7)]) != null ? _b : m[_a2] = []).push({ ...r, bk: "Sample Bank", id: "demo" + k });
     });
     return m;
   };
-  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, move = move2, drift = drift2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, jobGuess = jobGuess2, jobMoney = jobMoney2, jobOffer = jobOffer2, jobAsk = jobAsk2, jobPlan = jobPlan2, jobDone = jobDone2, jobCard = jobCard2, saveCard = saveCard2, vHome = vHome2, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, ideas = ideas2, koloGuide = koloGuide2, markSaved = markSaved2, saveForm = saveForm2, vAdd = vAdd2, onPaper = onPaper2, flat = flat2, tilt = tilt2, lineOf = lineOf2, leanOf = leanOf2, agree = agree2, bookReview = bookReview2, vCheck = vCheck2, pasteBox = pasteBox2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, listAsk = listAsk2, listBox = listBox2, listCheck = listCheck2, listResult = listResult2, listAct = listAct2, listGuide = listGuide2, chatter = chatter2, sums = sums2, budgetSay = budgetSay2, monthSay = monthSay2, recordAsk = recordAsk2, skills = skills2, amySay = amySay2, helpAct = helpAct2, amyHi = amyHi2, vAsk = vAsk2, review = review2, catPick = catPick2, billsLeft = billsLeft2, billCard = billCard2, edit = edit2, sampleData = sampleData2;
+  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, move = move2, drift = drift2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, jobGuess = jobGuess2, jobMoney = jobMoney2, jobOffer = jobOffer2, jobAsk = jobAsk2, jobPlan = jobPlan2, jobDone = jobDone2, jobCard = jobCard2, saveCard = saveCard2, vHome = vHome2, weekBox = weekBox2, savedSay = savedSay2, toKnow = toKnow2, vHome1 = vHome12, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, ideas = ideas2, koloGuide = koloGuide2, savEv = savEv2, savedPanel = savedPanel2, savList = savList2, markSaved = markSaved2, saveForm = saveForm2, savRem = savRem2, vAdd = vAdd2, onPaper = onPaper2, flat = flat2, tilt = tilt2, lineOf = lineOf2, leanOf = leanOf2, agree = agree2, bookReview = bookReview2, vCheck = vCheck2, pasteBox = pasteBox2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, vAna = vAna2, sexSheet = sexSheet2, friendCard = friendCard2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, listAsk = listAsk2, listBox = listBox2, listCheck = listCheck2, listResult = listResult2, listAct = listAct2, listGuide = listGuide2, chatter = chatter2, sums = sums2, budgetSay = budgetSay2, monthSay = monthSay2, recordAsk = recordAsk2, skills = skills2, amySay = amySay2, helpAct = helpAct2, amyHi = amyHi2, vAsk = vAsk2, review = review2, catPick = catPick2, billsLeft = billsLeft2, billCard = billCard2, bankOther = bankOther2, payFacts = payFacts2, madeOf = madeOf2, madeGo = madeGo2, rvBank = rvBank2, rvRow = rvRow2, rvGroups = rvGroups2, edit = edit2, sampleData = sampleData2;
   const $ = (id) => document.getElementById(id), S = Statement;
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const PDFJS = window.PWA ? "" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -2479,7 +2988,7 @@ Keep it private.
   let ready = false, note = "", store = null, demo = false, busy = "", lastPages = null, lastImgs = null, lastNames = "";
   const OWN = "Own transfers", SAVE = "Savings", NOT = /* @__PURE__ */ new Set([OWN, SAVE]);
   const rows = () => Object.values(months).flat().sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
-  const cats = () => [.../* @__PURE__ */ new Set([...S.CATS, "Money in", ...rows().map((r) => r.c)])];
+  const cats = () => [.../* @__PURE__ */ new Set([...S.CATS, "Money in", ...Object.keys(set.budget || {}).filter((k) => k !== "_"), ...rows().map((r) => r.c)])];
   const p2 = (n) => String(n).padStart(2, "0"), isoOf = (t) => `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`;
   const day = (s) => {
     const [y, m, d] = s.split("-").map(Number);
@@ -2702,6 +3211,8 @@ Keep it private.
   const logo = (h, white) => `<svg class="logo" role="img" aria-label="TRUESAVINGS by HEPHZIBAH" viewBox="0 0 534.0 84" style="height:${h}px">${white ? '<g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="#fff"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="#fff"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="#fff" opacity=".8"/><path transform="translate(144.4 59) scale(.155)" fill-rule="evenodd" d="M0.5 0V96H26.1V59.1H37.5V96H63.2V0H37.5V34.8H26.1V0ZM71 0V96H122.8V73.5H96.7V57.6H121V36.1H96.7V22.2H122.5V0ZM127.7 0V96H153.4V65.2H157C178 65.2 189 53 189 32.5S178 0 157 0ZM153.4 21.8H156.2C161.8 21.8 163.8 25.2 163.8 32.6S161.8 43.4 156.2 43.4H153.4ZM192.1 0V96H217.7V59.1H228.7V96H254.3V0H228.7V34.8H217.7V0ZM260.8 0V22.2H287L259.9 74V96H315.1V73.6H288.2L314.2 22.2V0ZM320.5 0V96H344.4V0ZM351 0V96H381C402 96 413.2 86 413.2 67C413.2 56.5 409.5 49 401.5 45C408.5 41 412 35 412 25.5C412 8.5 401 0 380 0ZM376.5 21.3H380C384.8 21.3 386.6 23.6 386.6 28.6S384.8 35.9 380 35.9H376.5ZM376.5 57H380C385.5 57 387.7 59.9 387.7 65.7S385.5 74.4 380 74.4H376.5ZM430 0L412 96H436L440 81.4H453.8L457.2 96H481.5L465 0ZM447.4 29.5L451.8 59.9H443.2ZM485 0V96H510.7V59.1H521.3V96H546.9V0H521.3V34.8H510.7V0Z" fill="#fff"/>' : '<g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="var(--ink)"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="var(--ink)"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="var(--ink)" opacity=".8"/><path transform="translate(144.4 59) scale(.155)" fill-rule="evenodd" d="M0.5 0V96H26.1V59.1H37.5V96H63.2V0H37.5V34.8H26.1V0ZM71 0V96H122.8V73.5H96.7V57.6H121V36.1H96.7V22.2H122.5V0ZM127.7 0V96H153.4V65.2H157C178 65.2 189 53 189 32.5S178 0 157 0ZM153.4 21.8H156.2C161.8 21.8 163.8 25.2 163.8 32.6S161.8 43.4 156.2 43.4H153.4ZM192.1 0V96H217.7V59.1H228.7V96H254.3V0H228.7V34.8H217.7V0ZM260.8 0V22.2H287L259.9 74V96H315.1V73.6H288.2L314.2 22.2V0ZM320.5 0V96H344.4V0ZM351 0V96H381C402 96 413.2 86 413.2 67C413.2 56.5 409.5 49 401.5 45C408.5 41 412 35 412 25.5C412 8.5 401 0 380 0ZM376.5 21.3H380C384.8 21.3 386.6 23.6 386.6 28.6S384.8 35.9 380 35.9H376.5ZM376.5 57H380C385.5 57 387.7 59.9 387.7 65.7S385.5 74.4 380 74.4H376.5ZM430 0L412 96H436L440 81.4H453.8L457.2 96H481.5L465 0ZM447.4 29.5L451.8 59.9H443.2ZM485 0V96H510.7V59.1H521.3V96H546.9V0H521.3V34.8H510.7V0Z" fill="var(--leaf)"/>'}</svg>`;
   const svg = (p) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
   const I = {
+    lock: "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4",
+    cap: "M2 9l10-5 10 5-10 5zM6 11.500v5c3 2.500 9 2.500 12 0v-5M22 9v6",
     pic: "M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 100-8 4 4 0 000 8z",
     sheet: "M5 3h14v18H5zM5 9h14M5 15h14M11 9v12",
     grid: "M4 4h16v16H4zM4 10h16M10 4v16",
@@ -2783,7 +3294,7 @@ Keep it private.
   const viewDraw = () => {
     if (D().open && $("vbox")) $("vbox").innerHTML = viewBox();
   };
-  let wasTab = null, homeTop = "", wasBig = "";
+  let homeDay = "", wasTab = null, homeTop = "", wasBig = "";
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches, ORDER = ["home", "ana", "add", "save", "more"];
   const place = (t) => SUB[t] ? 5 : ORDER.indexOf(t);
   let mvNow = null;
@@ -2903,7 +3414,6 @@ Keep it private.
     for (const r of l) if (r.o && !NOT.has(r.c)) m[r.c] = (m[r.c] || 0) + r.o;
     return Object.entries(m).sort((x, y) => y[1] - x[1]);
   };
-  const tx = (r) => `<button class="tx" data-id="${esc(r.id)}">${tile(CI[r.c])}<span><em>${esc(r.x || "No description")}</em><span class="dim">${F(r.d, { day: "numeric", month: "short" })}<i class="cc" data-cc="${esc(r.id)}">${esc(r.c)}${svg("M6 9l6 6 6-6")}</i></span></span><b class="num ${r.i ? "good" : ""}">${r.i ? "+" : ""}${esc(amt2(r.i || r.o))}</b></button>`;
   const welcome = `<section class="hero stackv"><div><p class="big" style="font-size:32px;max-width:15ch">See where your money goes</p><p class="f" style="margin-top:10px;max-width:46ch">Add the statement PDF from your bank. The app reads it on this device and shows what to save each week.</p></div><button data-act="pick">Choose file</button><button data-act="demo" style="background:#ffffff24;color:#fff">See it with sample figures</button></section>`;
   const rise = (v, pale) => {
     const m = Math.max(1, ...v), c = pale === 2 ? ["#fff", "#fff", "#fff", "#fff", "#fff"] : pale ? ["#ffffff47", "#ffffff61", "#ffffff80", "#ffffffa8", "#fff"] : ["#F7A93B", "#F58A32", "#F05323", "#E8383D", "#fff"];
@@ -2914,7 +3424,8 @@ Keep it private.
   };
   const estWeek = (all) => set.est && set.est.m > 0 && !demo && !all.some((q) => q.i && !NOT.has(q.c)) ? set.est.m * 12 / 52 : 0;
   const weekPlan = (all) => {
-    const h = weekPlan0(all), w = estWeek(all);
+    const h = weekPlan0(all), w = estWeek(all), sv = sbudW();
+    if (sv) return { ...h, due: sv };
     return w && !h.due ? { ...h, due: w } : h;
   };
   const estOf = (e, s) => {
@@ -2933,7 +3444,23 @@ Keep it private.
     }
   };
   const ACT = [["Choose file", "plus", "i1", 'data-act="pick"'], ["Record money", "cash", "i2", 'data-act="cash"'], ["Budgets", "gear", "i3", 'data-act="budget"'], ["New target", "save", "i4", 'data-act="goal"'], ["Invest", "up", "i5", 'data-tab="inv"'], ["Study abroad", "globe", "i6", 'data-tab="abr"'], ["Gifts", "gift", "i8", 'data-tab="occ"'], ["Ask", "chat", "i7", 'data-tab="ask"']];
-  const foryou = () => `<section class="full"><h2 class="shead">Grow and enjoy</h2><div class="strip" tabindex="-1">${[["inv", "Grow your money", "Bills, bonds, gold, land", 'data-tab="inv"'], ["abr", "Study abroad", "Plan your MSc money", 'data-tab="abr"'], ["bill", "Get certified", "SAP, Microsoft and more", 'data-tab="inv"'], ["occ", "Plan a gift", "Ideas with prices", 'data-tab="occ"'], ...trades() ? [["fx", "Trader book", "Clients and your trades", 'data-tab="fx"']] : []].map((x) => picTile(...x)).join("")}</div><div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i>${trades() ? "<i></i>" : ""}</div></section>`;
+  const futMoney = () => CONTENT.invest.map((v, i) => ({ v, i })).filter((x) => x.v.level < 3).map(({ v, i }) => {
+    const all = [...v.rate.matchAll(/([\d.]+)%/g)].map((m) => +m[1]), len = (/% for ([^,]+)/.exec(v.rate) || [])[1], top = all.length ? Math.max(...all) : 0, min = (/(?:From|minimum[^₦]*|lists a) (₦[\d,]+)/.exec(v.more) || [])[1];
+    return `<button class="fc" data-inv="${i}">${pic(INVP[i] || "inv")}<span class="fcb"><b>${esc(v.name)}</b><strong>${top ? (all.length > 1 && !len ? "Up to " : "") + top + "%" : "No fixed rate"}</strong><small>${top ? `a year${len ? ", for " + esc(len) : ""}` : esc(v.when === "No fixed return" ? "The price can fall" : v.when)}</small><em class="r${v.level}">${RISK[v.level]}</em>${min ? `<small class="mn">From ${esc(min)}</small>` : ""}</span></button>`;
+  }).join("");
+  const futCert = () => {
+    hits.length = 0;
+    const r = set.usd || CONTENT.usd;
+    return CONTENT.certs.map((c, i) => {
+      const n = c.n.replace(/,? PMI member/, ""), m = /^(\S+) \((.+)\)$/.exec(n), code = m ? m[1] : n.replace(/^(Cisco|CompTIA) /, "").split(" ")[0], t = m ? m[2][0].toUpperCase() + m[2].slice(1) : n.replace(/^AWS /, "");
+      return `<button class="fc" data-cert="${hits.push(c) - 1}"><span class="fcd i${i % 6 + 1}">${esc(code)}</span><span class="fcb"><b>${esc(t)}</b><strong>₦${(Math.round(c.usd * r / 1e3) * 1e3).toLocaleString("en-GB")}</strong><small>exam fee${/PMI member/.test(c.n) ? " for PMI members" : ""}, about $${c.usd}</small></span></button>`;
+    }).join("") + `<button class="fc" data-tab="inv">${pic("bill")}<span class="fcb"><b>More courses</b><small>SAP, Microsoft, LWN Academy and others</small><em class="r1">Search</em></span></button>`;
+  };
+  const futStudy = () => CONTENT.abroad.map((c, i) => ({ c, i, t: c.cost.reduce((x, y) => x + (y[1] || 0), 0) })).filter((x) => x.t).map(({ c, i, t }) => `<button class="fc" data-ab="${i}" data-abgo="1">${pic("abr")}<span class="fcb"><b>${esc(c.n)}</b><strong>${esc(c.s)}${t.toLocaleString("en-GB")}</strong><small>fees, living and visa for one year</small></span></button>`).join("");
+  const foryou = () => {
+    const k = ["m", "c", "s"].includes(ui.fut) ? ui.fut : "m", H = { m: futMoney, c: futCert, s: futStudy }[k](), n = (H.match(/class="fc"/g) || []).length;
+    return `<section class="full fut"><div class="row flat sb fuh"><h2>Invest in your Future</h2><button class="txt" data-tab="${k === "s" ? "abr" : "inv"}">See all</button></div><div class="ftab" role="group" aria-label="Choose what to see">${[["m", "Grow money"], ["c", "Get certified"], ["s", "Study abroad"]].map((x) => `<button data-fut="${x[0]}" aria-pressed="${k === x[0]}">${x[1]}</button>`).join("")}</div><div class="strip" tabindex="-1">${H}</div><p class="fnote">${checked()}. Information, not advice.</p></section>`;
+  };
   const P2 = {
     plus: '<path d="M8 3h11l7 7v16a3 3 0 01-3 3H8a3 3 0 01-3-3V6a3 3 0 013-3z" opacity=".45"/><path d="M19 3l7 7h-5a2 2 0 01-2-2zM14.200 14h3.600v3.700h3.700v3.600h-3.700V25h-3.600v-3.700h-3.700v-3.600h3.700z"/>',
     cash: '<path d="M6 6h20a3 3 0 013 3v10H9a3 3 0 01-3-3z" opacity=".45"/><path d="M5 11h19a3 3 0 013 3v9a3 3 0 01-3 3H5a3 3 0 01-3-3v-9a3 3 0 013-3zm9.500 3.700a3.800 3.800 0 100 7.600 3.800 3.800 0 000-7.600z" fill-rule="evenodd"/>',
@@ -2946,7 +3473,7 @@ Keep it private.
   };
   const tile2 = (n, c) => `<span class="tile ${c}"><svg class="p2" viewBox="0 0 32 32" aria-hidden="true">${P2[n]}</svg></span>`;
   const shortcuts = () => `<div class="acts">${ACT.map((x) => `<button class="act" ${x[3]}>${tile2(x[1], x[2])}${x[0]}</button>`).join("")}</div>`;
-  const hasPlan = () => set.rate != null || !!set.spread, planSay = (v) => hasPlan() ? `<b>Your plan: ${esc(amt(v))} this week.</b>` : `We suggest ${esc(amt(v))} this week, but any amount is fine.`;
+  const hasPlan = () => set.rate != null || !!set.spread || sbudM() > 0, planSay = (v) => hasPlan() ? `<b>Your plan: ${esc(amt(v))} this week.</b>` : `We suggest ${esc(amt(v))} this week, but any amount is fine.`;
   const JOBS = [["save", "Savings", "save", "i2", [SAVE], 0], ["home", "Rent and bills", "home", "i1", ["Rent and housing", "Electricity and bills"], 30], ["food", "Food", "food", "i5", ["Food and groceries"], 25], ["move", "Transport", "car", "i3", ["Transport and fuel"], 13], ["give", "Giving and family", "heart", "i6", ["Giving and family", "Transfers to people"], 12], ["tel", "Airtime and data", "phone", "i4", ["Airtime and data", "Subscriptions"], 5], ["rest", "Everything else", "list", "i7", null, 15]];
   const JCAT = new Set(JOBS.flatMap((j) => j[4] || [])), jobOf = (c) => (JOBS.find((j) => j[4] && j[4].includes(c)) || JOBS[6])[0];
   const jobSum = (n) => JOBS.reduce((t, j) => t + (n[j[0]] || 0), 0);
@@ -2959,7 +3486,8 @@ Keep it private.
     }
   };
   let jobT = 0;
-  const askAmy = () => `<button class="nh full" data-tab="ask">${amyPic("ab")}<span><b>Need help? Ask Amy</b><small>About your transactions, or how to use the app</small></span>${svg("M9 5l7 7-7 7")}</button>`;
+  const askAmy = () => `<button class="nh full" data-tab="ask">${amyPic("ab")}<span><b>Need help? Ask Amy</b><small>TRUESAVINGS AI Assistant on Duty 24/7</small></span>${svg("M9 5l7 7-7 7")}</button>`;
+  const today1 = () => F(isoOf(/* @__PURE__ */ new Date()), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   let ro;
   const income = (r) => r.i > 0 && !NOT.has(r.c);
   const needOf = () => {
@@ -2990,7 +3518,38 @@ Keep it private.
     }
     draw2();
   }
+  const sbudM = () => Object.values(set.sbud || {}).reduce((t, v) => t + (+v || 0), 0), sbudW = () => sbudM() * 12 / 52;
+  const SAIM = [["Certification", "cap"], ["Rent", "home"], ["School fees", "cap"], ["Emergency money", "lock"], ["Study abroad", "globe"], ["Business", "bag"], ["Travel", "globe"], ["December", "gift"], ["Phone or laptop", "phone"], ["Car", "car"], ["Wedding", "heart"], ["Land or house", "home"]];
+  const saimI = (k) => (SAIM.find((x) => x[0] === k) || [0, "save"])[1];
+  const perAmt = (v) => `${esc(amt(set.bper === "w" ? v * 12 / 52 : set.bper === "y" ? v * 12 : v))}</b> a ${{ w: "week", y: "year" }[set.bper] || "month"}`;
+  const AIMS = [["Rent", "home"], ["School fees", "cap"], ["Emergency money", "lock"], ["December", "gift"], ["Sallah", "gift"], ["Travel", "globe"], ["Business", "bag"], ["Phone or laptop", "phone"], ["Car", "car"], ["Wedding", "heart"], ["Land or house", "home"], ["Something else", "plus"]];
   const kolo = () => amyPic("af");
+  const dGap = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5, NOFOR = "Not sorted yet";
+  const evSum = (l) => l.reduce((t, e) => t + e.a, 0), savedBetw = (a, b) => evSum(savEv2(a, b));
+  const goalAdd = (n, v) => {
+    if (n) set.goals = (set.goals || []).map((g) => g.n === n ? { ...g, s: Math.max(0, g.s + v) } : g);
+  };
+  const forList = (v) => [.../* @__PURE__ */ new Set([...(set.goals || []).map((g) => g.n), ...Object.keys(set.sbud || {}), ...savEv2().map((e) => e.k), ...v ? [v] : [], ...SAIM.map((s) => s[0])])].filter(Boolean);
+  const forOpts = (v, none) => `<option value="">${none}</option>${forList(v).map((k) => `<option ${k === v ? "selected" : ""}>${esc(k)}</option>`).join("")}<option value="+">Others, type it</option>`;
+  const forVal = (s) => {
+    const q = s.parentNode.querySelector(".bko");
+    return s.value === "+" ? q ? q.value.trim() : "" : s.value;
+  };
+  async function setFor(e, k) {
+    if (demo) return toast2("This is sample data, so changes are not kept.");
+    goalAdd(e.ex, -e.a);
+    goalAdd(k, e.a);
+    if (e.m) set.saved = set.saved.map((m) => m === e.m ? { ...m, k: k || void 0 } : m);
+    try {
+      if (e.r) await change([{ put: { ...e.r, sp: k || void 0 } }]);
+      await keep(k ? `Moved to ${k}` : "Saved");
+    } catch (x) {
+      toast2(why(x));
+    }
+  }
+  let savB = null;
+  const WDAY = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], remSay = (r) => `${r.k ? r.k + ", " : ""}${r.f === "m" ? r.day === "l" ? "last day of each month" : `day ${r.day} of each month` : "every " + WDAY[+r.day]}, ${r.at}`;
+  const remRow = () => `<button class="panel full srem" data-act="savrem">${tile("cal", "g")}<span><b>Set a savings reminder</b><small class="dim">${set.srem ? esc("Last one: " + remSay(set.srem)) : "Weekly or monthly, on your phone’s calendar"}</small></span>${svg("M9 6l6 6-6 6")}</button>`;
   const askBtn = () => window.PWA ? "" : `<button data-act="ai">Ask Claude to read it instead</button><p class="dim">This sends the statement's contents to Claude and uses your Claude allowance.</p>`;
   const kindOf = (f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf" && !/\.(jpe?g|png|webp|heic|xlsx?|csv|docx?|txt)$/i.test(f.name) ? "pdf" : /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name) ? "pic" : /\.xlsx$/i.test(f.name) ? "xlsx" : /\.docx$/i.test(f.name) ? "docx" : /\.(csv|tsv|txt)$/i.test(f.name) || /^text\//.test(f.type) ? "csv" : "no";
   let picUrls = [];
@@ -3170,6 +3729,10 @@ Keep it private.
   }
   const addWays = () => `<div class="ways">${[["pic", "i1", "Scan your records", "Photo or screenshot", "pickpic"], ["sheet", "i2", "Excel", "or CSV", "pickdoc"], ["grid", "i5", "Google Sheet", "", "gsheet"], ["doc", "i3", "Word", "", "pickdoc"], ["paste", "i4", "Paste text", "", "paste"]].map((w) => `<button data-act="${w[4]}">${tile(w[0], w[1])}<span><b>${w[2]}</b>${w[3] ? `<small>${w[3]}</small>` : ""}</span></button>`).join("")}</div>`;
   let prompter = null, deskApp = null;
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "cbk") bankOther2(e.target, () => {
+    });
+  });
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     if (/SamsungBrowser/.test(navigator.userAgent)) return;
@@ -3391,7 +3954,7 @@ Keep it private.
       comeIn();
     }, calm() ? 700 : 1500);
   }
-  const VER = 56;
+  const VER = 59;
   async function checkVer() {
     toast2("Checking…");
     try {
@@ -3470,7 +4033,7 @@ Keep it private.
       draw2();
     }
   }
-  const lockPanel = () => canLock() && !demo ? `<section class="panel stackv"><h2 style="margin:0">${auth ? "Sign-in" : "Sign up"}</h2>${auth ? `<p>Signed in as <b>${esc(auth.user)}</b>. Your records are locked with your password on this device.</p>${auth.b ? `<p class="good"><b>${isIos ? "Face ID or Touch ID" : "Fingerprint"} is on.</b></p><button data-act="biooff">Turn off ${bioName()}</button>` : bioOk ? `<button class="go" data-act="bioon">Use ${isIos ? "" : "my "}${bioName()}</button>` : ""}<button data-act="lchange">Change password</button><button data-act="lcode">${auth.r ? "Make a new recovery code" : "Make a recovery code"}</button><button data-act="loff">Turn off the password</button>` : '<p>Add a password so only you can open your records on this device.</p><button class="go" data-act="lon">Sign up</button>'}</section>` : "";
+  const lockPanel = () => canLock() && !demo ? `<section class="panel stackv"><h2 style="margin:0">${auth ? "Sign-in" : "Sign up"}</h2>${auth ? `<p>Signed in as <b>${esc(auth.user)}</b>. Your records are locked with your password on this device.</p>${auth.b ? `<p class="good"><b>${isIos ? "Face ID or Touch ID" : "Fingerprint"} is on.</b></p><button data-act="biooff">Turn off ${bioName()}</button>` : bioOk ? `<button class="go" data-act="bioon">Use ${isIos ? "" : "my "}${bioName()}</button>` : ""}<button data-act="lchange">Change password</button><button data-act="lcode">${auth.r ? "Make a new recovery code" : "Make a recovery code"}</button><button data-act="loff">Turn off the password</button><button data-act="signout">Sign out</button>` : '<p>Add a password so only you can open your records on this device.</p><button class="go" data-act="lon">Sign up</button>'}</section>` : "";
   const RG = { w: "Week", m: "Month", q: "Quarter", y: "Year", a: "All", c: "Dates" };
   const addM = (s, n) => {
     const t = day(s);
@@ -3482,9 +4045,151 @@ Keep it private.
   const uStep = (r, s, n) => r === "w" ? plus(s, 7 * n) : addM(s, n * { m: 1, q: 3, y: 12 }[r]);
   const uName = (r, s) => r === "w" ? `${F(s, { day: "numeric", month: "short" })} to ${F(plus(s, 6), { day: "numeric", month: "short", year: "numeric" })}` : r === "m" ? F(s, { month: "long", year: "numeric" }) : r === "q" ? `${F(s, { month: "short" })} to ${F(addM(s, 2), { month: "short", year: "numeric" })}` : s.slice(0, 4);
   const row = (n, v, top, sub, icon) => `<div class="cat">${tile(icon)}<span><span class="row flat sb"><span style="overflow-wrap:anywhere">${esc(n)}</span><b class="num">${esc(amt(v))}</b></span><span class="meter"><i style="width:${v / top * 100}%"></i></span><span class="dim">${sub}</span></span></div>`;
-  const MORE = [["ask", "Ask Amy", "About your transactions or how the app works", "chat"], ["list", "All transactions", "Search, correct and re-label", "list"], ["inv", "Invest and learn", "Rates, SAP, Microsoft and other courses", "up"], ["abr", "Study abroad", "Save for an MSc: costs, steps, scholarships", "globe"], ["occ", "Birthdays and gifts", "Ideas, prices and a savings plan", "gift"], ["rem", "Reminders", "Put savings and scripture on your calendar", "cal"], ["fx", "Trader book", "Forex income, costs and client money", "send"], ["stm", "Get your statements", "OPay, PalmPay, Moniepoint and others", "down"], ["rec", "Profile and settings", "Photo, backup, records", "gear"]];
+  const MORE = [["ask", "Ask Amy", "TRUESAVINGS AI Assistant on Duty 24/7", "chat"], ["list", "All transactions", "Search, correct and re-label", "list"], ["inv", "Invest and learn", "Rates, SAP, Microsoft and other courses", "up"], ["abr", "Study abroad", "Save for an MSc: costs, steps, scholarships", "globe"], ["occ", "Birthdays and gifts", "Ideas, prices and a savings plan", "gift"], ["rem", "Reminders", "Put savings and scripture on your calendar", "cal"], ["fx", "Trader book", "Forex income, costs and client money", "send"], ["stm", "Get your statements", "OPay, PalmPay, Moniepoint and others", "down"], ["rec", "Profile and settings", "Photo, backup, records", "gear"]];
   const mine2 = () => set.name || "";
-  const ava = (z = 44) => set.photo ? `<img class="ava" src="${esc(set.photo)}" alt="Your photo" width="${z}" height="${z}" style="width:${z}px;height:${z}px">` : `<span class="ava" style="width:${z}px;height:${z}px">${mine2() ? esc(mine2()[0].toUpperCase()) : svg(I.user)}</span>`;
+  const AVF = "data:image/webp;base64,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", AVM = "data:image/webp;base64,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", avSrc = (s) => s === "m" ? AVM : AVF;
+  const faceOf = () => set.photo || (sexNow() ? avSrc(sexNow()) : ""), sexNow = () => set.sex || "";
+  const sexPick = (v) => `<fieldset class="sexp"><legend>Choose your avatar</legend>${[["f", "Female"], ["m", "Male"]].map((x) => `<button type="button" data-sex="${x[0]}" aria-pressed="${v === x[0]}"><img src="${avSrc(x[0])}" alt="" width="84" height="84"><b>${x[1]}</b></button>`).join("")}</fieldset>`;
+  async function setSex(v) {
+    const form = $("signf");
+    set.sex = v;
+    document.querySelectorAll("[data-sex]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sex === v));
+    const p = document.querySelector(".sexp");
+    if (p) p.classList.remove("need");
+    if (form) return;
+    if (D().open && D().querySelector(".sexp")) D().close();
+    keep(set.photo ? "Avatar changed. Remove your photo to see it." : "Avatar changed");
+  }
+  const sexNeed = () => {
+    if (sexNow()) return false;
+    const p = document.querySelector(".sexp");
+    if (p) {
+      p.classList.add("need");
+      p.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    toast2("Choose female or male first.");
+    return true;
+  };
+  const nm30 = (s) => String(s || "").replace(/[^\p{L}\p{M} .'’-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 30);
+  const inviteUrl = (to, me) => {
+    const q = [to && "hi=" + encodeURIComponent(to), me && "from=" + encodeURIComponent(me)].filter(Boolean).join("&");
+    return location.origin + location.pathname + "?get" + (q ? "#" + q : "");
+  };
+  let guest = {};
+  try {
+    guest = JSON.parse(localStorage.getItem("my-spending-guest") || "{}");
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get("hi") || h.get("from")) {
+      guest = { hi: nm30(h.get("hi")), from: nm30(h.get("from")) };
+      localStorage.setItem("my-spending-guest", JSON.stringify(guest));
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  } catch {
+  }
+  const guestLine = () => guest.from || guest.hi ? `<p class="gst"><b>${guest.hi ? `Hello ${esc(guest.hi)}!` : "Hello!"}</b>${guest.from ? ` ${esc(guest.from)} invited you to TRUESAVINGS.` : ""}</p>` : "";
+  const MOTTO = "TRUE Savings. A Joyful Future.", loadPic = (s) => new Promise((ok, no) => {
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = no;
+    i.src = s;
+  });
+  async function friendPic(to, me, msg, face) {
+    const W = 1080, H = 1440, sized = (s2, w, h) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s2.replace("<svg ", `<svg ${s2.includes("xmlns=") ? "" : 'xmlns="http://www.w3.org/2000/svg" '}width="${w}" height="${h}" `));
+    const big = face === "f" || face === "m" ? avSrc(face) : face, [im, lg] = await Promise.all([loadPic(big), loadPic(sized(logo(84, 1).replace(/style="[^"]*"/, ""), 610, 96)), document.fonts.load("600 40px TS")]);
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const x = c.getContext("2d"), cx = W / 2, f = (w, s2) => {
+      x.font = `${w} ${s2}px TS, "Segoe UI", system-ui, sans-serif`;
+    }, fit = (t, w, s2, m) => {
+      f(w, s2);
+      while (x.measureText(t).width > m && s2 > 30) f(w, s2 -= 3);
+    };
+    const g = x.createLinearGradient(0, 0, W, 800);
+    g.addColorStop(0, "#E2500F");
+    g.addColorStop(0.5, "#D2282F");
+    g.addColorStop(1, "#A50F52");
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
+    x.fillStyle = "#ffffff17";
+    [[70, 760, 120], [240, 640, 240], [900, 560, 320], [1060, 420, 460]].forEach((q) => {
+      x.beginPath();
+      x.moveTo(q[0] - 75, q[1] + 60);
+      x.lineTo(q[0] + 75, q[1] - 60);
+      x.lineTo(q[0] + 75, 980);
+      x.lineTo(q[0] - 75, 980);
+      x.fill();
+    });
+    x.textAlign = "center";
+    x.fillStyle = "#fff";
+    if (to) {
+      f(500, 56);
+      x.fillText("Hello", cx, 112);
+      fit(to + "!", 600, 118, 940);
+      x.fillStyle = "#FFD27A";
+      x.fillText(to + "!", cx, 228);
+    } else {
+      f(600, 104);
+      x.fillText("Hello, friend!", cx, 200);
+    }
+    const R = 212, fy = 500;
+    x.fillStyle = "#fff";
+    x.beginPath();
+    x.arc(cx, fy, R + 14, 0, 7);
+    x.fill();
+    x.save();
+    x.beginPath();
+    x.arc(cx, fy, R, 0, 7);
+    x.clip();
+    const z = Math.min(im.width, im.height);
+    x.imageSmoothingQuality = "high";
+    x.drawImage(im, (im.width - z) / 2, (im.height - z) / 2 * 0.7, z, z, cx - R, fy - R, R * 2, R * 2);
+    x.restore();
+    const by = 772;
+    x.fillStyle = "#fff";
+    x.beginPath();
+    x.roundRect ? x.roundRect(0, by, W, H, [70, 70, 0, 0]) : x.rect(0, by, W, H);
+    x.fill();
+    const fy2 = 1212, room = fy2 - by - 60 - (me ? 74 : 20);
+    let s = 46, L;
+    do {
+      f(500, s);
+      L = [];
+      for (const p of msg.split("\n")) {
+        let l = "";
+        for (const w of p.split(/\s+/)) {
+          const t = l ? l + " " + w : w;
+          if (l && x.measureText(t).width > 900) {
+            L.push(l);
+            l = w;
+          } else l = t;
+        }
+        L.push(l);
+      }
+      s -= 2;
+    } while (L.length * (s + 2) * 1.34 > room && s > 18);
+    s += 2;
+    const lh = s * 1.34;
+    x.fillStyle = "#17171C";
+    let y = by + 52 + s + Math.max(0, (room - L.length * lh) / 2);
+    for (const l of L) {
+      x.fillText(l, cx, y);
+      y += lh;
+    }
+    if (me) {
+      fit("From " + me, 600, 44, 900);
+      x.fillStyle = "#A50F52";
+      x.fillText("From " + me, cx, fy2 - 32);
+    }
+    x.fillStyle = "#17171C";
+    x.fillRect(0, fy2, W, H - fy2);
+    x.drawImage(lg, cx - 280, fy2 + 32, 560, 88);
+    f(600, 40);
+    x.fillStyle = "#FFD27A";
+    x.fillText(MOTTO, cx, fy2 + 178);
+    return new Promise((ok, no) => c.toBlob((b) => b ? ok(b) : no(new Error("picture")), "image/png"));
+  }
+  const ava = (z = 44) => faceOf() ? `<img class="ava" src="${esc(faceOf())}" alt="${set.photo ? "Your photo" : "Your avatar"}" width="${z}" height="${z}" style="width:${z}px;height:${z}px">` : `<span class="ava" style="width:${z}px;height:${z}px">${mine2() ? esc(mine2()[0].toUpperCase()) : svg(I.user)}</span>`;
   const PIC = {
     les: '<rect width="160" height="104" fill="#FFE1B8"/><rect x="0" y="86" width="160" height="18" rx="0" fill="#F9CD93" /><path d="M80 30C68 20 46 18 28 22V80C46 76 68 78 80 88 92 78 114 76 132 80V22C114 18 92 20 80 30z" fill="#fff" /><path d="M80 30V88" fill="none" stroke="#C9D2E6" stroke-width="3" stroke-linecap="round" /><path d="M40 38H66M40 48H62M40 58H66" fill="none" stroke="#9FB0D0" stroke-width="4" stroke-linecap="round" /><rect class="m1 d1" x="94" y="56" width="8" height="14" rx="2" fill="#F7A93B" /><rect class="m1 d2" x="106" y="46" width="8" height="24" rx="2" fill="#F05323" /><rect class="m1 d3" x="118" y="34" width="8" height="36" rx="2" fill="#E8383D" /><path d="M28 80C46 76 68 78 80 88 92 78 114 76 132 80V86C114 82 92 84 80 94 68 84 46 82 28 86z" fill="#0B6478" />',
     list: '<rect width="160" height="104" fill="#CFE9EF"/><rect x="0" y="84" width="160" height="20" rx="0" fill="#B4DAE3" /><path d="M52 14H108V88l-7-5-7 5-7-5-7 5-7-5-7 5-7-5-7 5z" fill="#fff" /><circle cx="65" cy="30" r="6" fill="#F05323"/><path d="M77 27H98M77 34H90" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="65" cy="49" r="6" fill="#0B6478"/><path d="M77 46H98M77 53H86" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="65" cy="68" r="6" fill="#F7A93B"/><path d="M77 65H98M77 72H93" fill="none" stroke="#053844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><g class="look"><circle cx="116" cy="66" r="15" fill="#053844"/><circle cx="116" cy="66" r="10" fill="#9CD2DE"/><path d="M127 77L138 88" fill="none" stroke="#053844" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></g>',
@@ -3803,7 +4508,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
           set.rate = k;
           set.budget = { ...set.budget, _: Math.round(a * (100 - k) / 100) };
           ui.tab = "save";
-          keep(`Done. Saving share ${k}%, monthly budget ${sx(a * (100 - k) / 100)}.`);
+          keep(`Done. Saving share ${k}%, periodic budget ${sx(a * (100 - k) / 100)} a month.`);
         }, `This sets your saving share to ${k}% and your monthly budget to ${sx(a * (100 - k) / 100)}.`] : null;
       }
     },
@@ -3899,7 +4604,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
     [".who", "Your profile", "Your name, photo, password, fingerprint and backup are here."],
     ["nav [data-tab=more]", "More, and me", "Reminders, lessons and gifts are here. If you get stuck, tap Ask Amy."]
   ];
-  const TIP = { ana: "Tap Week, Month, Quarter or Year to change the dates. Tap a category to see its payments.", save: "Pick any amount, move it to your savings account, then tap I have saved some.", list: "Tap a payment to change its category. The app remembers it next time.", inv: "Compare ways to grow money, and find courses. Nothing is bought here.", abr: "Pick a country, enter your fees, and see what to save each week.", fx: "For people who trade: record client money, profits and losses.", occ: "Add a birthday and a gift price to see what to save each week.", rem: "Choose what to be reminded about, then add it to your phone calendar.", les: "Pick a lesson. Each one ends with a plan for your own money.", stm: "Choose your bank to see how to get the PDF." };
+  const TIP = { ana: "Tap Week, Month, Quarter or Year to change the dates. Tap a category to see its payments.", save: "Pick any amount, move it to your savings account, then tap Update savings.", list: "Tap a payment to change its category. The app remembers it next time.", inv: "Compare ways to grow money, and find courses. Nothing is bought here.", abr: "Pick a country, enter your fees, and see what to save each week.", fx: "For people who trade: record client money, profits and losses.", occ: "Add a birthday and a gift price to see what to save each week.", rem: "Choose what to be reminded about, then add it to your phone calendar.", les: "Pick a lesson. Each one ends with a plan for your own money.", stm: "Choose your bank to see how to get the PDF." };
   const tipBar = (all) => {
     const t = TIP[ui.tab];
     if (!t || (set.tips || []).includes(ui.tab) || !all.length && ["ana", "save", "list"].includes(ui.tab)) return "";
@@ -3924,6 +4629,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       awayAt = Date.now();
       return;
     }
+    if (homeDay !== isoOf(/* @__PURE__ */ new Date()) && ui.tab === "home" && ready && !D().open && !locked()) draw2();
     if (awayAt && Date.now() - awayAt >= 6e5) {
       try {
         sessionStorage.removeItem("ts-word");
@@ -4256,7 +4962,11 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
         }
         docs.push({ doc, name: f.name, words: pages.flat().length });
         const r = S.parse(pages);
-        r.rows.forEach((q) => q.f = f.name.slice(0, 60));
+        const bk = Who.ofStatement(pages.flatMap((p) => S.toLines(p).map((l) => l.text)), f.name);
+        r.rows.forEach((q) => {
+          q.f = f.name.slice(0, 60);
+          q.bk = bk;
+        });
         parts.push(...S.withIds(r.rows));
         miss += r.missed;
         ok += r.ok;
@@ -4324,6 +5034,8 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
     scrollTo(0, 0);
   }
   async function saveReview(btn) {
+    for (const o of document.querySelectorAll(".bko")) if (o.value.trim()) o.onchange({ stopPropagation() {
+    } });
     let l = rv.rows.filter((r) => r.on);
     if (rv.ed) {
       l = l.filter((r) => (r.o || r.i) > 0 && r.d).map(({ nod, owe, unsure, sure, ...r }) => ({ ...r, x: r.x || (r.i ? "Money received" : "Money spent") }));
@@ -4409,7 +5121,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       return;
     }
     const ok = (r) => r && typeof r.id === "string" && /^\d{4}-\d\d-\d\d$/.test(r.d) && Number.isFinite(r.o) && Number.isFinite(r.i) && (r.o > 0 || r.i > 0);
-    const list = Object.values(j.months).flat().filter(ok).map((r) => ({ id: r.id, d: r.d, x: String(r.x || "").slice(0, 160), o: r.o, i: r.i, b: Number.isFinite(r.b) ? r.b : null, c: String(r.c || "Other").slice(0, 40), f: String(r.f || "").slice(0, 60) }));
+    const list = Object.values(j.months).flat().filter(ok).map((r) => ({ id: r.id, d: r.d, x: String(r.x || "").slice(0, 160), o: r.o, i: r.i, b: Number.isFinite(r.b) ? r.b : null, c: String(r.c || "Other").slice(0, 40), f: String(r.f || "").slice(0, 60), ...Object.fromEntries(["bk", "who", "wb", "sp"].filter((k) => r[k]).map((k) => [k, String(r[k]).slice(0, 60)])) }));
     const have = new Set(demo ? [] : rows().map((r) => r.id)), fresh2 = list.filter((r) => !have.has(r.id));
     try {
       if (demo) endDemo();
@@ -4417,6 +5129,8 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       const n = j.set, num = (v) => Number.isFinite(v) && v > 0;
       if (!have.size) {
         if (n.budget) set.budget = Object.fromEntries(Object.entries(n.budget).filter((e) => num(e[1])));
+        if (n.sbud) set.sbud = Object.fromEntries(Object.entries(n.sbud).filter((e) => num(e[1])).map((e) => [e[0].slice(0, 30), e[1]]));
+        if (["w", "m", "y"].includes(n.bper)) set.bper = n.bper;
         set.goals = (n.goals || []).filter((g) => g && num(g.t) && /^\d{4}-\d\d-\d\d$/.test(g.by)).map((g) => ({ id: String(g.id), n: String(g.n), t: g.t, s: num(g.s) ? g.s : 0, by: g.by }));
         set.saved = (n.saved || []).filter((m) => m && num(m.a) && /^\d{4}-\d\d-\d\d$/.test(m.d));
         if (num(n.rate)) set.rate = Math.min(60, n.rate);
@@ -4425,6 +5139,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
         if (MONEY[n.show]) set.show = n.show;
         if (n.srates) set.srates = Object.fromEntries(Object.entries(n.srates).filter((e) => MONEY[e[0]] && num(e[1]) && e[1] > 0));
         if (n.name) set.name = String(n.name).slice(0, 40);
+        if (n.sex === "f" || n.sex === "m") set.sex = n.sex;
         if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(n.photo || "")) set.photo = n.photo;
         const dt = /^\d{4}-\d\d-\d\d$/, T = (v, k) => String(v != null ? v : "").slice(0, k);
         if (n.trader) set.trader = true;
@@ -4440,6 +5155,44 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       toast2(why(e));
     }
   }
+  const bankOf = (r) => r.bk || (r.f === "Cash" ? "Cash" : r.f ? Who.bankIn(r.f.replace(/[_\-.+\d]+/g, " ")) : "");
+  const payOf = (r) => {
+    const w = Who.of(r);
+    return { bank: bankOf(r), t: w.n || w.b ? `${r.i ? "From" : "To"} ${[w.n, w.b].filter(Boolean).join(", ")}` : r.x || "No description", ...w };
+  };
+  const banks = (v) => ["Cash", .../* @__PURE__ */ new Set([...v ? [v] : [], ...rows().map((r) => r.bk).filter(Boolean), ...Object.values(set.banks || {}), ...Who.names])].filter((b, i, l) => l.indexOf(b) === i);
+  const bankOpts = (v, none, mix2) => `<option value="">${none}</option>${mix2 ? `<option value="*" ${v === "*" ? "selected" : ""}>Different for each line</option>` : ""}${banks(v === "*" ? "" : v).map((b) => `<option ${b === v ? "selected" : ""}>${esc(b)}</option>`).join("")}<option value="+">Not here? Type it</option>`;
+  const tx = (r) => {
+    const l = payOf(r);
+    return `<button class="tx" data-id="${esc(r.id)}">${tile(CI[r.c])}<span>${l.bank ? `<b class="fi">${esc(l.bank)}</b>` : ""}<em>${esc(l.t)}</em><span class="dim">${F(r.d, { day: "numeric", month: "short" })}<i class="cc" data-cc="${esc(r.id)}">${esc(r.c)}${svg("M6 9l6 6 6-6")}</i></span></span><b class="num ${r.i ? "good" : ""}">${r.i ? "+" : ""}${esc(amt2(r.i || r.o))}</b></button>`;
+  };
+  let madeB = null;
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (!rv || !rv.rows) return;
+    if (t.dataset.fbk) {
+      const f = [...new Set(rv.rows.map((r) => r.f))][+t.dataset.fbk];
+      bankOther2(t, (v) => {
+        rv.rows.forEach((r) => {
+          if (r.f === f) r.bk = v;
+        });
+        draw2();
+      });
+    } else if (t.id === "rvk") bankOther2(t, (v) => {
+      rv.bk = v;
+      if (v !== "*") rv.rows.forEach((r) => {
+        r.bk = v;
+      });
+      draw2();
+    });
+    else if (t.dataset.lbk) {
+      const r = rv.rows[+t.dataset.lbk];
+      bankOther2(t, (v) => {
+        r.bk = v;
+        draw2();
+      });
+    }
+  });
   const acts = {
     planon: () => {
       const q = plan2(rows());
@@ -4466,7 +5219,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       draw2();
     },
     rvadd: () => {
-      rv.rows.push({ id: "n" + Date.now(), d: isoOf(/* @__PURE__ */ new Date()), x: "", o: 0, i: 0, b: null, f: "Added", c: "Other", on: true, dup: false });
+      rv.rows.push({ id: "n" + Date.now(), d: isoOf(/* @__PURE__ */ new Date()), x: "", o: 0, i: 0, b: null, f: "Added", ...rv.bk && rv.bk !== "*" ? { bk: rv.bk } : {}, c: "Other", on: true, dup: false });
       draw2();
       const e = $("rx" + (rv.rows.length - 1));
       e.scrollIntoView({ block: "center" });
@@ -4497,6 +5250,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
     loff: () => lockDlg2("off"),
     forgot: forgot2,
     skipsign: async () => {
+      if (sexNeed()) return;
       wantSign = false;
       try {
         sessionStorage.setItem("ts-skip", "1");
@@ -4549,7 +5303,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       mine = set;
       months = sampleData2();
       const t = isoOf(/* @__PURE__ */ new Date());
-      set = { ...set, rules: {}, rate: void 0, spread: void 0, budget: { _: 5e5, "Food and groceries": 2e5, "Transport and fuel": 15e4 }, goals: [{ id: "d1", n: "Next year’s rent", t: 18e5, s: 64e4, by: plus(t, 210) }, { id: "d2", n: "Emergency fund", t: 5e5, s: 385e3, by: plus(t, 90) }], saved: [] };
+      set = { ...set, sbud: void 0, bper: void 0, rules: {}, rate: void 0, spread: void 0, budget: { _: 5e5, "Food and groceries": 2e5, "Transport and fuel": 15e4 }, goals: [{ id: "d1", n: "Next year’s rent", t: 18e5, s: 64e4, by: plus(t, 210) }, { id: "d2", n: "Emergency fund", t: 5e5, s: 385e3, by: plus(t, 90) }], saved: [] };
       ui.sel = { m: "", w: "" };
       draw2();
     },
@@ -4569,6 +5323,9 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       goal2();
     },
     saved: markSaved2,
+    friend: () => friendCard2(),
+    splan: () => budgets2("v"),
+    savrem: () => savRem2(),
     getapp: () => getApp2(),
     client: () => clientEdit2(),
     noteon: () => noteOn(),
@@ -4719,7 +5476,31 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       draw2();
     } else if (d.goal) goal2(d.goal);
     else if (d.st) dropStatement2(d.st);
-    else if (d.la) listAct2(d.la);
+    else if (d.sex) setSex(d.sex);
+    else if (d.made) madeGo2(d.made);
+    else if (d.rvg) {
+      rv.grp = rv.grp === d.rvg ? "" : d.rvg;
+      rv.see = -1;
+      rv.shown = 40;
+      const y = scrollY;
+      draw2();
+      scrollTo(0, y);
+    } else if (d.see) {
+      rv.see = rv.see === +d.see ? -1 : +d.see;
+      const y = scrollY;
+      draw2();
+      scrollTo(0, y);
+    } else if (d.fut) {
+      ui.fut = d.fut;
+      const y = scrollY;
+      draw2();
+      scrollTo(0, y);
+    } else if (d.abgo) {
+      ui.ab = +d.ab;
+      ui.tab = "abr";
+      draw2();
+      scrollTo(0, 0);
+    } else if (d.la) listAct2(d.la);
     else if (d.q) askNow(d.q);
     else if (d.rg) {
       const g = rows().length && aRange2(rows());
@@ -4952,6 +5733,12 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
           if ($("rc" + n)) $("rc" + n).value = r.c;
         }
       });
+      if (!rv.ed) {
+        const y = scrollY;
+        draw2();
+        scrollTo(0, y);
+        toast2(`Moved to ${r.c}`);
+      }
     }
   });
   document.addEventListener("submit", async (e) => {
@@ -4976,6 +5763,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
     }
     if (e.target.id === "signf") {
       e.preventDefault();
+      if (sexNeed()) return;
       signUp($("luser").value, $("lpass").value, $("lstay").checked, $("sname").value.trim(), e.target.querySelector(".go"));
     }
     if (e.target.id === "payf") {
@@ -5003,6 +5791,10 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
         return;
       }
       const r = { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: $("cd").value, x: $("cx").value.trim(), o: v, i: 0, b: null, c: $("cc").value, f: "Cash" };
+      {
+        const o = document.querySelector("#cash .bko"), k = $("cbk").value === "+" ? o ? o.value.trim() : "" : $("cbk").value;
+        if (k && k !== "Cash") r.bk = k;
+      }
       if (!r.c) r.c = S.category(r, set.rules);
       if ($("cway").value === "i") {
         r.i = v;
