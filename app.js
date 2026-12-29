@@ -794,17 +794,9 @@ var _a;
       return `<button class="cat" data-made="p${esc(k)}">${tile(k === NOFOR ? "list" : saimI(k), "g")}<span><span class="row flat sb"><span>${esc(k)}${lvG(k) ? ` <small class="lvt">Level ${lvOf(lvG(k))}, ${lvP(lvG(k))}%</small>` : ""} <small class="dim">${tot && v && !lvG(k) ? Math.round(v / tot * 100) + "%" : ""}</small></span><b class="num">${esc(amt(v))}</b></span><span class="meter"><i style="width:${lvG(k) && cur ? lvP(lvG(k)) : pl ? Math.min(100, v / pl * 100) : tot ? v / tot * 100 : 0}%"></i></span><small class="dim">${[o >= 1 ? `<i class="ou">${esc(amt(o))} outstanding</i>${c ? c < o ? `, ${esc(amt(c))} needs proof` : ", add proof" : ""}` : "", pl ? lvG(k) ? `Total ${esc(amt(lvG(k).t))}` : `${esc(amt(pl))} planned` : lvG(k) ? `Total ${esc(amt(lvG(k).t))}` : n ? `${n} saving${n > 1 ? "s" : ""}` : "", en ? esc(endSay(en)) : ""].filter(Boolean).join(". ")}</small></span></button>`;
     }).join("") || '<p class="dim">Nothing saved here yet. Tap Update savings to add some.</p>'}</section>`;
   }, addPf2 = function(e, back) {
-    const s = e.m || {}, L = [.../* @__PURE__ */ new Set([s.b, set.mvb, ...set.plc || [], ...BAPP.map((x) => x[0])])].filter(Boolean), d = dlgv(`<form class="stackv" id="apf"><div><h2>Where is this money?</h2><p class="dim">${esc(amt(e.a))}${forK(e.k)}, ${dShort(e.d)}</p></div><label>Bank or app<select id="apb"><option value="">Choose</option>${L.map((b) => `<option ${b === s.b ? "selected" : ""}>${esc(b)}</option>`).join("")}<option value="+">Others, type it</option></select></label><input id="apo" maxlength="30" placeholder="Type the name" aria-label="Bank or app name" hidden><button class="go">Next: add proof</button><button type="button" id="apx">Go back</button></form>`);
+    const s = e.m || {}, d = dlgv(`<div><h2>Where is this money?</h2><p class="dim">${esc(amt(e.a))}${forK(e.k)}, ${dShort(e.d)}</p></div>${bkBox("Type your bank or app", "Start typing the name")}${bkQuick(bkMine())}<button type="button" id="apx">Go back</button>`);
     $("apx").onclick = back;
-    $("apb").onchange = (ev) => {
-      ev.stopPropagation();
-      $("apo").hidden = $("apb").value !== "+";
-      if (!$("apo").hidden) $("apo").focus();
-    };
-    $("apf").onsubmit = async (ev) => {
-      ev.preventDefault();
-      const b = $("apb").value === "+" ? $("apo").value.trim() : $("apb").value;
-      if (!b) return toast2("Choose where the money is.");
+    const go = async (b) => {
       if (demo) return toast2("This is sample data, so changes are not kept.");
       const m = { id: "v" + Date.now().toString(36), d: e.d, a: e.a, ...e.k ? { k: e.k } : {}, ...s.any ? { any: 1 } : {}, ...s.ty ? { ty: s.ty, end: s.end, ...s.ir ? { ir: s.ir } : {} } : {}, b, t: tdy(), old: 1, ...e.r ? { rid: e.r.id } : {} };
       set.mv = put1(set.mv, m);
@@ -817,6 +809,10 @@ var _a;
       draw2();
       waiting2(m.id);
     };
+    d.querySelectorAll("[data-bapp]").forEach((q) => {
+      q.onclick = () => go(q.dataset.bapp);
+    });
+    bkWire2(go);
   }, savList2 = function(h, pick) {
     const l = pick(), d = D();
     savB = madeB = () => savList2(h, pick);
@@ -925,9 +921,46 @@ var _a;
       if (c > g.last) g.last = c;
     }
     return Object.values(G).sort((x, y) => x.last < y.last ? -1 : 1);
+  }, near2 = function(p, q) {
+    let v = [...Array(q.length + 1).keys()];
+    for (let i = 1; i <= p.length; i++) {
+      const w = [i];
+      for (let j = 1; j <= q.length; j++) w[j] = Math.min(v[j] + 1, w[j - 1] + 1, v[j - 1] + (p[i - 1] === q[j - 1] ? 0 : 1));
+      v = w;
+    }
+    return v[q.length];
+  }, bkFind2 = function(t, inv) {
+    const q = bnm(t);
+    if (!q) return [];
+    const own = (set.plc || []).filter((b) => !BAPP.some((x) => x[0] === b)), top = (b) => own.includes(b) || (inv ? isInv(b) || !!BINV[b] : !isInv(b)) ? 0 : 1;
+    return [...own, ...BAPP.map((x) => x[0])].map((b) => {
+      const N = [b, ...BALI[b] || []], W = N.flatMap((n) => [bnm(n), ...n.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && w !== "bank")]);
+      return [b, W[0] === q ? 0 : W[0].startsWith(q) ? 1 : W.some((w) => w.startsWith(q)) ? 2 : q.length > 2 && W[0].includes(q) ? 3 : q.length > 3 && W.some((w) => Math.abs(w.length - q.length) < 3 && near2(q, w) <= (q.length > 6 ? 2 : 1) || w.length > q.length && near2(q, w.slice(0, q.length)) <= 1) ? 4 : 9];
+    }).filter((x, i, A2) => x[1] < 4 || x[1] === 4 && !A2.some((y) => y[1] < 4)).sort((x, y) => x[1] - y[1] || top(x[0]) - top(y[0])).slice(0, 5).map((x) => x[0]);
+  }, bkWire2 = function(pick, inv) {
+    const i = $("bkn"), s = $("bks"), show = () => {
+      const v = i.value.trim(), L = siteOf2(v) ? [] : bkFind2(v, inv);
+      s.innerHTML = L.map((b) => `<button type="button" class="mvc" data-bapp="${esc(b)}">${bkTile(b)}<span><b>${esc(b)}</b></span>${svg("M9 6l6 6-6 6")}</button>`).join("") + (v.length > 1 && !bkSame(v) ? `<button type="button" class="mvc own" data-bown="1">${tile("plus")}<span><b>Use “${esc(v)}”</b><small>${siteOf2(v) ? "Opens this website" : L.length ? "If yours is not above" : "We will look for it in your app store"}</small></span>${svg("M9 6l6 6-6 6")}</button>` : "");
+      s.querySelectorAll("[data-bapp]").forEach((b) => {
+        b.onclick = () => pick(b.dataset.bapp);
+      });
+      const o = s.querySelector("[data-bown]");
+      if (o) o.onclick = () => pick(addPlace2(i.value.trim()));
+    };
+    i.oninput = show;
+    i.onkeydown = (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const v = i.value.trim(), L = bkFind2(v, inv);
+      if (!v) return;
+      if (bkSame(v)) pick(bkSame(v));
+      else if (siteOf2(v) || !L.length) pick(addPlace2(v));
+      else toast2("Tap your bank or app below.");
+    };
+    return show;
   }, pickBank2 = function(a, k, date, z = {}) {
-    const last = set.mvb, L = BAPP.map((x) => x[0]), mine3 = [.../* @__PURE__ */ new Set([last, ...set.plc || [], ...Object.values(set.banks || {}), ...rows().slice(0, 400).map((r) => r.bk)])].filter((b) => L.includes(b) || (set.plc || []).includes(b)), inv = z.ty === "i", G = [["Yours", mine3], ...(inv ? bkGroups().sort((x, y) => (y[0] === "Invest") - (x[0] === "Invest")).flatMap(([t, l]) => t === "Banks" ? [["Banks with investments", l.filter((b) => BINV[b])], ["Other banks", l.filter((b) => !BINV[b])]] : [[t, l]]) : bkGroups().filter(([t]) => z.ty !== "f" || t !== "Invest")).map(([t, l]) => [t, l.filter((b) => !mine3.includes(b))])].filter((x) => x[1].length);
-    const d = dlgv(`<div><h2>${inv ? "Invest" : z.ty === "f" ? "Fix" : "Save"} ${esc(amt(a))}${forK(k)} in</h2><p class="dim">Tap where the money should go. The amount is copied for you to paste.</p></div>${G.map(([t, l]) => `<h3 class="bkh">${t}</h3><div class="bkg">${l.map((b) => `<button type="button" data-bapp="${esc(b)}">${bkTile(b)}<span>${esc(b)}</span></button>`).join("")}</div>${t === "Invest" && !inv ? `<p class="dim">${INVW}</p>` : ""}`).join("")}<div class="row bko2"><input id="bkn" maxlength="80" placeholder="Type a name or a website" aria-label="Another place"><button type="button" id="bkg">Use it</button></div>${z.ty ? "" : '<button type="button" id="bkc">I am keeping it as cash</button>'}<button type="button" id="bkx">Close</button>`);
+    const L = BAPP.map((x) => x[0]), mine3 = bkMine(), inv = z.ty === "i";
+    const d = dlgv(`<div><h2>${inv ? "Invest" : z.ty === "f" ? "Fix" : "Save"} ${esc(amt(a))}${forK(k)} </h2><p class="dim">Where will you ${inv ? "invest" : "save"} it? The amount is copied for you to paste.</p></div>${bkBox(inv ? "Type your bank or investment app" : "Type your bank or savings app", "Start typing the name")}${bkQuick(mine3)}${inv ? `<p class="dim">${INVW}</p>` : ""}${z.ty ? "" : '<button type="button" id="bkc">I am keeping it as cash</button>'}<button type="button" id="bkx">Close</button>`);
     const go = (b) => {
       if (demo) {
         d.close();
@@ -936,7 +969,6 @@ var _a;
       const m = { id: "v" + Date.now().toString(36), d: date, a, ...k ? { k } : {}, ...z, ...!z.ty && isInv(b) ? { ty: "i", ik: "Mutual fund" } : {}, b, t: tdy() };
       howTo2(m, () => {
         set.mv = put1(set.mv, m);
-        set.mvb = L.includes(b) ? b : set.mvb;
         copyAmt(a);
         store.settings().catch((e) => toast2(why(e)));
         draw2();
@@ -947,16 +979,8 @@ var _a;
     d.querySelectorAll("[data-bapp]").forEach((q) => {
       q.onclick = () => go(q.dataset.bapp);
     });
-    $("bkg").onclick = () => {
-      const v = $("bkn").value.trim();
-      if (!v) {
-        $("bkn").focus();
-        return toast2("Type a name or a website.");
-      }
-      const n = addPlace2(v);
-      if (!L.includes(n) && !demo) set.plc = [.../* @__PURE__ */ new Set([...set.plc || [], n])];
-      go(n);
-    };
+    bkWire2(go, inv);
+    if (!mine3.length) $("bkn").focus();
     $("bkx").onclick = () => d.close();
     if ($("bkc")) $("bkc").onclick = () => {
       if (!demo) {
@@ -970,7 +994,7 @@ var _a;
     const m = mvs().find((x) => x.id === id);
     if (!m) return D().close();
     const bp = BAPP.find((x) => x[0] === m.b), can = bp && (isDroid && bp[1] || isIos && bp[2]), fnd = inRecords2(m), web = webOf(m.b), note2 = m.ty === "i" && BINV[m.b], nof = !can && !web && (isDroid || isIos);
-    const d = dlgv(`<div class="mvh">${bkTile(m.b)}<div><h2>${esc(amt(m.a))} to ${esc(m.b)}</h2><p class="wt">Waiting for proof</p>${m.ty ? `<p class="dim">${m.ty === "f" ? `Fixed until ${dShort(m.end)}` : esc(m.ik)}</p>` : ""}</div></div>${m.old ? "<p>Add a receipt, a screenshot or a statement that shows this amount.</p>" : `<ol class="mvs"><li>${can ? isIos ? `The App Store shows ${esc(m.b)}. Tap Open there, then send the money.` : `Send the money in ${esc(m.b)}.` : `Open ${esc(m.b)} and send the money.`} Paste the amount.</li><li>Take a screenshot of the receipt, or save it.</li><li>Come back here and add it.</li></ol>`}${note2 ? `<p class="dim">${esc(note2[0])}</p>` : ""}${web ? '<p class="dim">Check that the address is correct before you type your password there.</p>' : ""}
+    const d = dlgv(`<div class="mvh">${bkTile(m.b)}<div><h2>${esc(amt(m.a))} to ${esc(m.b)}</h2><p class="wt">Not recorded as saved yet. It stays open until you add proof.</p>${m.ty ? `<p class="dim">${m.ty === "f" ? `Fixed until ${dShort(m.end)}` : esc(m.ik)}</p>` : ""}</div></div>${m.old ? "<p>Add a receipt, a screenshot or a statement that shows this amount.</p>" : `<ol class="mvs"><li>${can ? isIos ? `The App Store shows ${esc(m.b)}. Tap Open there, then send the money.` : `Send the money in ${esc(m.b)}.` : `Open ${esc(m.b)} and send the money.`} Paste the amount.</li><li>Take a screenshot of the receipt, or save it.</li><li>Come back here and add it.</li></ol>`}${note2 ? `<p class="dim">${esc(note2[0])}</p>` : ""}${web ? '<p class="dim">Check that the address is correct before you type your password there.</p>' : ""}
   ${fnd ? `<button type="button" class="fnd" id="mvf"><b>Found in your records</b><span>${esc(amt(fnd.o))}, ${F(fnd.d, { day: "numeric", month: "short" })}, ${esc(payOf(fnd).t)}</span><em>Yes, this is it</em></button>` : ""}
   <button type="button" class="go" onclick="document.getElementById('mvp').click()">Add proof</button><input type="file" id="mvp" accept="image/*,application/pdf,.pdf" hidden><p class="dim" id="mvm" role="status">It should show the amount and that it was saved, such as your savings page or a receipt that says savings. It is read on your phone and not kept.</p>${can ? `<button type="button" id="mvo">Open ${esc(m.b)} again</button>` : ""}${web ? `<button type="button" id="mvw">Open ${esc(m.b)}</button>` : nof ? `<button type="button" id="mvw">Find ${esc(m.b)} in the ${isIos ? "App Store" : "Play Store"}</button>` : ""}${note2 && note2[1] ? '<button type="button" id="mvi">Read about it on their website</button>' : ""}${m.rid ? "" : '<button type="button" id="mva">Change the amount</button>'}<button type="button" id="mvg">How to ${m.ty === "i" ? "invest" : "save"} here</button><button type="button" id="mvl">I will add it later</button><button type="button" class="txt" id="mvn">I did not save it</button>`);
     $("mvp").onchange = (e) => {
@@ -1332,18 +1356,32 @@ var _a;
     const d = D(), on = new Set(set.plc || []);
     let wf = set.wfor || "";
     const s1 = () => {
-      dlgv(`<div class="swh">${amyPic("ab")}<div><h2>Hello${first() ? " " + esc(first()) : ""}! I’m Amy.</h2><p>Let us start with your savings. <b>Where do you save your money?</b></p></div></div><p class="dim">Tap all the ones you use.</p>${bkGroups().map(([t, l]) => `<h3 class="bkh">${t}</h3><div class="bkg">${l.map((b) => `<button type="button" data-plc="${esc(b)}" aria-pressed="${on.has(b)}">${bkTile(b)}<span>${esc(b)}</span></button>`).join("")}</div>`).join("")}<input id="swo" maxlength="80" placeholder="Another one? Type a name or a website" aria-label="Another place"><div class="swf"><button type="button" class="go" id="sw1">Continue</button><button type="button" class="txt" id="sw0">I do not save anywhere yet</button></div>`);
-      d.querySelectorAll("[data-plc]").forEach((b) => {
-        b.onclick = () => {
-          const k = b.dataset.plc;
-          on.has(k) ? on.delete(k) : on.add(k);
-          b.setAttribute("aria-pressed", on.has(k));
-        };
+      dlgv(`<div class="swh">${amyPic("ab")}<div><h2>Hello${first() ? " " + esc(first()) : ""}! I’m Amy.</h2><p>Let us start with your savings. <b>Where do you save your money?</b></p></div></div>${bkBox("Type your bank, savings or investment app", "Start typing the name")}<div class="swp" id="swq"></div><div class="swf"><button type="button" class="go" id="sw1">Continue</button><button type="button" class="txt" id="sw0">I do not save anywhere yet</button></div>`);
+      const chips2 = () => {
+        $("swq").innerHTML = [...on].map((b) => `<button type="button" class="chp" data-plc="${esc(b)}" aria-label="Remove ${esc(b)}">${esc(b)}${svg("M6 6l12 12M18 6L6 18")}</button>`).join("");
+        d.querySelectorAll("[data-plc]").forEach((b) => {
+          b.onclick = () => {
+            on.delete(b.dataset.plc);
+            chips2();
+          };
+        });
+      }, show = bkWire2((b) => {
+        on.add(b);
+        $("bkn").value = "";
+        show();
+        chips2();
+        $("bkn").placeholder = "Add another, or continue";
       });
+      chips2();
       $("sw1").onclick = () => {
-        const v = $("swo").value.trim();
-        if (v) on.add(addPlace2(v));
-        if (!on.size) return toast2("Tap where you save, or choose the last line.");
+        const v = $("bkn").value.trim();
+        if (v) {
+          const L = bkFind2(v);
+          if (bkSame(v)) on.add(bkSame(v));
+          else if (siteOf2(v) || !L.length) on.add(addPlace2(v));
+          else return toast2("Tap your bank or app from the suggestions.");
+        }
+        if (!on.size) return toast2("Type where you save, or choose the last line.");
         s2();
       };
       $("sw0").onclick = () => {
@@ -2439,7 +2477,7 @@ Keep it private.
     };
     D().showModal();
   }, forgot2 = function() {
-    D().innerHTML = `<div class="stackv"><h2>Forgot your password?</h2><p>First, check the passwords saved in your phone or browser. It may be there.</p>${auth.r ? `<form class="stackv" id="ff"><label>Recovery code<input id="fc" autocapitalize="characters" autocomplete="off" placeholder="ABCD-EFGH-…" required></label>${passBox("fp", "New password, at least 8 characters", "new-password")}${showBox}<p class="bad" role="alert" id="fe"></p><button class="go">Set a new password</button></form>` : ""}<details><summary><span>No recovery code?</span></summary><p>Without the password or the code, nobody can open these records. You can start again, which deletes the records on this device. If you have a backup file, you can restore it afterwards.</p><button class="bad" id="fy">Delete and start again</button></details><button id="fn">Go back</button></div>`;
+    D().innerHTML = `<div class="stackv"><h2>Forgot your password?</h2><p>First, check the passwords saved in your phone or browser. It may be there.</p><p class="dim">Need help? Email ${SUPM}. We can’t see your password or your records.</p>${auth.r ? `<form class="stackv" id="ff"><label>Recovery code<input id="fc" autocapitalize="characters" autocomplete="off" placeholder="ABCD-EFGH-…" required></label>${passBox("fp", "New password, at least 8 characters", "new-password")}${showBox}<p class="bad" role="alert" id="fe"></p><button class="go">Set a new password</button></form>` : ""}<details><summary><span>No recovery code?</span></summary><p>Without the password or the code, nobody can open these records. You can start again, which deletes the records on this device. If you have a backup file, you can restore it afterwards.</p><button class="bad" id="fy">Delete and start again</button></details><button id="fn">Go back</button></div>`;
     $("fn").onclick = () => D().close();
     $("fy").onclick = async () => {
       const d = await idb;
@@ -2664,7 +2702,7 @@ Keep it private.
   }, vMore2 = function() {
     const T = { list: ["Transactions", "Search and correct"], ask: ["Ask Amy", "Your transactions or the app"], stm: ["Get statements", "OPay, PalmPay and more"], rem: ["Reminders", "Messages and alarms"], les: ["Money lessons", "Learn and make a plan"], inv: ["Invest and learn", "Rates and courses"], abr: ["Study abroad", "Save for an MSc"], fx: ["Trader book", "Clients and my trades"], occ: ["Special Moments", "Ideas and prices"] };
     return `<div class="stackv">${vGrow2()}
-  <h2 class="shead g-h">${hbad("chat")}HELP DESK</h2><section class="panel mlist"><button class="todo amyr" data-tab="ask">${amyPic("ab")}<span><b>Ask Amy</b><span class="dim">TRUESAVINGS AI Assistant on Duty 24/7</span></span>${svg("M9 5l7 7-7 7")}</button>${howUrl() ? `<a class="todo" href="${esc(howUrl())}" target="_blank" rel="noopener">${tile("up", "i2")}<span><b>Watch how to use it</b></span></a>` : ""}</section>${window.PWA ? `<h2 class="shead g-s">${hbad("send")}SHARE WITH FRIENDS</h2><section class="panel mlist">${rowBtn("gift", "i8", "Share customized card", "With your friend’s name on it", 'data-act="friend"')}${rowBtn("send", "i2", "Share link", "Send it to anyone", 'data-act="share"')}</section><h2 class="shead g-u">${hbad("down")}SOFTWARE UPDATE</h2><section class="panel mlist">${rowBtn("down", "i1", "Click for Updates", `v${VER}.0`, 'data-act="checkver"')}${canGet() ? rowBtn("phone", "i3", "Get the app", "Install on this device", 'data-act="getapp"') : ""}</section>` : ""}
+  <h2 class="shead g-h">${hbad("chat")}HELP DESK</h2><section class="panel mlist"><button class="todo amyr" data-tab="ask">${amyPic("ab")}<span><b>Ask Amy</b><span class="dim">TRUESAVINGS AI Assistant on Duty 24/7</span></span>${svg("M9 5l7 7-7 7")}</button>${howUrl() ? `<a class="todo" href="${esc(howUrl())}" target="_blank" rel="noopener">${tile("up", "i2")}<span><b>Watch how to use it</b></span></a>` : ""}${supRow()}</section>${window.PWA ? `<h2 class="shead g-s">${hbad("send")}SHARE WITH FRIENDS</h2><section class="panel mlist">${rowBtn("gift", "i8", "Share customized card", "With your friend’s name on it", 'data-act="friend"')}${rowBtn("send", "i2", "Share link", "Send it to anyone", 'data-act="share"')}</section><h2 class="shead g-u">${hbad("down")}SOFTWARE UPDATE</h2><section class="panel mlist">${rowBtn("down", "i1", "Click for Updates", `v${VER}.0`, 'data-act="checkver"')}${canGet() ? rowBtn("phone", "i3", "Get the app", "Install on this device", 'data-act="getapp"') : ""}</section>` : ""}
   <h2 class="shead g-a">${hbad("user")}ACCOUNT</h2><button class="prof" data-tab="rec">${ava(60)}<span><b>${mine2() ? esc(mine2()) : "Add your name and photo"}</b><span class="dim">Profile and settings</span></span>${svg("M9 5l7 7-7 7")}</button>
   <div style="padding:14px 0"><span class="lgw dk mid">${logo(44)}</span></div></div>`;
   }, invSheet2 = function(i) {
@@ -3477,7 +3515,7 @@ Keep it private.
   }, vPay2 = function() {
     return `<div class="stackv" style="max-width:480px;margin:auto"><section class="hero stackv"><p class="f">One payment. No monthly fee.</p><p class="big num">₦${PAY.price.toLocaleString("en-GB")}</p><p>See where your money goes each week, know what to save, plan gifts and goals. Works offline once you have paid.</p></section>
   ${payMsg ? `<p class="ask" role="status">${esc(payMsg)}</p>` : ""}<form class="panel stackv" id="payf"><label>Your email, for the receipt<input type="email" id="pe" autocomplete="email" required></label><button class="go">Pay ₦${PAY.price.toLocaleString("en-GB")}</button><p class="dim">You pay on Paystack’s secure page by card, transfer or USSD. This app never sees your card details.</p></form>
-  <form class="panel stackv" id="payr"><h2 style="margin:0">Already paid?</h2><label>Payment reference, from your receipt<input id="pr" autocapitalize="off" required></label><button>Unlock</button></form>${PAY.support ? `<p class="dim">Problem with a payment? ${esc(PAY.support)}</p>` : ""}</div>`;
+  <form class="panel stackv" id="payr"><h2 style="margin:0">Already paid?</h2><label>Payment reference, from your receipt<input id="pr" autocapitalize="off" required></label><button>Unlock</button></form><p class="dim">Problem with a payment? ${esc(PAY.support || SUPM)}</p></div>`;
   }, whenOf2 = function(q) {
     const t = isoOf(/* @__PURE__ */ new Date()), m = t.slice(0, 7) + "-01", y = t.slice(0, 4);
     let k;
@@ -3597,6 +3635,7 @@ Keep it private.
       const k = /pound/.test(s) ? "GBP" : /euro/.test(s) ? "EUR" : "USD";
       return { a: `The app uses ₦${rateOf(k).toLocaleString("en-GB")} for ${{ GBP: "one pound", EUR: "one euro", USD: "one dollar" }[k]} to work out costs. It is a guide, not today’s bank rate, so check your bank before you pay.`, from: checked() };
     }
+    if (/\b(contact|customer (care|service)|complain(t)?|support|helpline)\b/.test(s)) return { a: `Email ${SUPM}. You can also open Grow and tap Contact support. Please don’t send your password, PIN or card details.`, p: "more" };
     if (/\b(avatar|profile (photo|picture)|my (photo|picture|name))\b/.test(s) && /\b(change|add|set|edit|remove|update|how)\b|avatar/.test(s)) return { a: "You can change your avatar, photo and name in Profile and settings.", p: "rec" };
     if (/\b(colou?r|theme|dark mode|light mode|currency)\b/.test(s)) return { a: "Tap the round ₦ button at the top of Home. You can change the currency and the look there.", p: "home" };
     if (/\b(update|version)\b/.test(s) && !/savings/.test(s)) return { a: "Open Grow and scroll to Software Update. It shows your version, and Click for Updates checks for a new one.", p: "more" };
@@ -4203,7 +4242,7 @@ Keep it private.
     });
     return m;
   };
-  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, move = move2, drift = drift2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, jobGuess = jobGuess2, jobMoney = jobMoney2, jobOffer = jobOffer2, jobAsk = jobAsk2, jobPlan = jobPlan2, jobDone = jobDone2, jobCard = jobCard2, saveCard = saveCard2, vHome = vHome2, weekBox = weekBox2, savedSay = savedSay2, toKnow = toKnow2, vHome1 = vHome12, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, ideas = ideas2, koloGuide = koloGuide2, savAll = savAll2, savedPanel = savedPanel2, addPf = addPf2, savList = savList2, markSaved = markSaved2, firstSave = firstSave2, commaIn = commaIn2, goBank = goBank2, keptIn = keptIn2, pickBank = pickBank2, waiting = waiting2, editAmt = editAmt2, inRecords = inRecords2, mvAuto = mvAuto2, moneyIn = moneyIn2, datesIn = datesIn2, judge = judge2, askStill = askStill2, took = took2, checkFirst = checkFirst2, checkMark = checkMark2, scoreCard = scoreCard2, sharedIn = sharedIn2, payDay = payDay2, weeksRow = weeksRow2, weekAsk = weekAsk2, nudgeDue = nudgeDue2, nudgeCard = nudgeCard2, ndSkip = ndSkip2, calEv = calEv2, calAdd = calAdd2, calWire = calWire2, savWel = savWel2, siteOf = siteOf2, addPlace = addPlace2, tyWire = tyWire2, tyRead = tyRead2, invGo = invGo2, invPanel = invPanel2, invOne = invOne2, fixOne = fixOne2, howTo = howTo2, repOf = repOf2, repSay = repSay2, repCard = repCard2, repMail = repMail2, repShare = repShare2, repDue = repDue2, repPop = repPop2, setEnd = setEnd2, goalSync = goalSync2, savPick = savPick2, savUp = savUp2, offSav = offSav2, saveForm = saveForm2, savRem = savRem2, vAdd = vAdd2, onPaper = onPaper2, flat = flat2, tilt = tilt2, lineOf = lineOf2, leanOf = leanOf2, agree = agree2, bookReview = bookReview2, vCheck = vCheck2, pasteBox = pasteBox2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, anaCats = anaCats2, budCard = budCard2, vAna = vAna2, sexSheet = sexSheet2, gtabs = gtabs2, vGrow = vGrow2, friendCard = friendCard2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, courseFind = courseFind2, courseSay = courseSay2, investSay = investSay2, abroadSay = abroadSay2, giftSay = giftSay2, plainSay = plainSay2, knows = knows2, listAsk = listAsk2, listBox = listBox2, listCheck = listCheck2, listResult = listResult2, listAct = listAct2, listGuide = listGuide2, chatter = chatter2, sums = sums2, budgetSay = budgetSay2, monthSay = monthSay2, recordAsk = recordAsk2, skills = skills2, amySay = amySay2, helpAct = helpAct2, amyHi = amyHi2, vAsk = vAsk2, review = review2, catPick = catPick2, billsLeft = billsLeft2, billCard = billCard2, bankOther = bankOther2, payFacts = payFacts2, madeOf = madeOf2, madeGo = madeGo2, fixOld = fixOld2, rvBank = rvBank2, rvRow = rvRow2, rvGroups = rvGroups2, edit = edit2, sampleData = sampleData2;
+  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, move = move2, drift = drift2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, jobGuess = jobGuess2, jobMoney = jobMoney2, jobOffer = jobOffer2, jobAsk = jobAsk2, jobPlan = jobPlan2, jobDone = jobDone2, jobCard = jobCard2, saveCard = saveCard2, vHome = vHome2, weekBox = weekBox2, savedSay = savedSay2, toKnow = toKnow2, vHome1 = vHome12, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, ideas = ideas2, koloGuide = koloGuide2, savAll = savAll2, savedPanel = savedPanel2, addPf = addPf2, savList = savList2, markSaved = markSaved2, firstSave = firstSave2, commaIn = commaIn2, goBank = goBank2, keptIn = keptIn2, near = near2, bkFind = bkFind2, bkWire = bkWire2, pickBank = pickBank2, waiting = waiting2, editAmt = editAmt2, inRecords = inRecords2, mvAuto = mvAuto2, moneyIn = moneyIn2, datesIn = datesIn2, judge = judge2, askStill = askStill2, took = took2, checkFirst = checkFirst2, checkMark = checkMark2, scoreCard = scoreCard2, sharedIn = sharedIn2, payDay = payDay2, weeksRow = weeksRow2, weekAsk = weekAsk2, nudgeDue = nudgeDue2, nudgeCard = nudgeCard2, ndSkip = ndSkip2, calEv = calEv2, calAdd = calAdd2, calWire = calWire2, savWel = savWel2, siteOf = siteOf2, addPlace = addPlace2, tyWire = tyWire2, tyRead = tyRead2, invGo = invGo2, invPanel = invPanel2, invOne = invOne2, fixOne = fixOne2, howTo = howTo2, repOf = repOf2, repSay = repSay2, repCard = repCard2, repMail = repMail2, repShare = repShare2, repDue = repDue2, repPop = repPop2, setEnd = setEnd2, goalSync = goalSync2, savPick = savPick2, savUp = savUp2, offSav = offSav2, saveForm = saveForm2, savRem = savRem2, vAdd = vAdd2, onPaper = onPaper2, flat = flat2, tilt = tilt2, lineOf = lineOf2, leanOf = leanOf2, agree = agree2, bookReview = bookReview2, vCheck = vCheck2, pasteBox = pasteBox2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, anaCats = anaCats2, budCard = budCard2, vAna = vAna2, sexSheet = sexSheet2, gtabs = gtabs2, vGrow = vGrow2, friendCard = friendCard2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, courseFind = courseFind2, courseSay = courseSay2, investSay = investSay2, abroadSay = abroadSay2, giftSay = giftSay2, plainSay = plainSay2, knows = knows2, listAsk = listAsk2, listBox = listBox2, listCheck = listCheck2, listResult = listResult2, listAct = listAct2, listGuide = listGuide2, chatter = chatter2, sums = sums2, budgetSay = budgetSay2, monthSay = monthSay2, recordAsk = recordAsk2, skills = skills2, amySay = amySay2, helpAct = helpAct2, amyHi = amyHi2, vAsk = vAsk2, review = review2, catPick = catPick2, billsLeft = billsLeft2, billCard = billCard2, bankOther = bankOther2, payFacts = payFacts2, madeOf = madeOf2, madeGo = madeGo2, fixOld = fixOld2, rvBank = rvBank2, rvRow = rvRow2, rvGroups = rvGroups2, edit = edit2, sampleData = sampleData2;
   const $ = (id) => document.getElementById(id), S = Statement;
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const PDFJS = window.PWA ? "" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -4769,7 +4808,7 @@ Keep it private.
   const dGap = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5, NOFOR = "Not sorted yet";
   const SVX = /piggy ?vest|piggytech|cowry ?wise|safe ?lock|safe ?box|rise ?vest|\bbamboo\b|\btrove\b|\bchaka\b|\bi-?invest|\binvest(ment|ments|ed|ing)?\b|\bauto[- ]?sav|\bowealth\b|\bvault\b|\bfixed\b|\bkolo\b|\bstash\b|\bsav(ed|ing|ings)\b|save ?(\+|and|&) ?spend|spend ?(\+|and|&) ?save|treasury|\bt-?bills?\b|money market|mutual fund|\bfunds?\b.{0,12}\bunits?\b|\btarget (sav|plan)|\besusu\b|\bajo\b/i;
   const savSign = (t, b = "") => {
-    const s = String(t || "").replace(/\bsavings?\s*(bank\s*)?(account|accounts|acct?|a\/c)\b/gi, " ").replace(/\b(account|acct?|a\/c)\s*(type|name)?\s*[:\-]?\s*savings?\b/gi, " ").replace(/\bsaved?\s+(as|to|the|this|your)?\s*(beneficiar\w*|recipients?|receipts?|images?|gallery|photos?|device|cards?|pdf)\b/gi, " ").replace(/\b(beneficiary|receipt|image|picture)\s+saved\b/gi, " ").replace(/\bsavings? (on|in) (fees|charges)\b/gi, " ");
+    const s = String(t || "").replace(/\bsavings?[ \t]*(bank[ \t]*)?(account|accounts|acct?|a\/c)\b/gi, " ").replace(/\b(account|acct?|a\/c)[ \t]*(type|name)?[ \t]*[:\-]?[ \t]*savings?\b/gi, " ").replace(/\bsaved?[ \t]+(as|to|the|this|your)?[ \t]*(beneficiar\w*|recipients?|receipts?|images?|gallery|photos?|device|cards?|pdf)\b/gi, " ").replace(/\b(beneficiary|receipt|image|picture)[ \t]+saved\b/gi, " ").replace(/\bsavings? (on|in) (fees|charges)\b/gi, " ");
     const q = BAPP.find((x) => x[0] === b), own = b && !/\bbank\b/i.test(b) && (!q || q[3] !== "b") && !["OPay", "PalmPay", "Kuda", "Moniepoint", "FairMoney"].includes(b);
     return SVX.test(s) || !!own && s.toLowerCase().replace(/\s/g, "").includes(b.toLowerCase().replace(/\s/g, ""));
   };
@@ -4848,6 +4887,15 @@ Keep it private.
     return d;
   };
   const forK = (k) => k ? ` for ${esc(k)}` : "";
+  const BALI = { GTBank: ["gtb", "gt bank", "guaranty trust", "gtco"], "Wema Bank (ALAT)": ["alat", "wema"], "First Bank": ["fbn", "firstmobile"], UBA: ["united bank for africa"], "UBA RedApp": ["redapp", "red app"], FCMB: ["first city monument bank"], "Standard Chartered": ["sc mobile", "stanchart", "chartered"], "Stanbic IBTC": ["ibtc"], Moniepoint: ["monie point", "teamapt"], PiggyVest: ["piggy bank", "piggybank", "pocketapp"], OPay: ["opera pay"], "Access Bank": ["diamond bank"], Risevest: ["rise"], Raenest: ["geegpay"], Kuda: ["kuda bank"] };
+  const bnm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const bkBox = (l, ph) => `<label>${l}<input id="bkn" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${ph}"></label><div class="sgl" id="bks" role="listbox" aria-label="Suggestions" aria-live="polite"></div>`;
+  const bkSame = (v) => [...set.plc || [], ...BAPP.map((x) => x[0])].find((b) => bnm(b) === bnm(v)) || "";
+  const bkMine = () => {
+    const L = BAPP.map((x) => x[0]);
+    return [.../* @__PURE__ */ new Set([set.mvb, ...set.plc || [], ...provs().filter((m) => m.pf).map((m) => m.b).reverse(), ...Object.values(set.banks || {}), ...rows().slice(0, 400).map((q) => q.bk)])].filter((b) => b && b !== CASHB && (L.includes(b) || (set.plc || []).includes(b))).slice(0, 8);
+  };
+  const bkQuick = (l) => l.length ? `<h3 class="bkh">Your banks and apps</h3><div class="bkg">${l.map((b) => `<button type="button" data-bapp="${esc(b)}">${bkTile(b)}<span>${esc(b)}</span></button>`).join("")}</div>` : "";
   const usedIds = () => new Set(provs().map((s) => s.pid).filter(Boolean));
   let mvBusy = 0, marked = "";
   async function proofText(f, tell) {
@@ -4924,6 +4972,10 @@ Keep it private.
   async function proven(m, how, r) {
     if (!mvs().some((x) => x.id === m.id)) return;
     set.mv = mvs().filter((x) => x.id !== m.id);
+    if (m.b && m.b !== CASHB) {
+      set.plc = [.../* @__PURE__ */ new Set([m.b, ...set.plc || []])].slice(0, 20);
+      set.mvb = m.b;
+    }
     const I9 = m.ty === "i";
     if (I9) set.inv = put1(set.inv, { id: m.id, d: r ? r.d : m.d, a: m.a, ik: m.ik, b: m.b, pd: tdy(), ...how });
     else set.saved = put1(set.saved, { id: m.id, ...m.ty ? { ty: m.ty, end: m.end, ...m.ir ? { ir: m.ir } : {} } : {}, d: r ? r.d : m.d, a: m.a, ...m.k ? { k: m.k } : {}, b: m.b, pd: tdy(), ...how });
@@ -5633,7 +5685,7 @@ From my TRUESAVINGS app`;
       comeIn();
     }, calm() ? 700 : 1500);
   }
-  const VER = 74;
+  const VER = 76;
   async function checkVer() {
     toast2("Checking…");
     try {
@@ -6467,6 +6519,19 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       draw2();
     }
   }
+  const SUPM = "truesavingssupport@gmail.com", supUrl = () => "mailto:" + SUPM + "?subject=" + encodeURIComponent("TRUESAVINGS support") + "&body=" + encodeURIComponent(`What went wrong?
+
+
+App version ${VER}, ${isIos ? "iPhone" : isDroid ? "Android" : "computer"}
+Please do not send your password, PIN, card details or recovery code.`);
+  const supRow = () => `<a class="todo" style="text-decoration:none;color:inherit" href="${esc(supUrl())}" id="supm">${tile("chat", "i7")}<span><b>Contact support</b><span class="dim">${SUPM}</span></span>${svg("M9 5l7 7-7 7")}</a>`;
+  document.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest("#supm")) try {
+      navigator.clipboard.writeText(SUPM).then(() => toast2("Opening your email. The address is copied too."), () => {
+      });
+    } catch {
+    }
+  });
   const PAGES = { more: "Grow", home: "Home", ana: "Analysis", list: "Transactions", add: "Add records", save: "Budget and savings", inv: "Invest and learn", abr: "Study abroad", occ: "Special Moments", rem: "Reminders", fx: "Trader book", stm: "Get your statements", rec: "Profile and settings" };
   const CW = { "Food and groceries": /\b(food|groceries|eating|restaurants?|shoprite)\b/, "Transport and fuel": /\b(transport|fuel|petrol|uber|bolt|taxi)\b/, "Airtime and data": /\b(airtime|data|mtn|glo|airtel)\b/, "Electricity and bills": /\b(electricity|light|nepa|bills?|dstv)\b/, "Bank charges": /\b(bank charges?|charges|bank fees?|levy|stamp duty)\b/, "Cash withdrawal": /\b(cash|atm|withdrawals?|withdrew)\b/, "Rent and housing": /\b(rent|housing)\b/, "Health": /\b(health|hospital|pharmacy|drugs)\b/, "Subscriptions": /\b(subscriptions?|netflix)\b/, "Shopping": /\b(shopping|jumia|clothes)\b/, "Transfers to people": /\b(transfers?|sent to people)\b/, "Giving and family": /\b(tithe|offering|giving|church)\b/, "Tax and government": /\b(tax|passport|government)\b/, "Betting and games": /\b(bet|betting|bets|games)\b/, "Hair and beauty": /\b(hair|salon|beauty|barber)\b/, "Outings and hotels": /\b(hotels?|outings?|cinema)\b/ };
   const askUrl = window.PWA && typeof CONFIG !== "undefined" && /^https:\/\//.test(CONFIG.askServer || "") ? CONFIG.askServer.replace(/\/$/, "") : "";
