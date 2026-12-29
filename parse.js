@@ -1043,9 +1043,20 @@ const Who = (() => {
     return best ? best[0] : "";
   }
   const many = (t, q, n) => (t.match(q) || []).length >= n;
+  const heads = (L) => {
+    for (let i = 0; i < Math.min(L.length, 70); i++) {
+      const t = " " + L.slice(i, i + 4).join(" ").toLowerCase().replace(/[^a-z]+/g, " ") + " ", has = (...w) => w.every((x) => t.includes(" " + x + " ")), n = (w) => t.split(" " + w + " ").length - 1;
+      if (!/ (debit|debits|money) /.test(t)) continue;
+      if (has("trans", "time", "after", "debit", "credit", "balance")) return "OPay";
+      if (has("originating", "branch", "remarks", "debits", "credits")) return "GTBank";
+      if (t.includes(" money ") && has("money", "in", "out", "category", "description", "balance", "from")) return "Kuda";
+      if (has("money", "in", "out", "detail", "transaction", "id") && !has("balance")) return "PalmPay";
+    }
+    return "";
+  };
   const layout = (t) => many(t, /(DEBIT|CREDIT)_0\b/gi, 2) ? "Moniepoint" : /money in/i.test(t) && /money out/i.test(t) && /to ?\/ ?from/i.test(t) && /category/i.test(t) ? "Kuda" : /originating branch/i.test(t) && /remarks/i.test(t) || many(t, /\bGTWORLD\b/gi, 3) ? "GTBank" : many(t, /\bo-?wealth\b/gi, 2) || /trans\. ?time/i.test(t) && /balance after/i.test(t) || /opay (wallet|digital)|\bo-?wealth balance which/i.test(t) ? "OPay" : /palmpay (has accepted|limited|account statement)/i.test(t) || /money in/i.test(t) && /money out/i.test(t) && /transaction detail/i.test(t) && /transaction id/i.test(t) ? "PalmPay" : "";
   function ofStatement(lines, file) {
-    const J = lines.join(" ").replace(/\s+/g, " "), w = layout(J);
+    const J = lines.join(" ").replace(/\s+/g, " "), w = layout(J) || heads(lines);
     if (w) return w;
     const hd = [...new Set(lines.slice(0, 4).filter((l) => !/\d{4,}.*\d[.,]\d\d/.test(l)).map((l) => (SURE.find((b) => b[1].test(l)) || [])[0]).filter(Boolean))];
     if (hd.length === 1) return hd[0];

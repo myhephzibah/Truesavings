@@ -1,6 +1,6 @@
 // Saves the app on the device so it opens with no internet.
 // When you change any file, change the version so every device picks it up.
-const CACHE = 'my-spending-v65';
+const CACHE = 'my-spending-v71';
 const FILES = ['./', 'app.js', 'parse.js', 'content.js', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'pdf.min.js', 'pdf.worker.min.js', 'christmas.png', 'newyear.png'];
 
@@ -51,9 +51,15 @@ async function say(m, daily) {
   let title = m.title.replace('{name}', n); if (!n) { title = m.title.replace(/^\{name\}, /, '').replace(', {name}', ''); title = title[0].toUpperCase() + title.slice(1); }
   return self.registration.showNotification(title, { body: m.body, ...(m.image ? { image: m.image } : {}), icon: 'icon-192.png', badge: 'icon-192.png', tag: 'daily', data: './' });
 }
-self.addEventListener('push', e => e.waitUntil(say(words(), true)));
+// On the day a weekly savings check is due, and every third day until it is answered, the message asks about it
+async function todays() {
+  const r = await (await caches.open('ts-messages')).match('check'), d = r && await r.text(), n = d ? Math.floor((Date.now() - Date.parse(d)) / 864e5) : -1;
+  try { const u = await (await caches.open('ts-messages')).match('due'), j = u && await u.json(), z = new Date(), t = z.getFullYear() + '-' + String(z.getMonth() + 1).padStart(2, '0') + '-' + String(z.getDate()).padStart(2, '0'); if (j && j.d === t) return say({ title: '{name}, today is your savings day', body: (j.k ? j.k + ' is waiting. ' : '') + 'Open TRUESAVINGS and save before you spend.' }, true); } catch {}
+  return say(n >= 0 && n % 3 === 0 ? { title: '{name}, is your savings still there?', body: 'It is time for your weekly savings check. Please do not break it. Open TRUESAVINGS and show it is still there.' } : words(), true);
+}
+self.addEventListener('push', e => e.waitUntil(todays()));
 self.addEventListener('periodicsync', e => {
-  if (e.tag === 'daily') e.waitUntil((async () => { const h = new Date().getHours(), r = await (await caches.open('ts-messages')).match('last'); if (h >= 6 && h < 22 && (!r || await r.text() !== new Date().toDateString())) await say(words(), true); })());
+  if (e.tag === 'daily') e.waitUntil((async () => { const h = new Date().getHours(), r = await (await caches.open('ts-messages')).match('last'); if (h >= 6 && h < 22 && (!r || await r.text() !== new Date().toDateString())) await todays(); })());
 });
 self.addEventListener('message', e => { if (e.data === 'christmas') e.waitUntil(say(words('12-25'))); else if (e.data === 'hello') e.waitUntil(say({ title: 'Messages are on', body: 'You will get one message a day with a scripture and a saving step.' })); });
 self.addEventListener('notificationclick', e => {
