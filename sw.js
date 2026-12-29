@@ -1,6 +1,6 @@
 // Saves the app on the device so it opens with no internet.
 // When you change any file, change the version so every device picks it up.
-const CACHE = 'my-spending-v71';
+const CACHE = 'my-spending-v74';
 const FILES = ['./', 'app.js', 'parse.js', 'content.js', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'pdf.min.js', 'pdf.worker.min.js', 'christmas.png', 'newyear.png'];
 
@@ -54,6 +54,7 @@ async function say(m, daily) {
 // On the day a weekly savings check is due, and every third day until it is answered, the message asks about it
 async function todays() {
   const r = await (await caches.open('ts-messages')).match('check'), d = r && await r.text(), n = d ? Math.floor((Date.now() - Date.parse(d)) / 864e5) : -1;
+  try { const u = await (await caches.open('ts-messages')).match('plans'), l = u ? await u.json() : [], z = new Date(), t0 = Date.UTC(z.getFullYear(), z.getMonth(), z.getDate()), p = l.map(x => ({ ...x, n: Math.round((Date.parse(x.by) - t0) / 864e5) })).filter(x => [14, 7, 3, 1, 0, -1, -7].includes(x.n)).sort((a, b) => Math.abs(a.n) - Math.abs(b.n))[0]; if (p) return say({ title: `{name}, ${p.k} ${p.n < 0 ? 'was due ' + (p.n === -1 ? 'yesterday' : 'last week') : 'is due ' + (p.n === 0 ? 'today' : p.n === 1 ? 'tomorrow' : 'in ' + p.n + ' days')}`, body: 'Open TRUESAVINGS to see what is outstanding.' }, true); } catch {}
   try { const u = await (await caches.open('ts-messages')).match('due'), j = u && await u.json(), z = new Date(), t = z.getFullYear() + '-' + String(z.getMonth() + 1).padStart(2, '0') + '-' + String(z.getDate()).padStart(2, '0'); if (j && j.d === t) return say({ title: '{name}, today is your savings day', body: (j.k ? j.k + ' is waiting. ' : '') + 'Open TRUESAVINGS and save before you spend.' }, true); } catch {}
   return say(n >= 0 && n % 3 === 0 ? { title: '{name}, is your savings still there?', body: 'It is time for your weekly savings check. Please do not break it. Open TRUESAVINGS and show it is still there.' } : words(), true);
 }

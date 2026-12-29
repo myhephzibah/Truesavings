@@ -133,6 +133,7 @@ var _a;
     } catch {
     }
   }, draw2 = function() {
+    goalSync2();
     if (set && set.catv !== 3) setTimeout(reSort, 2500);
     setTimeout(jobOffer2, 0);
     setTimeout(fixOld2, 0);
@@ -154,10 +155,10 @@ var _a;
     }
     const all = rows();
     if (all.length) {
-      const last = lastKey(all), first2 = keyOf(all[all.length - 1].d), k = ui.sel[ui.mode];
+      const last = lastK(all), first2 = keyOf(all[all.length - 1].d), k = ui.sel[ui.mode];
       if (!k || k > last || k < first2) ui.sel[ui.mode] = last;
     }
-    const seg = all.length && ["home", "list", "save"].includes(ui.tab) ? `<div class="seg" role="group" aria-label="View by">${[["w", "Week"], ["m", "Month"]].map((m) => `<button data-mode="${m[0]}" aria-pressed="${ui.mode === m[0]}">${m[1]}</button>`).join("")}</div>` : "";
+    const seg = all.length && ["home", "list", "save"].includes(ui.tab) ? ui.tab === "save" ? " " : `<div class="seg" role="group" aria-label="View by">${[["w", "Week"], ["m", "Month"]].map((m) => `<button data-mode="${m[0]}" aria-pressed="${ui.mode === m[0]}">${m[1]}</button>`).join("")}</div>` : "";
     const f = set.plain ? "" : fest(), hi = first() ? { xmas: "Merry Christmas, ", newyear: "Happy New Year, " }[f] || "Hello, " : "";
     const title = SUB[ui.tab] || { home: hi ? esc(hi + first()) : "TRUESAVINGS", ana: "Analysis", add: "Add records", save: "Budget and savings", more: "Grow" }[ui.tab];
     const eye = all.length ? `<button class="eye" data-act="hide" aria-label="${set.hide ? "Show amounts" : "Hide amounts"}">${svg(set.hide ? I.shut : I.eye)}</button>` : "";
@@ -380,7 +381,7 @@ var _a;
       const k = jobOf(r.c);
       by[k] = (by[k] || 0) + r.o;
     }
-    by.save = Math.max(by.save || 0, (set.saved || []).filter((s) => s.d >= j.d).reduce((t, s) => t + s.a, 0));
+    by.save = Math.max(by.save || 0, (set.saved || []).filter((s) => s.pf && s.d >= j.d).reduce((t, s) => t + s.a, 0));
     const free = j.v - jobSum(j.n);
     return `<section class="panel full jc"><div class="row flat sb"><h2>Jobs for your ${esc(amt(j.v))}</h2><button class="txt" data-act="jobedit">Change</button></div>${JOBS.filter((x) => j.n[x[0]] || (by[x[0]] || 0) >= 1).map((x) => {
       const a = j.n[x[0]] || 0, u = by[x[0]] || 0, s = x[0] === "save", o = !s && u > a + 0.5;
@@ -432,7 +433,7 @@ var _a;
     const d = p.spent - p.prev, cmp = !p.hasPrev ? "" : Math.round(d) === 0 ? `Same as the ${u} before` : `${amt(Math.abs(d))} ${d > 0 ? "more" : "less"} than ${p.partial ? "the same days of " : ""}the ${u} before`;
     const rest = p.bud - p.spent, tot = p.spent || 1, reg = regulars2(all).slice(0, 5), top = c.length ? c[0][1] : 1;
     const big = p.list.filter((r) => r.o && !NOT.has(r.c) && (!ui.cat || r.c === ui.cat)).sort((x, y) => y.o - x.o).slice(0, 6);
-    return `<div class="grid g2"><div class="full"><section class="sky sk1"><span class="sheen"></span>${rise(ks.slice(-5).map((q) => to[q] || 0), 2)}${homeTop}<p class="f svl">Saved this month</p><p class="big num svb${amt(p.saved).length > 11 ? " l" : amt(p.saved).length > 8 ? " m" : ""}">${esc(amt(p.saved))}</p><p class="f">${esc(savedSay2(all, p))}</p><button class="go2" data-tab="add">Add your records</button></section>${weekBox2(all, p)}</div>${mvCard()}${rings()}${liveCard2(all, p)}${askAmy()}${foryou()}${jobCard2()}${card2}${late > 7 || deals().some((e) => e.left && e.n0 !== null && e.n0 <= 7) ? todo2(all, wp, late) : ""}${billCard2(all)}${lite2(all, c, tot, top, w, big)}</div>`;
+    return `<div class="grid g2"><div class="full"><section class="sky sk1"><span class="sheen"></span>${rise(ks.slice(-5).map((q) => to[q] || 0), 2)}${homeTop}<p class="f svl">Saved this month</p><p class="big num svb${amt(p.saved).length > 11 ? " l" : amt(p.saved).length > 8 ? " m" : ""}">${esc(amt(p.saved))}</p><button class="go2" data-tab="add">Add your records</button></section>${weekBox2(all, p)}</div>${mvCard()}${rings()}${liveCard2(all, p)}${askAmy()}${foryou()}${jobCard2()}${card2}${late > 7 || deals().some((e) => e.left && e.n0 !== null && e.n0 <= 7) ? todo2(all, wp, late) : ""}${billCard2(all)}${lite2(all, c, tot, top, w, big)}</div>`;
   }, drawPace2 = function(all) {
     const el = $("pace"), p = period2(all, ui.sel.m), cum = (a, b) => {
       const o = [];
@@ -473,16 +474,19 @@ var _a;
         due[m] = (due[m] || 0) + r.i * rate / 100 / sp;
       }
     }
-    for (const e of savEv2()) svd[monday(e.d)] = (svd[monday(e.d)] || 0) + e.a;
-    const wk = (s) => ({ s, e: plus(s, 6), due: due[s] || 0, done: svd[s] || 0, now: s === tw, past: s < tw }), weeks = [];
-    for (let s = w || monday(a) <= tw && b >= tw ? monday(a) : a > monday(a) ? plus(monday(a), 7) : a; s <= b; s = plus(s, 7)) weeks.push(wk(s));
-    const cur = weeks.find((x) => x.now), head = cur || { due: weeks.reduce((t, x) => t + x.due, 0), done: weeks.reduce((t, x) => t + x.done, 0) };
+    for (const e of savEv()) svd[monday(e.d)] = (svd[monday(e.d)] || 0) + e.a;
+    const wk = (s) => ({ s, e: plus(s, 6), out: evSum(outEv(s, plus(s, 6))), due: due[s] || 0, done: svd[s] || 0, now: s === tw, past: s < tw }), weeks = [];
+    for (let s = monday(a); s <= b; s = plus(s, 7)) {
+      const x = wk(s), S2 = s < a ? a : s, E = x.e > b ? b : x.e;
+      weeks.push(w || S2 === s && E === x.e ? x : { ...x, s: S2, e: E, done: savedBetw(S2, E), out: evSum(outEv(S2, E)), due: x.now ? x.due : x.due * days(S2, E) / 7 });
+    }
+    const cur = weeks.some((x) => x.now) ? wk(tw) : void 0, head = cur || { due: weeks.reduce((t, x) => t + x.due, 0), done: weeks.reduce((t, x) => t + x.done, 0) };
     let behind = 0;
     if (cur) for (let j = 1; j <= 4; j++) {
       const x = wk(plus(tw, -7 * j));
       behind += x.due - x.done;
     }
-    const from = cur ? plus(tw, -7 * (sp - 1)) : plus(weeks[0].s, -7 * (sp - 1)), to = cur ? cur.e : weeks[weeks.length - 1].e, src = all.filter((r) => income(r) && r.d >= from && r.d <= to);
+    const from = cur ? plus(tw, -7 * (sp - 1)) : plus(monday(weeks[0].s), -7 * (sp - 1)), to = cur ? cur.e : weeks[weeks.length - 1].e, src = all.filter((r) => income(r) && r.d >= from && r.d <= to);
     const got = all.filter((r) => r.d >= a && r.d <= b && income(r)).reduce((t, r) => t + r.i, 0), l4 = all.filter((r) => r.d > plus(all[0].d, -28));
     return { w, a, b, rate, sp, weeks, cur, head, behind: Math.max(0, behind), src, got, in4: sum(l4, "i"), out4: sum(l4, "o") };
   }, vSave2 = function(all) {
@@ -491,45 +495,53 @@ var _a;
     const q = plan2(all), sv = sbudW();
     if (sv) {
       for (const x of q.weeks) if (!x.past) x.due = sv;
-      if (q.cur) q.head = { ...q.head, due: sv };
+      if (q.cur) {
+        q.head = { ...q.head, due: sv };
+        q.cur.due = sv;
+      }
     }
-    const D2 = (s, e) => `${F(s, { day: "numeric", month: "short" })} to ${F(e, { day: "numeric", month: "short" })}`, h = q.head, left = Math.max(0, h.due - h.done), n = q.src.length, unit = q.w ? "week" : "month";
+    const D2 = (s, e) => s === e ? F(s, { day: "numeric", month: "short" }) : `${F(s, { day: "numeric", month: "short" })} to ${F(e, { day: "numeric", month: "short" })}`, h = q.head, left = Math.max(0, h.due - h.done), n = q.src.length, unit = q.w ? "week" : "month";
     const need = needOf(), needs = need.reduce((t, g) => t + g.per, 0);
     const free = q.in4 - q.out4, want = q.in4 * q.rate / 100, fits = free >= want;
-    return `<div class="grid g2">${budCard2(q)}<section class="svc hero full"><p class="svh">Target savings</p>${h.due >= 1 ? `<div class="meter"><i style="width:${Math.min(100, h.done / h.due * 100)}%"></i></div>` : ""}<p>${q.cur ? h.done ? `<b>${esc(amt(h.done))} saved this week.</b> ` : "Nothing saved this week yet. " : `You saved <b>${esc(amt(h.done))}</b> that ${unit}. `}${h.due >= 1 ? q.cur ? left >= 1 ? (h.done && hasPlan() ? `${esc(amt(left))} to go. ` : "") + (h.done ? planSay(h.due) : planSay(h.due).replace(" this week", "")) : `Well done. You reached ${hasPlan() ? "your plan of" : "the suggested"} ${esc(amt(h.due))}.` : `${hasPlan() ? "Your plan was" : "We suggested"} ${esc(amt(h.due))}.` : "The app suggests an amount when money comes in."}</p><div class="row"><button class="sb1" data-act="saved">Update savings</button><button class="sb2" data-act="splan">${sv ? "Change my plan" : "Make a plan"}</button></div>${h.due >= 1 ? `<p class="sml">${sv ? `From your savings budget of ${esc(amt(sbudM()))} a month.` : `${q.rate}% of what you received, from ${n} payment${n > 1 ? "s" : ""} in, spread over ${q.sp === 1 ? "one week" : q.sp + " weeks"}.`}</p>` : ""}</section>${scoreCard2()}${remRow()}
-  <div class="col">${savedPanel2(q.a, q.b, q.w, q.cur ? q.w ? "this week" : "this month" : "that " + unit)}${sv ? "" : `<section class="panel stackv"><h2 style="margin:0">${hasPlan() ? "Your plan" : "Make it your own plan"}</h2>${hasPlan() ? "" : '<p class="dim">This is only a suggestion. Change it to suit you, or keep it as it is.</p>'}<label>Share of all money received to save: <b id="ratev" style="color:var(--ink);font-size:20px">${q.rate}%</b><input type="range" id="rate" min="1" max="60" value="${q.rate}"></label>
+    return `<div class="grid g2">${budCard2(q)}<section class="svc hero full"><p class="svh">Target savings</p>${h.due >= 1 ? `<div class="meter"><i style="width:${Math.min(100, h.done / h.due * 100)}%"></i></div>` : ""}<p>${q.cur ? h.done ? `<b>${esc(amt(h.done))} saved this week.</b> ` : "Nothing saved this week yet. " : `You saved <b>${esc(amt(h.done))}</b> that ${unit}. `}${h.due >= 1 ? q.cur ? left >= 1 ? (h.done && hasPlan() ? `${esc(amt(left))} to go. ` : "") + (h.done ? planSay(h.due) : planSay(h.due).replace(" this week", "")) : `Well done. You reached ${hasPlan() ? "your plan of" : "the suggested"} ${esc(amt(h.due))}.` : `${hasPlan() ? "Your plan was" : "We suggested"} ${esc(amt(h.due))}.` : "The app suggests an amount when money comes in."}</p><div class="row"><button class="sb1" data-act="saved">Update savings</button><button class="sb2" data-act="goal">New savings plan</button></div>${h.due >= 1 ? `<p class="sml">${sv ? `Your savings plans need ${esc(amt(sbudM()))} a month.` : `${q.rate}% of what you received, from ${n} payment${n > 1 ? "s" : ""} in, spread over ${q.sp === 1 ? "one week" : q.sp + " weeks"}.`}</p>` : ""}<button class="svl" data-act="splan">${sv ? "Change the amount" : "Set how much to save"}</button></section>${scoreCard2()}${remRow()}
+  <div class="col">${savedPanel2(q.a, q.b, q.w, q.cur ? q.w ? "this week" : "this month" : "that " + unit, !!q.cur)}${sv ? "" : `<section class="panel stackv"><h2 style="margin:0">${hasPlan() ? "Your plan" : "Make it your own plan"}</h2>${hasPlan() ? "" : '<p class="dim">This is only a suggestion. Change it to suit you, or keep it as it is.</p>'}<label>Share of all money received to save: <b id="ratev" style="color:var(--ink);font-size:20px">${q.rate}%</b><input type="range" id="rate" min="1" max="60" value="${q.rate}"></label>
   <label>Spread each payment received over<select id="spread">${[[1, "1 week"], [2, "2 weeks"], [4, "4 weeks"], [8, "8 weeks"]].map((o) => `<option value="${o[0]}" ${o[0] === q.sp ? "selected" : ""}>${o[1]}</option>`).join("")}</select></label>
   ${q.in4 ? `<div class="fact" style="border:0;padding:0">${tile(fits ? "ok" : "warn", fits ? "g" : "w")}<p>In the last 4 weeks of your records you received ${esc(amt(q.in4))} and spent ${esc(amt(q.out4))}. ${fits ? `The ${esc(amt(free))} left covers saving ${q.rate}%.` : free > 0 ? `That leaves ${esc(amt(free))}, enough to save about ${Math.floor(free / q.in4 * 100)}%, not ${q.rate}%.` : "Nothing was left over, so start with a small share or cut some spending."}</p></div>` : ""}</section>
-  <section class="panel stackv" style="padding-block:14px">${hasPlan() ? '<button data-act="planoff">Go back to a suggestion</button>' : `<button class="go" data-act="planon">Make this my plan</button>`}</section>`}<section class="panel"><h2>Week by week</h2>${q.weeks.map((x) => `<button type="button" data-made="w${x.s}/${x.e}" class="wk ${x.now ? "now" : ""}"><span>${D2(x.s, x.e)}${x.now ? ", this week" : ""}</span><b class="num">${esc(amt(x.done))} saved</b><span class="meter"><i style="width:${x.due ? Math.min(100, x.done / x.due * 100) : x.done ? 100 : 0}%"></i></span><span class="dim">${x.due >= 1 ? `${hasPlan() && !(sv && x.past) ? "Plan" : "Suggested"}: ${esc(amt(x.due))}` : "Nothing suggested yet"}</span></button>`).join("")}${q.weeks.some((x) => !x.past && !x.now) && !sv ? '<p class="dim" style="margin-top:10px">Coming weeks rise each time more money comes in.</p>' : ""}</section>
+  <section class="panel stackv" style="padding-block:14px">${hasPlan() ? '<button data-act="planoff">Go back to a suggestion</button>' : `<button class="go" data-act="planon">Make this my plan</button>`}</section>`}<section class="panel"><h2>Week by week</h2>${q.weeks.map((x) => `<button type="button" data-made="w${x.s}/${x.e}" class="wk ${x.now ? "now" : ""}"><span>${D2(x.s, x.e)}${x.now ? ", this week" : ""}</span><b class="num">${esc(amt(x.done))} saved</b><span class="meter"><i style="width:${x.due ? Math.min(100, x.done / x.due * 100) : x.done ? 100 : 0}%"></i></span><span class="dim">${x.due >= 1 ? `${hasPlan() && !(sv && x.past) ? "Plan" : "Suggested"}: ${esc(amt(x.due))}` : "Nothing suggested yet"}${x.out >= 1 ? `. <i class="ou">${esc(amt(x.out))} outstanding</i>` : ""}</span></button>`).join("")}${q.weeks.some((x) => !x.past && !x.now) && !sv ? '<p class="dim" style="margin-top:10px">Coming weeks rise each time more money comes in.</p>' : ""}</section>
   ${sv ? "" : `<section class="panel"><h2>Money received behind this</h2>${q.src.slice(0, 12).map((r) => `<button class="tx" data-id="${esc(r.id)}">${tile("down", "g")}<span><em>${esc(r.x || "No description")}</em><span class="dim">${F(r.d, { day: "numeric", month: "short" })}, adds ${esc(amt(r.i * q.rate / 100 / q.sp))} a week</span></span><b class="num good">${esc(amt(r.i))}</b></button>`).join("")}${n > 12 ? `<p class="dim">And ${n - 12} more.</p>` : ""}${n ? '<p class="dim" style="margin-top:10px">Not really income, such as a move between your own accounts? Tap it and choose Own transfers.</p>' : '<p class="dim">Nothing yet. Add a statement, or record cash you received.</p>'}<button class="txt" data-tab="add">Add money received</button></section>`}</div>
   <div class="col">${targets(need, `${needs > 0 && q.cur ? `<p>${needs > q.cur.due ? `Your targets need <b>${esc(amt(needs))} a week</b>, more than the ${esc(amt(q.cur.due))} planned this week. Raise the share, or move a date.` : `Your targets need <b>${esc(amt(needs))} a week</b>, and this week's plan covers it.`}</p>` : ""}`)}
   <p class="dim">This app plans and tracks. It does not move your money: transfer it yourself in your bank or savings app. Transfers to PiggyVest, Cowrywise and similar are counted as savings from your statement.</p></div></div>`;
   }, budgets2 = function(o0) {
-    const V = "+", B = { ...set.budget || {} }, all = rows(), now = thisMon(), isS = (k) => k[0] === V, nm = (k) => k === "_" ? "All my spending" : isS(k) ? k.slice(1) : k, d = D(), F1 = { w: 52 / 12, m: 1, y: 1 / 12 };
+    const V = "+", B = { ...set.budget || {} }, all = rows(), now = thisMon(), isS = (k) => k[0] === V, isN = (k) => k[0] === "~", gy = (k) => isS(k) ? "v" : isN(k) ? "n" : "s", nm = (k) => k === "_" ? "All my spending" : isS(k) || isN(k) ? k.slice(1) : k, d = D(), F1 = { w: 52 / 12, m: 1, y: 1 / 12 };
     for (const [k, v] of Object.entries(set.sbud || {})) B[V + k] = v;
-    let per = F1[set.bper] ? set.bper : "m", open = o0 === "v" || Object.keys(B).length && Object.keys(B).every(isS) ? "v" : "s", more = {}, typing = "";
-    const m0 = isoOf(/* @__PURE__ */ new Date()).slice(0, 7), ms = [...new Set(all.map((r) => r.d.slice(0, 7)))].filter((m) => m < m0).slice(0, 3), usual = (k) => !isS(k) && ms.length ? spentOf(all.filter((r) => ms.includes(r.d.slice(0, 7))), k) / ms.length : 0, tidy = (v) => {
+    for (const [k, v] of Object.entries(set.ibud || {})) B["~" + k] = v;
+    let per = F1[set.bper] ? set.bper : ui.tab === "save" ? ui.mode : "m", open = o0 === "v" || Object.keys(B).length && Object.keys(B).every(isS) ? "v" : "s", more = {}, typing = "";
+    const m0 = isoOf(/* @__PURE__ */ new Date()).slice(0, 7), ms = [...new Set(all.map((r) => r.d.slice(0, 7)))].filter((m) => m < m0).slice(0, 3), usual = (k) => gy(k) === "s" && ms.length ? spentOf(all.filter((r) => ms.includes(r.d.slice(0, 7))), k) / ms.length : 0, tidy = (v) => {
       const p = v >= 1e5 ? 5e3 : v >= 1e4 ? 1e3 : 100;
       return Math.ceil(v / p) * p;
     };
-    const base = ["Food and groceries", "Transport and fuel", "Rent and housing", "Electricity and bills", "Airtime and data", "School and education", "Giving and family"], rest = cats().filter((k) => !["Money in", OWN, SAVE, ...base].includes(k)), val = (k) => B[k] ? Math.round(B[k] / F1[per]).toLocaleString("en-GB") : "", icon = (k) => k === "_" ? "list" : isS(k) ? saimI(k.slice(1)) : CI[k] || "list", W = () => ({ w: "week", m: "month", y: "year" })[per];
+    const base = ["Food and groceries", "Transport and fuel", "Rent and housing", "Electricity and bills", "Airtime and data", "School and education", "Giving and family"], rest = cats().filter((k) => !["Money in", OWN, SAVE, ...base].includes(k)), val = (k) => B[k] ? Math.round(B[k] / F1[per]).toLocaleString("en-GB") : "", icon = (k) => k === "_" ? "list" : isS(k) ? saimI(k.slice(1)) : isN(k) ? "up" : CI[k] || "list", W = () => ({ w: "week", m: "month", y: "year" })[per];
     const tot = (s) => {
-      const l = Object.keys(B).filter((k) => isS(k) === s);
-      return !s && B._ ? B._ : l.reduce((t, k) => t + (B[k] || 0), 0);
+      const l = Object.keys(B).filter((k) => gy(k) === s);
+      return s === "s" && B._ ? B._ : l.reduce((t, k) => t + (B[k] || 0), 0);
     };
     const find = (i) => [...d.querySelectorAll("[data-b]")].find((x) => x.dataset.b === i);
     const row2 = (k) => {
-      const s = usual(k), u = isS(k) ? evSum(savEv2(m0 + "-01", m0 + "-31").filter((e) => e.k === nm(k))) : spentOf(now, k);
-      return `<div class="bd">${tile(icon(k))}<span><b>${esc(nm(k))}</b><small class="dim">${u ? `${esc(amt(u))} ${isS(k) ? "saved" : "spent"} this month` : isS(k) ? "Nothing saved yet" : "Nothing spent yet"}</small></span><input data-b="${esc(k)}" inputmode="decimal" placeholder="Amount" value="${val(k)}" aria-label="${isS(k) ? "Save for" : "Budget for"} ${esc(nm(k))}"><button type="button" class="x" data-off="${esc(k)}" aria-label="Remove ${esc(nm(k))}">${svg("M6 6l12 12M18 6L6 18")}</button>${s >= 100 && !B[k] ? `<button type="button" class="use" data-use="${esc(k)}">You usually spend ${esc(amt(s / F1[per]))}. Use ${esc(amt(tidy(s / F1[per])))}</button>` : ""}</div>`;
+      var _a2;
+      const s = usual(k), u = isS(k) ? evSum(savEv(m0 + "-01", m0 + "-31").filter((e) => e.k === nm(k))) : isN(k) ? invs().filter((x) => x.ik === nm(k) && x.d.slice(0, 7) === m0).reduce((t, x) => t + x.a, 0) : spentOf(now, k);
+      return `<div class="bd">${tile(icon(k))}<span><b>${esc(nm(k))}</b><small class="dim">${u ? `${esc(amt(u))} ${isS(k) ? "saved" : isN(k) ? "invested" : "spent"} this month` : isS(k) ? "Nothing saved yet" : isN(k) ? "Nothing invested yet" : "Nothing spent yet"}</small></span><input data-b="${esc(k)}" inputmode="decimal" placeholder="Amount" value="${val(k)}" aria-label="${isS(k) ? "Save for" : "Budget for"} ${esc(nm(k))}"><button type="button" class="x" data-off="${esc(k)}" aria-label="Remove ${esc(nm(k))}">${svg("M6 6l12 12M18 6L6 18")}</button>${s >= 100 && !B[k] ? `<button type="button" class="use" data-use="${esc(k)}">You usually spend ${esc(amt(s / F1[per]))}. Use ${esc(amt(tidy(s / F1[per])))}</button>` : ""}${isS(k) ? `<label class="bde">End date<input type="date" data-e="${esc(nm(k))}" value="${(_a2 = Z[nm(k)]) != null ? _a2 : endOf(nm(k))}"></label>` : ""}</div>`;
     };
-    const group = (g, name, icn, line) => {
-      const s = g === "v", on = Object.keys(B).filter((k) => isS(k) === s), L = s ? SAIM.map((x) => V + x[0]) : ["_", ...base, ...rest], n = s ? 7 : 8, off2 = L.slice(0, more[g] ? 99 : n).filter((k) => !(k in B)), up = open === g;
-      return `<section class="bgr"><button type="button" class="bgh" data-grp="${g}" aria-expanded="${up}">${tile(icn, s ? "g" : "")}<span><b>${name}</b><small class="dim">${line}</small></span><b class="num" data-tot="${g}">${tot(s) ? esc(amt(tot(s) / F1[per])) : ""}</b>${svg(up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6")}</button>${up ? `${on.length ? `<div class="budl">${on.map(row2).join("")}</div>` : ""}<div class="picks">${off2.map((k) => `<button type="button" data-on="${esc(k)}">${svg(I[icon(k)] || I.list)}${esc(nm(k))}</button>`).join("")}<button type="button" data-oth="${g}" aria-pressed="${typing === g}">${svg(I.plus)}Others</button>${L.length > n ? `<button type="button" data-all="${g}" class="mr">${more[g] ? "Less" : "More"}</button>` : ""}</div>${typing === g ? `<div class="row flat oth"><input id="oth" maxlength="30" placeholder="${s ? "What are you saving for?" : "Type the category"}" aria-label="${s ? "What are you saving for?" : "Type the category"}"><button type="button" id="othb">Add</button></div>` : ""}` : ""}</section>`;
+    const Z = {}, group = (g, name, icn, line) => {
+      const s = g === "v", iv = g === "n", on = Object.keys(B).filter((k) => gy(k) === g), L = s ? SAIM.map((x) => V + x[0]) : iv ? IKS.filter((x) => x !== "Other").map((x) => "~" + x) : ["_", ...base, ...rest], n = s ? 7 : 8, off2 = L.slice(0, more[g] ? 99 : n).filter((k) => !(k in B)), up = open === g;
+      return `<section class="bgr bg-${g}"><button type="button" class="bgh" data-grp="${g}" aria-expanded="${up}">${tile(icn, s ? "g" : "")}<span><b>${name}</b><small class="dim">${line}</small></span><b class="num" data-tot="${g}">${tot(g) ? esc(amt(tot(g) / F1[per])) : ""}</b>${svg(up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6")}</button>${up ? `${on.length ? `<div class="budl">${on.map(row2).join("")}</div>` : ""}<div class="picks">${off2.map((k) => `<button type="button" data-on="${esc(k)}">${svg(I[icon(k)] || I.list)}${esc(nm(k))}</button>`).join("")}<button type="button" data-oth="${g}" aria-pressed="${typing === g}">${svg(I.plus)}Others</button>${L.length > n ? `<button type="button" data-all="${g}" class="mr">${more[g] ? "Less" : "More"}</button>` : ""}</div>${typing === g ? `<div class="row flat oth"><input id="oth" maxlength="30" placeholder="${s ? "What are you saving for?" : iv ? "Type the investment" : "Type the category"}" aria-label="${s ? "What are you saving for?" : iv ? "Type the investment" : "Type the category"}"><button type="button" id="othb">Add</button></div>` : ""}` : ""}</section>`;
     };
     const show = (focus) => {
       const any = Object.keys(B).length;
+      d.querySelectorAll("[data-e]").forEach((x) => {
+        Z[x.dataset.e] = x.value;
+      });
       d.innerHTML = `<form class="stackv bud"><div><h2>${any ? "Your periodic budget" : "What do you want to budget for?"}</h2><p class="dim">Pick only the ones you want, then type an amount.</p></div><div class="seg bseg" role="group" aria-label="Budget period">${[["w", "Weekly"], ["m", "Monthly"], ["y", "Yearly"]].map((x) => `<button type="button" data-per="${x[0]}" aria-pressed="${per === x[0]}">${x[1]}</button>`).join("")}</div>
-    ${group("s", "Spending", "list", `The most to spend in a ${W()}`)}${group("v", "Savings", "save", `What to put aside in a ${W()}`)}
+    ${group("s", "Spending", "list", `The most to spend in a ${W()}`)}${group("v", "Savings", "save", `What to put aside in a ${W()}`)}${group("n", "Investment", "up", `What to invest in a ${W()}`)}
     ${any ? '<p class="btot"></p>' : ""}${any || Object.keys(set.budget || {}).length || sbudM() ? '<button class="go" id="bs">Save</button>' : ""}<button type="button" id="bx">Close</button></form>`;
       const on = (q, f) => d.querySelectorAll(q).forEach((b) => {
         b.onclick = () => {
@@ -537,12 +549,12 @@ var _a;
           f(b.dataset, b);
         };
       }), sums3 = () => {
-        for (const g of ["s", "v"]) {
-          const e2 = d.querySelector(`[data-tot=${g}]`), t2 = tot(g === "v");
+        for (const g of ["s", "v", "n"]) {
+          const e2 = d.querySelector(`[data-tot=${g}]`), t2 = tot(g);
           e2.textContent = t2 ? amt(t2 / F1[per]) : "";
         }
-        const e = d.querySelector(".btot"), t = tot(false) + tot(true);
-        if (e) e.innerHTML = tot(false) && tot(true) ? `Spending and savings together: <b>${esc(amt(t / F1[per]))}</b> a ${W()}` : "";
+        const e = d.querySelector(".btot"), A3 = [tot("s"), tot("v"), tot("n")], t = A3[0] + A3[1] + A3[2];
+        if (e) e.innerHTML = A3.filter(Boolean).length > 1 ? `All together: <b>${esc(amt(t / F1[per]))}</b> a ${W()}` : "";
       };
       on("[data-per]", (x) => {
         per = x.per;
@@ -577,15 +589,15 @@ var _a;
       if ($("oth")) {
         const add = () => {
           read();
-          const t = $("oth").value.trim().replace(/\s+/g, " ").replace(/^[+_]+/, ""), s = typing === "v", n = t && t[0].toUpperCase() + t.slice(1);
+          const t = $("oth").value.trim().replace(/\s+/g, " ").replace(/^[+_~]+/, ""), s = typing === "v", iv = typing === "n", n = t && t[0].toUpperCase() + t.slice(1);
           if (!n) return $("oth").focus();
-          const was = (s ? [...SAIM.map((x) => x[0]), ...Object.keys(B).filter(isS).map(nm)] : [...cats(), ...Object.keys(B).filter((k2) => !isS(k2))]).find((k2) => k2.toLowerCase() === n.toLowerCase()) || n;
-          if (!s && ["Money in", OWN, SAVE].includes(was)) {
+          const was = (s ? [...SAIM.map((x) => x[0]), ...Object.keys(B).filter(isS).map(nm)] : iv ? [...IKS, ...Object.keys(B).filter(isN).map(nm)] : [...cats(), ...Object.keys(B).filter((k2) => gy(k2) === "s")]).find((k2) => k2.toLowerCase() === n.toLowerCase()) || n;
+          if (!s && !iv && ["Money in", OWN, SAVE].includes(was)) {
             open = "v";
             typing = "";
             return show();
           }
-          const k = s ? V + was : was;
+          const k = s ? V + was : iv ? "~" + was : was;
           if (!(k in B)) B[k] = 0;
           typing = "";
           show(k);
@@ -611,14 +623,32 @@ var _a;
         read();
         const miss = Object.keys(B).find((k) => !B[k]);
         if (miss) {
-          open = isS(miss) ? "v" : "s";
+          open = gy(miss);
           show(miss);
           return toast2(`Type an amount for ${nm(miss)}, or remove it.`);
         }
+        for (const x of d.querySelectorAll("[data-e]")) Z[x.dataset.e] = x.value;
+        const nod = Object.keys(B).filter(isS).map(nm).find((k) => {
+          var _a2;
+          const v = (_a2 = Z[k]) != null ? _a2 : endOf(k);
+          return !v || v !== endOf(k) && v <= tdy();
+        });
+        if (nod && !demo) {
+          open = "v";
+          show();
+          const q = [...d.querySelectorAll("[data-e]")].find((x) => x.dataset.e === nod);
+          if (q) q.focus();
+          return toast2(`When is ${nod} due? Choose an end date after today.`);
+        }
         const E = Object.entries(B);
-        set.budget = Object.fromEntries(E.filter((x) => !isS(x[0])));
+        set.ibud = Object.fromEntries(E.filter((x) => isN(x[0])).map((x) => [x[0].slice(1), x[1]]));
+        set.budget = Object.fromEntries(E.filter((x) => gy(x[0]) === "s"));
         set.sbud = Object.fromEntries(E.filter((x) => isS(x[0])).map((x) => [x[0].slice(1), x[1]]));
         set.bper = per;
+        if (!demo) for (const x of d.querySelectorAll("[data-e]")) Z[x.dataset.e] = x.value;
+        if (!demo) {
+          for (const [k, v] of Object.entries(Z)) if (v !== endOf(k)) setEnd2(k, v);
+        }
         d.close();
         keep(E.length ? "Budget saved" : "Budget removed");
       };
@@ -635,11 +665,16 @@ var _a;
     d.scrollTop = 0;
     if (document.activeElement && d.contains(document.activeElement)) document.activeElement.blur();
   }, goal2 = function(id) {
+    {
+      const o = !demo && (set.goals || []).find((q) => q.id === id);
+      if (o) return savUp2(o.n);
+    }
     const g = (set.goals || []).find((q) => q.id === id) || { n: "", t: "", s: 0, by: plus(isoOf(/* @__PURE__ */ new Date()), 180) }, old = !!g.id;
-    D().innerHTML = `<form class="stackv"><h2>${old ? esc(g.n) : "What are you saving for?"}</h2>${old ? "" : `<div class="picks" id="gp">${AIMS.map((x) => `<button type="button" data-aim="${esc(x[0])}">${svg(I[x[1]] || I.save)}${esc(x[0])}</button>`).join("")}</div><div class="stackv" id="gf" hidden>`}${old ? `<label>Add money to this target<input id="gadd" inputmode="decimal" placeholder="Amount you have put aside"></label>` : ""}<label>Name<input id="gn" maxlength="40" value="${esc(g.n)}" required></label><div class="row flat"><label style="flex:1">Target amount<input id="gt" inputmode="decimal" value="${g.t}" required></label><label style="flex:1">Saved already<input id="gs" inputmode="decimal" value="${g.s}"></label></div><label>By when?<input type="date" id="gb" value="${g.by}" required></label><button class="go">Save target</button>${old ? "" : "</div>"}<div class="row sb">${old ? '<button type="button" class="bad" id="gd">Delete</button>' : "<span></span>"}<button type="button" id="gx">Close</button></div></form>`;
+    D().innerHTML = `<form class="stackv"><h2>${old ? esc(g.n) : "New savings plan"}</h2>${old ? "" : '<p style="margin:0">What are you saving for?</p>'}${old ? "" : `<div class="picks" id="gp">${AIMS.map((x) => `<button type="button" data-aim="${esc(x[0])}">${svg(I[x[1]] || I.save)}${esc(x[0])}</button>`).join("")}</div><div class="stackv" id="gf" hidden>`}${old ? `<label>Add money to this target<input id="gadd" inputmode="decimal" placeholder="Amount you have put aside"></label>` : ""}<label>Name<input id="gn" maxlength="40" value="${esc(g.n)}" required></label><div class="row flat"><label style="flex:1">How much do you need?<input id="gt" inputmode="decimal" value="${g.t}" required></label><input id="gs" type="hidden" value="${g.s}"></div><label>End date, when it is due<input type="date" id="gb" value="${old || demo ? g.by : ""}" required></label>${fqSel("gf2", fqOf(g))}<p class="srs" id="gl" hidden></p><button class="go">${old ? "Save changes" : "Save plan"}</button>${old ? "" : "</div>"}<div class="row sb">${old ? '<button type="button" class="bad" id="gd">Delete</button>' : "<span></span>"}<button type="button" id="gx">Close</button></div></form>`;
     $("gx").onclick = () => D().close();
     if (old) $("gd").onclick = () => {
       set.goals = set.goals.filter((q) => q.id !== id);
+      if (set.sby) setEnd2(g.n, "");
       D().close();
       keep("Target deleted");
     };
@@ -649,19 +684,44 @@ var _a;
         D().querySelectorAll("[data-aim]").forEach((x) => x.setAttribute("aria-pressed", x === b));
         $("gf").hidden = false;
         $("gn").value = o ? "" : k;
+        if (!o && !demo) {
+          $("gs").value = evFor(k);
+          const e = endOf(k);
+          if (e > t) $("gb").value = e;
+        }
+        gsh();
         if (k === "December") $("gb").value = (t.slice(5) < "11-15" ? t.slice(0, 4) : +t.slice(0, 4) + 1) + "-12-01";
         $(o ? "gn" : "gt").focus({ preventScroll: true });
         $("gf").scrollIntoView({ block: "nearest", behavior: "smooth" });
       };
     });
+    const gsh = () => {
+      const t = planLine(nv("gt"), nv("gs") + (old ? nv("gadd") : 0), $("gb").value, $("gf2").value);
+      $("gl").innerHTML = t;
+      $("gl").hidden = !t;
+    };
+    for (const i of ["gt", "gs", "gb", "gadd", "gf2"]) if ($(i)) $(i).addEventListener("input", gsh);
+    gsh();
     D().firstChild.onsubmit = (e) => {
       e.preventDefault();
+      if ($("gb").value !== g.by && $("gb").value <= tdy()) {
+        $("gb").focus();
+        return toast2("Choose an end date after today.");
+      }
       if (!nv("gt")) {
         $("gt").focus();
         return;
       }
       const n = { id: g.id || "g" + Date.now().toString(36), n: $("gn").value.trim(), t: nv("gt"), s: nv("gs") + (old ? nv("gadd") : 0), by: $("gb").value };
-      set.goals = old ? set.goals.map((q) => q.id === id ? n : q) : [...set.goals || [], n];
+      n.fq = $("gf2").value;
+      n.n = n.n || g.n || "My plan";
+      if (!demo) {
+        n.s0 = 0;
+        n.s = evFor(n.n);
+      }
+      if (set.sby && set.sby[g.n] && g.n !== n.n) setEnd2(g.n, "");
+      set.goals = old ? set.goals.map((q) => q.id === id ? n : q) : [...(set.goals || []).filter((q) => q.n.toLowerCase() !== n.n.toLowerCase()), n];
+      if (!demo) setEnd2(n.n, n.by);
       D().close();
       ui.tab === "ask" && (ui.tab = "save", toTop()), keep("Target saved");
     };
@@ -701,8 +761,8 @@ var _a;
     show();
     d.showModal();
     d.scrollTop = 0;
-  }, savEv2 = function(a = "", b = "9999") {
-    const T = rows().filter((r) => r.c === SAVE && r.o).map((r) => ({ d: r.d, a: r.o, k: r.sp || (SAIM.find((s) => new RegExp("\\b" + s[0].split(" ")[0] + "\\b", "i").test(r.x)) || [""])[0], ex: r.sp || "", r }));
+  }, savAll2 = function(a = "", b = "9999") {
+    const W = demo ? [] : (set.mv || []).filter((m) => m.ty !== "i"), hid2 = new Set(W.map((m) => m.rid).filter(Boolean)), T = rows().filter((r) => r.c === SAVE && r.o && !hid2.has(r.id)).map((r) => ({ d: r.d, a: r.o, k: r.sp || (SAIM.find((s) => new RegExp("\\b" + s[0].split(" ")[0] + "\\b", "i").test(r.x)) || [""])[0], ex: r.sp || "", r }));
     for (const m of set.saved || []) {
       const t = T.filter((q) => q.r && !q.m && q.a === (m.was || m.a) && dGap(q.d, m.d) <= 7).sort((p, q) => dGap(p.d, m.d) - dGap(q.d, m.d))[0];
       if (t) {
@@ -711,24 +771,59 @@ var _a;
         if (!t.ex && m.k) t.k = t.ex = m.k;
       } else T.push({ d: m.d, a: m.a, k: m.k || "", ex: m.k || "", m });
     }
+    for (const e of T) e.ok = !!(e.m && e.m.pf || e.r && recOk(e.r));
+    for (const m of W) T.push({ d: m.d, a: m.a, k: m.k || "", ex: m.k || "", w: m, ok: false });
     return T.filter((e) => e.a > 0 && e.d >= a && e.d <= b).sort((p, q) => p.d < q.d ? 1 : p.d > q.d ? -1 : 0);
-  }, savedPanel2 = function(a, b, wk, name) {
-    var _a2, _b, _c;
-    const l = savEv2(a, b), G = {};
+  }, savedPanel2 = function(a, b, wk, name, cur) {
+    var _a2, _b, _c, _d, _e, _f;
+    const l = savEv(a, b), un = outEv(a, b), G = {}, O = {};
     for (const e of l) ((_b = G[_a2 = e.k || NOFOR]) != null ? _b : G[_a2] = []).push(e);
-    for (const k of Object.keys(set.sbud || {})) (_c = G[k]) != null ? _c : G[k] = [];
-    const tot = evSum(l), L = Object.entries(G).map(([k, x]) => [k, evSum(x), x.length]).sort((p, q) => (p[0] === NOFOR) - (q[0] === NOFOR) || q[1] - p[1]);
-    return `<section class="panel" id="savp"><div class="row flat sb" style="margin-bottom:10px"><h2 style="margin:0">Saved ${name}</h2><b class="num" style="font-size:18px">${esc(amt(tot))}</b></div>${L.map(([k, v, n]) => {
-      const pl = (set.sbud || {})[k] * (wk ? 12 / 52 : 1) || 0;
-      return `<button class="cat" data-made="p${esc(k)}">${tile(k === NOFOR ? "list" : saimI(k), "g")}<span><span class="row flat sb"><span>${esc(k)} <small class="dim">${tot ? Math.round(v / tot * 100) + "%" : ""}</small></span><b class="num">${esc(amt(v))}</b></span><span class="meter"><i style="width:${pl ? Math.min(100, v / pl * 100) : tot ? v / tot * 100 : 0}%"></i></span><small class="dim">${pl ? `of ${esc(amt(pl))} planned` : `${n} saving${n > 1 ? "s" : ""}`}</small></span></button>`;
+    for (const e of un) {
+      const k = e.k || NOFOR;
+      (_c = G[k]) != null ? _c : G[k] = [];
+      O[k] = (O[k] || 0) + e.a;
+    }
+    for (const k of Object.keys(set.sbud || {})) (_d = G[k]) != null ? _d : G[k] = [];
+    if (cur && !demo) for (const g of set.goals || []) (_f = G[_e = g.n]) != null ? _f : G[_e] = [];
+    const tot = evSum(l), L = Object.entries(G).map(([k, x]) => {
+      const v = evSum(x), pl = (set.sbud || {})[k] * (wk ? 12 / 52 : 1) || 0, lg = lvG(k), sh = !cur ? 0 : lg ? left9(lg) : sbOn(k) ? Math.max(0, pl - v) : 0;
+      return { k, v, n: x.length, pl, o: Math.round(Math.max(O[k] || 0, sh) * 100) / 100, c: O[k] || 0 };
+    }).sort((p, q) => (p.k === NOFOR) - (q.k === NOFOR) || q.v - p.v || q.o - p.o), out = L.reduce((t, x) => t + x.o, 0);
+    return `<section class="panel" id="savp"><div class="row flat sb" style="margin-bottom:10px"><h2 style="margin:0">Saved ${name}</h2><b class="num" style="font-size:18px">${esc(amt(tot))}</b></div>${out >= 1 ? `<div class="row flat sb outb"><b>Outstanding</b><b class="num">${esc(amt(out))}</b><small>${un.length ? "Planned money you have not saved yet, and money that has no proof yet. Tap one below to add proof." : "What is left to save for your plans."}</small></div>` : ""}${L.map(({ k, v, n, pl, o, c }) => {
+      const en = endOf(k);
+      return `<button class="cat" data-made="p${esc(k)}">${tile(k === NOFOR ? "list" : saimI(k), "g")}<span><span class="row flat sb"><span>${esc(k)}${lvG(k) ? ` <small class="lvt">Level ${lvOf(lvG(k))}, ${lvP(lvG(k))}%</small>` : ""} <small class="dim">${tot && v && !lvG(k) ? Math.round(v / tot * 100) + "%" : ""}</small></span><b class="num">${esc(amt(v))}</b></span><span class="meter"><i style="width:${lvG(k) && cur ? lvP(lvG(k)) : pl ? Math.min(100, v / pl * 100) : tot ? v / tot * 100 : 0}%"></i></span><small class="dim">${[o >= 1 ? `<i class="ou">${esc(amt(o))} outstanding</i>${c ? c < o ? `, ${esc(amt(c))} needs proof` : ", add proof" : ""}` : "", pl ? lvG(k) ? `Total ${esc(amt(lvG(k).t))}` : `${esc(amt(pl))} planned` : lvG(k) ? `Total ${esc(amt(lvG(k).t))}` : n ? `${n} saving${n > 1 ? "s" : ""}` : "", en ? esc(endSay(en)) : ""].filter(Boolean).join(". ")}</small></span></button>`;
     }).join("") || '<p class="dim">Nothing saved here yet. Tap Update savings to add some.</p>'}</section>`;
+  }, addPf2 = function(e, back) {
+    const s = e.m || {}, L = [.../* @__PURE__ */ new Set([s.b, set.mvb, ...set.plc || [], ...BAPP.map((x) => x[0])])].filter(Boolean), d = dlgv(`<form class="stackv" id="apf"><div><h2>Where is this money?</h2><p class="dim">${esc(amt(e.a))}${forK(e.k)}, ${dShort(e.d)}</p></div><label>Bank or app<select id="apb"><option value="">Choose</option>${L.map((b) => `<option ${b === s.b ? "selected" : ""}>${esc(b)}</option>`).join("")}<option value="+">Others, type it</option></select></label><input id="apo" maxlength="30" placeholder="Type the name" aria-label="Bank or app name" hidden><button class="go">Next: add proof</button><button type="button" id="apx">Go back</button></form>`);
+    $("apx").onclick = back;
+    $("apb").onchange = (ev) => {
+      ev.stopPropagation();
+      $("apo").hidden = $("apb").value !== "+";
+      if (!$("apo").hidden) $("apo").focus();
+    };
+    $("apf").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const b = $("apb").value === "+" ? $("apo").value.trim() : $("apb").value;
+      if (!b) return toast2("Choose where the money is.");
+      if (demo) return toast2("This is sample data, so changes are not kept.");
+      const m = { id: "v" + Date.now().toString(36), d: e.d, a: e.a, ...e.k ? { k: e.k } : {}, ...s.any ? { any: 1 } : {}, ...s.ty ? { ty: s.ty, end: s.end, ...s.ir ? { ir: s.ir } : {} } : {}, b, t: tdy(), old: 1, ...e.r ? { rid: e.r.id } : {} };
+      set.mv = put1(set.mv, m);
+      if (e.m) set.saved = set.saved.filter((q) => q !== e.m);
+      try {
+        await store.settings();
+      } catch (x) {
+        toast2(why(x));
+      }
+      draw2();
+      waiting2(m.id);
+    };
   }, savList2 = function(h, pick) {
     const l = pick(), d = D();
     savB = madeB = () => savList2(h, pick);
-    d.innerHTML = `<div class="stackv made"><div><h2>${esc(h)}</h2><p class="dim">${l.length ? `${esc(amt(evSum(l)))} saved. Tap a name to change what it is for.` : "Nothing saved for this yet. Tap Update savings to add some."}</p></div><div>${l.map((e, i) => {
+    d.innerHTML = `<div class="stackv made"><div><h2>${esc(h)}</h2><p class="dim">${l.length ? `${esc(amt(evSum(l.filter((e) => e.ok))))} saved.${l.some((e) => !e.ok) ? ` <i class="ou">${esc(amt(evSum(l.filter((e) => !e.ok))))} outstanding</i> until you add proof.` : ""}` : "Nothing saved for this yet. Tap Update savings to add some."}</p></div><div>${l.map((e, i) => {
       const p = e.r ? payOf(e.r) : null;
-      return `<div class="tx svr">${tile(e.k ? saimI(e.k) : "save", "g")}<span>${e.r ? `<button type="button" class="svo" data-id="${esc(e.r.id)}">${p.bank ? `<b class="fi">${esc(p.bank)}</b>` : ""}<em>${esc(p.t)}</em></button>` : `<b class="fi">${e.m && e.m.b ? esc(e.m.b) + ", proven" : "Typed in by you"}</b>`}<span class="dim svd">${F(e.d, { day: "numeric", month: "short", year: "numeric" })}</span><select data-svf="${i}" aria-label="What it is for">${forOpts(e.k, NOFOR)}</select></span><b class="num good">${esc(amt(e.a))}</b>${e.r ? "" : `<button type="button" class="x" data-svx="${i}" aria-label="Remove this saving">${svg("M6 6l12 12M18 6L6 18")}</button>`}</div>`;
-    }).join("")}</div><button class="go" data-act="saved">Update savings</button><button type="button" id="mx">Close</button></div>`;
+      return `<div class="tx svr">${tile(e.k ? saimI(e.k) : "save", "g")}<span>${e.r ? `<button type="button" class="svo" data-id="${esc(e.r.id)}">${p.bank ? `<b class="fi">${esc(p.bank)}</b>` : ""}<em>${esc(p.t)}</em></button>` : `<b class="fi">${e.w ? esc(e.w.b) : e.m && e.m.pf ? esc(e.m.b) + ", proven" : "Typed in by you"}</b>`}<span class="dim svd">${F(e.d, { day: "numeric", month: "short", year: "numeric" })}</span><select data-svf="${i}" aria-label="What it is for">${forOpts(e.k, NOFOR)}</select>${e.ok ? "" : `<button type="button" class="apb" ${e.w ? `data-mv="${esc(e.w.id)}"` : `data-apf="${i}"`}>Add proof</button>`}</span><b class="num ${e.ok ? "good" : "ou"}">${esc(amt(e.a))}</b>${e.ok ? "" : `<button type="button" class="x" data-svx="${i}" aria-label="Remove this saving">${svg("M6 6l12 12M18 6L6 18")}</button>`}</div>`;
+    }).join("")}</div><button class="go" data-act="saved" data-k="${savNames().some((x) => x[0] === h) ? esc(h) : ""}">Update savings</button><button type="button" id="mx">Close</button></div>`;
     d.querySelectorAll("[data-svf]").forEach((s) => {
       s.onchange = () => bankOther2(s, async (v) => {
         await setFor(l[+s.dataset.svf], v);
@@ -738,9 +833,24 @@ var _a;
     d.querySelectorAll(".svr .bko").forEach((q) => {
       q.placeholder = "What is it for?";
     });
+    d.querySelectorAll("[data-apf]").forEach((b) => {
+      b.onclick = () => addPf2(l[+b.dataset.apf], () => savList2(h, pick));
+    });
     d.querySelectorAll("[data-svx]").forEach((b) => {
       b.onclick = async () => {
-        const e = l[+b.dataset.svx], was = set.saved, wg = set.goals;
+        const e = l[+b.dataset.svx];
+        if (e.w) {
+          set.mv = set.mv.filter((m) => m !== e.w);
+          await keep("");
+          savList2(h, pick);
+          return toast2("Removed", () => {
+            set.mv = put1(set.mv, e.w);
+            keep("");
+            if (d.open) savList2(h, pick);
+          });
+        }
+        if (e.r) return offSav2(e, () => savList2(h, pick));
+        const was = set.saved, wg = set.goals;
         if (demo) return toast2("This is sample data.");
         goalAdd(e.ex, -e.a);
         set.saved = set.saved.filter((m) => m !== e.m);
@@ -761,7 +871,12 @@ var _a;
     if (!d.open) d.showModal();
     d.scrollTop = 0;
     if (document.activeElement && d.contains(document.activeElement)) document.activeElement.blur();
-  }, markSaved2 = function() {
+  }, markSaved2 = function(b) {
+    const k = b && b.dataset && b.dataset.k;
+    if (!demo && k && k !== NOFOR) return savUp2(k);
+    if (!demo && savNames().length) return savPick2();
+    return firstSave2();
+  }, firstSave2 = function() {
     const t = isoOf(/* @__PURE__ */ new Date());
     let seen = "";
     try {
@@ -849,15 +964,15 @@ var _a;
         goalAdd(k, a);
       }
       d.close();
-      keep("Recorded as cash. Cash has no proof, so it adds no points.");
+      keep("Kept as outstanding. It counts as saved once you put it in a bank and add proof.");
     };
   }, waiting2 = function(id) {
     const m = mvs().find((x) => x.id === id);
     if (!m) return D().close();
     const bp = BAPP.find((x) => x[0] === m.b), can = bp && (isDroid && bp[1] || isIos && bp[2]), fnd = inRecords2(m), web = webOf(m.b), note2 = m.ty === "i" && BINV[m.b], nof = !can && !web && (isDroid || isIos);
-    const d = dlgv(`<div class="mvh">${bkTile(m.b)}<div><h2>${esc(amt(m.a))} to ${esc(m.b)}</h2><p class="wt">Waiting for proof</p>${m.ty ? `<p class="dim">${m.ty === "f" ? `Fixed until ${dShort(m.end)}` : esc(m.ik)}</p>` : ""}</div></div><ol class="mvs"><li>${can ? isIos ? `The App Store shows ${esc(m.b)}. Tap Open there, then send the money.` : `Send the money in ${esc(m.b)}.` : `Open ${esc(m.b)} and send the money.`} Paste the amount.</li><li>Take a screenshot of the receipt, or save it.</li><li>Come back here and add it.</li></ol>${note2 ? `<p class="dim">${esc(note2[0])}</p>` : ""}${web ? '<p class="dim">Check that the address is correct before you type your password there.</p>' : ""}
+    const d = dlgv(`<div class="mvh">${bkTile(m.b)}<div><h2>${esc(amt(m.a))} to ${esc(m.b)}</h2><p class="wt">Waiting for proof</p>${m.ty ? `<p class="dim">${m.ty === "f" ? `Fixed until ${dShort(m.end)}` : esc(m.ik)}</p>` : ""}</div></div>${m.old ? "<p>Add a receipt, a screenshot or a statement that shows this amount.</p>" : `<ol class="mvs"><li>${can ? isIos ? `The App Store shows ${esc(m.b)}. Tap Open there, then send the money.` : `Send the money in ${esc(m.b)}.` : `Open ${esc(m.b)} and send the money.`} Paste the amount.</li><li>Take a screenshot of the receipt, or save it.</li><li>Come back here and add it.</li></ol>`}${note2 ? `<p class="dim">${esc(note2[0])}</p>` : ""}${web ? '<p class="dim">Check that the address is correct before you type your password there.</p>' : ""}
   ${fnd ? `<button type="button" class="fnd" id="mvf"><b>Found in your records</b><span>${esc(amt(fnd.o))}, ${F(fnd.d, { day: "numeric", month: "short" })}, ${esc(payOf(fnd).t)}</span><em>Yes, this is it</em></button>` : ""}
-  <button type="button" class="go" onclick="document.getElementById('mvp').click()">Add proof</button><input type="file" id="mvp" accept="image/*,application/pdf,.pdf" hidden><p class="dim" id="mvm" role="status">A receipt, a screenshot or a statement. It is read on your phone and not kept.</p>${can ? `<button type="button" id="mvo">Open ${esc(m.b)} again</button>` : ""}${web ? `<button type="button" id="mvw">Open ${esc(m.b)}</button>` : nof ? `<button type="button" id="mvw">Find ${esc(m.b)} in the ${isIos ? "App Store" : "Play Store"}</button>` : ""}${note2 && note2[1] ? '<button type="button" id="mvi">Read about it on their website</button>' : ""}<button type="button" id="mvl">I will add it later</button><button type="button" class="txt" id="mvn">I did not save it</button>`);
+  <button type="button" class="go" onclick="document.getElementById('mvp').click()">Add proof</button><input type="file" id="mvp" accept="image/*,application/pdf,.pdf" hidden><p class="dim" id="mvm" role="status">It should show the amount and that it was saved, such as your savings page or a receipt that says savings. It is read on your phone and not kept.</p>${can ? `<button type="button" id="mvo">Open ${esc(m.b)} again</button>` : ""}${web ? `<button type="button" id="mvw">Open ${esc(m.b)}</button>` : nof ? `<button type="button" id="mvw">Find ${esc(m.b)} in the ${isIos ? "App Store" : "Play Store"}</button>` : ""}${note2 && note2[1] ? '<button type="button" id="mvi">Read about it on their website</button>' : ""}${m.rid ? "" : '<button type="button" id="mva">Change the amount</button>'}<button type="button" id="mvg">How to ${m.ty === "i" ? "invest" : "save"} here</button><button type="button" id="mvl">I will add it later</button><button type="button" class="txt" id="mvn">I did not save it</button>`);
     $("mvp").onchange = (e) => {
       const f = e.target.files[0];
       if (f) prove(m, f);
@@ -872,6 +987,8 @@ var _a;
       openUrl(web || findUrl(m.b));
     };
     if ($("mvi")) $("mvi").onclick = () => openUrl(note2[1]);
+    if ($("mva")) $("mva").onclick = () => editAmt2(m);
+    $("mvg").onclick = () => howTo2(m, () => waiting2(m.id), null, true);
     $("mvl").onclick = () => {
       d.close();
       toast2("It is waiting for you on Home.");
@@ -885,13 +1002,39 @@ var _a;
         keep("");
       });
     };
+  }, editAmt2 = function(m) {
+    dlgv(`<form class="stackv" id="edf"><div><h2>Change the amount</h2><p class="dim">Type what you can save now${forK(m.k)}. Your proof must show the same amount.</p></div><label>Amount${inCur()}<input id="eda" inputmode="decimal" value="${m.a}" required></label><button class="go">Save the new amount</button><button type="button" id="edx">Go back</button></form>`);
+    $("edx").onclick = () => waiting2(m.id);
+    $("edf").onsubmit = async (e) => {
+      e.preventDefault();
+      const v = nv("eda");
+      if (!v) return $("eda").focus();
+      set.mv = mvs().map((x) => x.id === m.id ? { ...x, a: v } : x);
+      copyAmt(v);
+      try {
+        await store.settings();
+      } catch (x) {
+        toast2(why(x));
+      }
+      draw2();
+      waiting2(m.id);
+      toast2(`Changed to ${amt(v)}. It is copied for you to paste.`);
+    };
   }, inRecords2 = function(m, sure) {
-    const u = usedIds(), ev = savEv2(), w = m.b.toLowerCase().split(/[ ,]/)[0];
-    return rows().find((r) => r.o === m.a && !u.has(r.id) && r.d >= plus(m.d, -1) && r.d <= plus(m.t > m.d ? m.t : m.d, 7) && !ev.some((e) => e.r && e.r.id === r.id && e.m) && (!sure || r.c === SAVE || (r.x + " " + (r.wb || "") + " " + (r.who || "")).toLowerCase().includes(w) && String(r.bk || "").toLowerCase().indexOf(w) < 0));
+    const u = usedIds(), ev = savAll2(), w = m.b.toLowerCase().split(/[ ,]/)[0];
+    return rows().find((r) => r.o === m.a && isStm(r) && savSign(`${r.x} ${r.who || ""} ${r.wb || ""}`, m.b) && !u.has(r.id) && r.d >= plus(m.d, -1) && r.d <= plus(m.t > m.d ? m.t : m.d, 7) && !ev.some((e) => e.r && e.r.id === r.id && e.m) && (!sure || r.c === SAVE || (r.x + " " + (r.wb || "") + " " + (r.who || "")).toLowerCase().includes(w) && String(r.bk || "").toLowerCase().indexOf(w) < 0));
   }, mvAuto2 = function() {
     if (ready && !demo && !locked() && marked !== tdy()) {
       marked = tdy();
       checkMark2();
+      for (const k of ["plc", "mvb", "gsk", "saved", "inv", "mv"]) {
+        const j = set[k] && JSON.stringify(set[k]);
+        if (j && j.includes("Wema, ALAT")) {
+          set[k] = JSON.parse(j.replaceAll("Wema, ALAT", "Wema Bank (ALAT)"));
+          store.settings().catch(() => {
+          });
+        }
+      }
     }
     if (mvBusy || demo || !ready || locked() || !mvs().length || busy || rv) return;
     for (const m of mvs()) {
@@ -928,12 +1071,17 @@ var _a;
     for (const m of t.matchAll(/\b(\d{1,2})[\-\/.](\d{1,2})[\-\/.](20\d\d|\d\d)\b/g)) add(m[3], +m[2], +m[1]);
     return [...new Set(o)];
   }, judge2 = function(m, p) {
-    const used = provs(), a = plus(m.d, -1), b = plus(tdy(), 1), okd = (d) => d >= a && d <= b;
+    const used = provs(), a = m.any ? "2016-01-01" : plus(m.d, -1), b = plus(tdy(), 1), okd = (d) => d >= a && d <= b;
     if (used.some((s) => p.h && s.ph === p.h) || p.refs.length && used.some((s) => (s.rf || []).some((r) => p.refs.includes(r)))) return "This proof was already used for another saving.";
-    if (p.rs.length > 2) return p.rs.some((r) => (r.o === m.a || r.i === m.a) && okd(r.d)) ? "" : `This statement has no payment of ${amt(m.a)} from ${F(m.d, { day: "numeric", month: "long" })}.`;
+    if (p.rs.length > 2) {
+      const z = p.rs.filter((r) => (r.o === m.a || r.i === m.a) && okd(r.d));
+      if (z.length) return z.some((r) => savSign(r.x, m.b)) || p.h && savSign(p.t.split("\n").slice(0, 12).join(" "), m.b) ? "" : `I found ${amt(m.a)}, but nothing beside it shows it was saved. Add a screenshot from your savings page.`;
+    }
+    if (p.rs.length > 2) return `This statement has no payment of ${amt(m.a)} from ${F(m.d, { day: "numeric", month: "long" })}.`;
     if (!p.t.trim() || !/\d/.test(p.t)) return "I could not read this picture. Try a clearer screenshot.";
-    if (!moneyIn2(p.t).includes(m.a)) return `I could not see ${amt(m.a)} on it. Choose the receipt that shows the full amount.`;
+    if (!moneyIn2(p.t).includes(m.a)) return `I could not see ${amt(m.a)} on it. Choose the one that shows the full amount, or tap Change the amount.`;
     if (BADW.test(p.t) && !/\bsuccess/i.test(p.t)) return `This receipt says “${BADW.exec(p.t)[0].toLowerCase()}”. Add it once the transfer has gone through.`;
+    if (!savSign(p.t, m.b)) return `I can see ${amt(m.a)}, but nothing on it shows it was saved. Use a screenshot from your savings page, or a receipt that says savings.`;
     const ds = datesIn2(p.t);
     if (ds.length && !ds.some(okd)) return `This receipt is dated ${F(ds[0], { day: "numeric", month: "long", year: "numeric" })}, which does not match this saving.`;
     return "";
@@ -1079,7 +1227,7 @@ var _a;
     const w = W.indexOf(Math.max(...W)), n = L.filter((r) => (day(r.d).getDay() + 6) % 7 === w).length;
     return n >= 3 && W[w] >= all / 2 ? { f: "w", day: String(w) } : null;
   }, weeksRow2 = function() {
-    const S2 = new Set(savEv2().map((e) => monday(e.d)));
+    const S2 = new Set(savEv().map((e) => monday(e.d)));
     let w = monday(tdy()), n = 0;
     if (!S2.has(w)) w = plus(w, -7);
     while (S2.has(w)) {
@@ -1111,7 +1259,7 @@ var _a;
     if (r) L.push(r.d);
     if (!L.length) return null;
     const from = L.sort()[0] < wk ? L[0] : wk;
-    if (savEv2().some((e) => e.d >= from && e.d <= t)) return null;
+    if (savAll2().some((e) => e.d >= from && e.d <= t)) return null;
     const q = weekAsk2();
     return q && { ...q, inn: r };
   }, nudgeCard2 = function() {
@@ -1204,13 +1352,30 @@ var _a;
       };
     };
     const s2 = () => {
-      dlgv(`<div class="swh">${amyPic("ab")}<div><h2>What are you saving for?</h2><p>It is easier to keep money that has a name.</p></div></div><div class="swp">${SAIM.map((x) => `<button type="button" data-wf="${esc(x[0])}" aria-pressed="${wf === x[0]}">${esc(x[0])}</button>`).join("")}</div><button type="button" class="txt" id="sw2">I am not sure yet</button><button type="button" id="swb">Back</button>`);
+      dlgv(`<div class="swh">${amyPic("ab")}<div><h2>What are you saving for?</h2><p>It is easier to keep money that has a name.</p></div></div><div class="swp">${SAIM.map((x) => `<button type="button" data-wf="${esc(x[0])}" aria-pressed="${wf === x[0]}">${esc(x[0])}</button>`).join("")}</div><label>Not on the list? Type it here<input id="swn" maxlength="40" autocomplete="off" placeholder="For example, a laptop" value="${esc(wf && !SAIM.some((x) => x[0] === wf) ? wf : "")}"></label><button type="button" class="go" id="sw6">Continue</button><button type="button" class="txt" id="sw2">I am not sure yet</button><button type="button" id="swb">Back</button>`);
       d.querySelectorAll("[data-wf]").forEach((b) => {
         b.onclick = () => {
           wf = b.dataset.wf;
           s3();
         };
       });
+      const typed = () => {
+        const v = $("swn").value.trim().replace(/\s+/g, " ");
+        if (!v) {
+          $("swn").focus();
+          return toast2("Tap one, or type what you are saving for.");
+        }
+        const o = SAIM.find((x) => x[0].toLowerCase() === v.toLowerCase());
+        wf = o ? o[0] : v[0].toUpperCase() + v.slice(1);
+        s3();
+      };
+      $("sw6").onclick = typed;
+      $("swn").onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          typed();
+        }
+      };
       $("sw2").onclick = () => {
         wf = "";
         s3();
@@ -1239,8 +1404,14 @@ var _a;
       $("sw4").onclick = () => {
         d.close();
         goal2();
-        const e = wf && [...D().querySelectorAll("[data-aim]")].find((x) => x.dataset.aim === wf);
-        if (e) e.click();
+        const A2 = [...D().querySelectorAll("[data-aim]")], e = wf && (A2.find((x) => x.dataset.aim === wf) || A2.find((x) => x.dataset.aim === "Something else"));
+        if (e) {
+          e.click();
+          if (!$("gn").value) {
+            $("gn").value = wf;
+            $("gt").focus({ preventScroll: true });
+          }
+        }
       };
       $("sw5").onclick = () => {
         d.close();
@@ -1263,7 +1434,7 @@ var _a;
       const g = $("sg").closest("label");
       g.hidden = s.value === "i";
       const h = document.querySelector("#usf h2");
-      if (h) h.textContent = s.value === "i" ? "Add an investment" : "Update savings";
+      if (h) h.textContent = s.value === "i" ? "Add an investment" : "Add to your savings";
       $("usb").textContent = s.value === "i" ? "Choose where to invest" : "Save and choose bank";
     };
     s.value = ty;
@@ -1308,9 +1479,9 @@ var _a;
     };
   }, invPanel2 = function(btn) {
     const L = demo ? [] : held1(), S2 = (f) => L.reduce((t, x) => t + f(x), 0);
-    if (!L.length) return btn ? `<section class="panel stackv"><h2 style="margin:0">My investments</h2><p class="dim">Money you invest is kept here, apart from your savings.</p><button class="go" data-act="invgo">I want to invest</button></section>` : "";
+    if (!L.length) return btn || invPlan() ? `<section class="panel stackv hdv full"><h2 style="margin:0">My investments</h2>${invPlan()}<p class="dim">Money you invest is kept here, apart from your savings.</p><button class="go" data-act="invgo">I want to invest</button></section>` : "";
     const c = S2(chg);
-    return `<section class="panel full scb"><h2 style="margin:0">My investments</h2><div class="inv3"><span><small>Put in</small><b>${esc(amt(S2((x) => x.a)))}</b></span><span><small>Worth now</small><b>${esc(amt(S2(wNow)))}</b></span><span><small>Change</small><b class="${c < 0 ? "lo" : "good"}">${esc(sg2(c))}</b></span></div>${L.map((x) => `<button class="tx scr invr" data-iv="${esc(x.id)}">${bkTile(x.b)}<span><b class="fi">${esc(x.b)}</b><span class="dim">${esc(x.ik)}</span></span><b class="num">${esc(amt(wNow(x)))}</b></button>`).join("")}<p class="dim">Tap one to update what it is worth. Values are what you typed, not live prices.</p><button data-act="invgo" style="margin-top:10px">Add an investment</button></section>`;
+    return `<section class="panel full scb hdv"><h2 style="margin:0">My investments</h2>${invPlan()}<div class="inv3"><span><small>Put in</small><b>${esc(amt(S2((x) => x.a)))}</b></span><span><small>Worth now</small><b>${esc(amt(S2(wNow)))}</b></span><span><small>Change</small><b class="${c < 0 ? "lo" : "good"}">${esc(sg2(c))}</b></span></div>${L.map((x) => `<button class="tx scr invr" data-iv="${esc(x.id)}">${bkTile(x.b)}<span><b class="fi">${esc(x.b)}</b><span class="dim">${esc(x.ik)}</span></span><b class="num">${esc(amt(wNow(x)))}</b></button>`).join("")}<p class="dim">Tap one to update what it is worth. Values are what you typed, not live prices.</p><button data-act="invgo" style="margin-top:10px">Add an investment</button></section>`;
   }, invOne2 = function(id) {
     const x = invs().find((q) => q.id === id);
     if (!x) return;
@@ -1385,24 +1556,24 @@ var _a;
       };
       $("fx5").onclick = () => took2({ b: m.b, a: m.a, l: [m] });
     }
-  }, howTo2 = function(m, start2, back) {
+  }, howTo2 = function(m, start2, back, view) {
     const ty = m.ty || "s", key = m.b + ":" + ty;
-    if ((set.gsk || []).includes(key)) return start2();
+    if (!view && (set.gsk || []).includes(key)) return start2();
     const bp = BAPP.find((x) => x[0] === m.b), can = bp && (isDroid && bp[1] || isIos && bp[2]), note2 = ty === "i" && BINV[m.b];
-    const d = dlgv(`<div class="mvh">${bkTile(m.b)}<div><h2>How to ${ty === "i" ? "invest" : ty === "f" ? "fix money" : "save"} in ${esc(m.b)}</h2><p class="dim">${esc(amt(m.a))}${m.k ? ` for ${esc(m.k)}` : ""}</p></div></div><ol class="swl gds">${guideOf(m.b, ty).map((x) => `<li>${esc(x)}</li>`).join("")}<li>Save the receipt, or take a screenshot, before you close it.</li></ol>${note2 ? `<p class="dim">${esc(note2[0])}</p>` : ""}${ty === "i" ? `<p class="dim">${INVW}</p>` : ""}<p class="dim">Names in the app can change. Yours may look a little different.</p><label class="chk"><input type="checkbox" id="gd0">I know how. Skip this next time</label><button type="button" class="go" id="gd1">${can || webOf(m.b) ? `Copy amount and open ${esc(m.b)}` : "Copy the amount"}</button><button type="button" id="gd2">Choose another place</button>`);
+    const d = dlgv(`<div class="mvh">${bkTile(m.b)}<div><h2>How to ${ty === "i" ? "invest" : ty === "f" ? "fix money" : "save"} in ${esc(m.b)}</h2><p class="dim">${esc(amt(m.a))}${m.k ? ` for ${esc(m.k)}` : ""}</p></div></div><ol class="swl gds">${guideOf(m.b, ty).map((x) => `<li>${esc(x)}</li>`).join("")}<li>Save the receipt, or take a screenshot, before you close it.</li></ol>${note2 ? `<p class="dim">${esc(note2[0])}</p>` : ""}${ty === "i" ? `<p class="dim">${INVW}</p>` : ""}<p class="dim">${(GD[m.b] || {})[ty] ? "Names in the app can change. Yours may look a little different." : `These are general steps. We have not confirmed the exact names inside ${esc(m.b)} yet.`}</p>${view ? "" : '<label class="chk"><input type="checkbox" id="gd0">I know how. Skip this next time</label>'}<button type="button" class="go" id="gd1">${view ? "Go back to my proof" : can || webOf(m.b) ? `Copy amount and open ${esc(m.b)}` : "Copy the amount"}</button>${view ? "" : '<button type="button" id="gd2">Choose another place</button>'}`);
     $("gd1").onclick = () => {
-      if ($("gd0").checked) set.gsk = [.../* @__PURE__ */ new Set([...set.gsk || [], key])];
+      if ($("gd0") && $("gd0").checked) set.gsk = [.../* @__PURE__ */ new Set([...set.gsk || [], key])];
       start2();
     };
-    $("gd2").onclick = back;
+    if ($("gd2")) $("gd2").onclick = back;
     return d;
   }, repOf2 = function(a, b) {
-    const t = tdy(), end = b < t ? b : t, ev = savEv2(a, b), sum2 = ev.reduce((n, e) => n + e.a, 0), sure = ev.filter((e) => e.r || e.m && e.m.pf).reduce((n, e) => n + e.a, 0), sc = (set.sc || []).filter((e) => e.d >= a && e.d <= b);
+    const t = tdy(), end = b < t ? b : t, ev = savEv(a, b), sum2 = ev.reduce((n, e) => n + e.a, 0), out = evSum(outEv(a, b)), sc = (set.sc || []).filter((e) => e.d >= a && e.d <= b);
     const W = [];
     for (let w = monday(a); w <= end; w = plus(w, 7)) if (w >= a || a === b || plus(w, 6) >= a) W.push(w);
     const has = new Set(ev.map((e) => monday(e.d)));
-    const wk = needOf().filter((g) => g.r >= 1 && g.by > t).reduce((n, g) => n + g.per, 0) || sbudW(), plan3 = Math.round(wk * ((dGap(a, b) + 1) / 7));
-    return { a, b, sum: sum2, sure, n: ev.length, plan: plan3, pc: plan3 ? Math.min(100, Math.round(sum2 / plan3 * 100)) : null, wk: W.length, wd: W.filter((w) => has.has(w)).length, pts: sc.reduce((n, e) => n + e.n, 0), br: sc.filter((e) => e.w === "Broke savings").length, sk: sc.filter((e) => e.w.startsWith("Skipped")).length, ps: sum2 ? Math.round(sure / sum2 * 100) : null, inv: invs().filter((x) => x.d >= a && x.d <= b).reduce((n, x) => n + x.a, 0) };
+    const wk = sbudW(), plan3 = Math.round(wk * ((dGap(a, b) + 1) / 7));
+    return { a, b, sum: sum2, out, n: ev.length, plan: plan3, pc: plan3 ? Math.min(100, Math.round(sum2 / plan3 * 100)) : null, wk: W.length, wd: W.filter((w) => has.has(w)).length, pts: sc.reduce((n, e) => n + e.n, 0), br: sc.filter((e) => e.w === "Broke savings").length, sk: sc.filter((e) => e.w.startsWith("Skipped")).length, ps: sum2 + out ? Math.round(sum2 / (sum2 + out) * 100) : null, inv: invs().filter((x) => x.d >= a && x.d <= b).reduce((n, x) => n + x.a, 0) };
   }, repSay2 = function(r, p) {
     if (!r.sum) return r.sk ? "Nothing was saved. Start small this time." : "Nothing was saved yet. Any amount is a start.";
     if (r.br) return "You saved, but you also took some out. Try to leave it alone.";
@@ -1524,6 +1695,149 @@ var _a;
       if (!D().open && !locked()) repCard2(q[0], q[1], true);
     }, 700);
     return true;
+  }, setEnd2 = function(k, d) {
+    if (!k) return;
+    const o = { ...set.sby };
+    if (d) o[k] = d;
+    else delete o[k];
+    set.sby = o;
+    if (d) set.goals = (set.goals || []).map((g) => g.n === k ? { ...g, by: d } : g);
+  }, goalSync2 = function() {
+    if (demo || !ready || !(set.goals || []).length) return;
+    let ch = 0;
+    const E = {}, A2 = {};
+    for (const e of savAll2()) if (e.ex) {
+      A2[e.ex] = (A2[e.ex] || 0) + e.a;
+      if (e.ok) E[e.ex] = (E[e.ex] || 0) + e.a;
+    }
+    const bad = [], G = set.goals.map((g) => {
+      const v = E[g.n] || 0, u = g.used || 0;
+      let s0 = g.s0;
+      if (s0 == null) {
+        s0 = 0;
+        const x = Math.round((g.s - (A2[g.n] || 0)) * 100) / 100, z = parseInt(String(g.id).slice(1), 36);
+        if (x > 0) bad.push({ d: z > 15e11 && z <= Date.now() ? isoOf(new Date(z)) : tdy(), a: x, k: g.n, any: 1 });
+      }
+      const s = Math.max(0, Math.round((s0 + v - u) * 100) / 100);
+      if (g.s0 === s0 && g.s === s) return g;
+      ch = 1;
+      return { ...g, s0, s };
+    });
+    if (bad.length) set.saved = [...set.saved || [], ...bad];
+    if (ch) {
+      set.goals = G;
+      store.settings().catch(() => {
+      });
+    }
+    dueMark();
+  }, savPick2 = function() {
+    madeB = null;
+    const L = savNames(), d = dlgv(`<div><h2>Update savings</h2><p class="dim">Tap the one you want to update.</p></div><div class="upl">${L.map(([k, v]) => {
+      const e = endOf(k), lg = lvG(k), o = lg ? Math.max(left9(lg), outFor(k)) : outFor(k);
+      return `<button type="button" class="mvc" data-upk="${esc(k)}">${tile(k === NOFOR ? "list" : saimI(k), "g")}<span><b>${esc(k)}</b><small class="${e && e < tdy() ? "wt" : ""}">${lg ? `<i class="lvi">${lvSay(lg)}</i>. ` : ""}${o ? `<i class="ou">${esc(amt(o))} outstanding</i>. ` : ""}${k === NOFOR ? "Tap to say what it is for" : esc(endSay(e))}</small></span><b class="num">${esc(amt(v))}</b></button>`;
+    }).join("")}</div><button type="button" id="upn">Start a new savings plan</button><button type="button" class="txt" id="upx">Close</button>`);
+    $("upx").onclick = () => d.close();
+    $("upn").onclick = () => {
+      d.close();
+      goal2();
+    };
+    d.querySelectorAll("[data-upk]").forEach((b) => {
+      b.onclick = () => b.dataset.upk === NOFOR ? savList2(NOFOR, () => savAll2().filter((e) => !e.k)) : savUp2(b.dataset.upk);
+    });
+  }, savUp2 = function(k) {
+    madeB = null;
+    const g = lvG(k), have = (savNames().find((x) => x[0] === k) || [0, 0])[1], by0 = endOf(k), full2 = g && g.s >= g.t, L = g ? lvOf(g) : 1, over = !full2 && by0 && by0 < tdy(), o = outFor(k), left = full2 ? Math.round((g.s - g.t) * 100) / 100 : 0;
+    const lev = g ? `<div class="lvb ${full2 ? "dn" : ""}"><div class="row flat sb"><b>${full2 ? `Level ${L} completed` : `Level ${L}`}</b><b class="num">${lvP(g)}%</b></div><span class="meter"><i style="width:${lvP(g)}%"></i></span><p>${full2 ? `Well done${first() ? ", " + esc(first()) : ""}! You saved ${esc(amt(g.t))} with proof.${left ? ` The extra ${esc(amt(left))} starts Level ${L + 1}.` : ""}` : `${esc(amt(g.s))} saved with proof, of ${esc(amt(g.t))}.<br><b>${esc(amt(left9(g)))} outstanding</b>, due ${inDays(g.by)}.${o ? ` ${esc(amt(o))} is waiting for proof.` : ""}`}</p></div>${(g.dn || []).length ? `<div class="scl lvh">${[...g.dn].reverse().slice(0, 5).map((q) => `<p><span>Level ${q.l} completed, ${dShort(q.d)}</span><b class="good">${esc(amt(q.t))}</b></p>`).join("")}</div>` : ""}` : "";
+    const d = dlgv(`<form class="stackv" id="upf" novalidate><div class="mvh">${tile(saimI(k), "g")}<div><h2>${esc(k)}</h2><p class="dim">${g ? `Due ${dShort(by0)}. Saving ${FQ[fqOf(g)][0].toLowerCase()}` : `${esc(amt(have))} saved so far${o ? `. <i class="ou">${esc(amt(o))} outstanding</i>` : ""}`}</p></div></div>${lev}${over ? `<p class="wt">This plan ended on ${dShort(by0)}. Choose a new end date to carry on.</p>` : ""}
+  <label ${full2 ? "hidden" : ""}>Add money${inCur()}<input id="ua" inputmode="decimal" placeholder="Leave empty if you are not adding any"></label><div class="row" style="flex-wrap:nowrap"><label style="flex:1">${full2 ? `Level ${L + 1} target` : "Target amount"}<input id="ut" inputmode="decimal" placeholder="${full2 ? "Amount" : "Optional"}" value="${g && !full2 ? g.t : ""}"></label><label style="flex:1">End date<input id="ue" type="date" value="${full2 ? "" : by0}"></label></div>${fqSel("uf", fqOf(g))}<p class="srs" id="ul" hidden></p><button class="go" id="us">Save changes</button><button type="button" id="uz">${o ? "Add proof, or see past savings" : "See past savings"}</button>${g && !full2 && by0 > tdy() ? '<button type="button" id="ucal">Remind me before it is due</button>' : ""}<div class="row sb">${g ? '<button type="button" class="txt" id="ud">Delete this plan</button>' : "<span></span>"}<button type="button" class="txt" id="ux">Go back</button></div></form>`);
+    if ($("ucal")) $("ucal").onclick = () => {
+      const ev = { t: `${k} is due in 7 days`, d: plus(by0, -7) > tdy() ? plus(by0, -7) : by0, at: "09:00", x: "Open TRUESAVINGS to see what is outstanding." };
+      if (ev.d === by0) ev.t = `${k} is due today`;
+      isIos ? putCal(ev) : openUrl(gcal(ev));
+    };
+    const show = () => {
+      const a = nv("ua"), t = planLine(nv("ut"), (full2 ? left : have) + a, $("ue").value, $("uf").value);
+      $("ul").innerHTML = t;
+      $("ul").hidden = !t;
+      $("us").textContent = full2 ? `Start Level ${L + 1}` : a ? "Save and choose bank" : "Save changes";
+    };
+    for (const i of ["ua", "ut", "ue", "uf"]) $(i).oninput = $(i).onchange = show;
+    show();
+    $("ux").onclick = savPick2;
+    $("uz").onclick = () => savList2(k, () => savAll2().filter((e) => e.k === k));
+    if ($("ud")) $("ud").onclick = () => {
+      if (demo) return toast2("This is sample data, so changes are not kept.");
+      const wg = set.goals, wb = set.sby;
+      set.goals = wg.filter((q) => q !== g);
+      setEnd2(k, "");
+      d.close();
+      keep("");
+      toast2("Plan deleted. Your savings are still here.", () => {
+        set.goals = wg;
+        set.sby = wb;
+        keep("");
+      });
+    };
+    $("upf").onsubmit = async (e) => {
+      e.preventDefault();
+      const a = nv("ua"), t = nv("ut"), by = $("ue").value;
+      if (full2 && !t) {
+        $("ut").focus();
+        return toast2(`Type the target for Level ${L + 1}.`);
+      }
+      if (by && by !== (full2 ? "" : by0) && by <= tdy()) {
+        $("ue").focus();
+        return toast2("Choose an end date after today.");
+      }
+      if (t && !by) {
+        $("ue").focus();
+        return toast2("Choose an end date for this target.");
+      }
+      if (demo) {
+        d.close();
+        return toast2("This is sample data, so changes are not kept.");
+      }
+      if (full2) {
+        set.goals = set.goals.map((q) => q === g ? { ...q, t, by, fq: $("uf").value, lv: L + 1, used: Math.round(((q.used || 0) + q.t) * 100) / 100, dn: [...q.dn || [], { l: L, t: q.t, d: tdy() }], s: left } : q);
+        setEnd2(k, by);
+        await keep(`Level ${L + 1} started.`);
+        return savUp2(k);
+      }
+      if (t) set.goals = g ? set.goals.map((q) => q === g ? { ...q, t, by, fq: $("uf").value } : q) : [...(set.goals || []).filter((q) => q.n !== k), { fq: $("uf").value, id: "g" + Date.now().toString(36), n: k, t, s: have, s0: 0, by }];
+      else if (g) set.goals = set.goals.filter((q) => q !== g);
+      setEnd2(k, by);
+      if (!a) {
+        d.close();
+        return keep("Savings updated.");
+      }
+      await keep("");
+      checkFirst2(() => pickBank2(a, k, tdy(), {}));
+    };
+  }, offSav2 = function(e, back) {
+    const p = payOf(e.r), d = dlgv(`<div><h2>Take this out of your savings?</h2><p>${esc(amt(e.a))}, ${esc(p.t)}, ${dShort(e.d)}</p></div><button type="button" class="go" data-os="Other">It was spending</button><button type="button" data-os="${OWN}">I only moved it between my accounts</button><button type="button" data-os="">Delete the record</button><button type="button" class="txt" id="osx">Go back</button>`);
+    $("osx").onclick = back;
+    d.querySelectorAll("[data-os]").forEach((b) => {
+      b.onclick = async () => {
+        if (demo) return toast2("This is sample data, so changes are not kept.");
+        const c = b.dataset.os, r = e.r;
+        try {
+          await change([c ? { put: { ...r, c, sp: void 0 } } : { del: r }]);
+          draw2();
+          back();
+          toast2(c ? "Taken out of your savings" : "Deleted", async () => {
+            try {
+              await change([{ put: r }]);
+              draw2();
+              if (D().open) back();
+            } catch (x) {
+              toast2(why(x));
+            }
+          });
+        } catch (x) {
+          toast2(why(x));
+        }
+      };
+    });
   }, saveForm2 = function(how = "a", ty = "s", tz = {}) {
     madeB = null;
     const d = D(), t = isoOf(/* @__PURE__ */ new Date()), C = rows().filter((r) => r.o && r.c !== SAVE && r.c !== "Bank charges" && r.d >= plus(t, -120)), on = /* @__PURE__ */ new Set();
@@ -1535,12 +1849,22 @@ var _a;
         return `<label class="tx pkr"><input type="checkbox" data-pk="${esc(r.id)}" ${on.has(r.id) ? "checked" : ""}><span>${p.bank ? `<b class="fi">${esc(p.bank)}</b>` : ""}<em>${esc(p.t)}</em><span class="dim">${F(r.d, { day: "numeric", month: "short" })}, ${esc(r.c)}</span></span><b class="num">${esc(amt(r.o))}</b></label>`;
       }).join("") || `<p class="dim">${C.length ? "Nothing matches that." : "No payments out in the last 4 months. Add your records first, or type an amount."}</p>`;
     };
-    d.innerHTML = `<form class="stackv" id="usf"><div><h2>Update savings</h2><p class="dim">${how === "a" ? "Type the amount, then choose the bank app to save it in. It counts once you add proof." : "Tick the payments that were savings."}</p></div><div class="seg bseg" role="group" aria-label="How to add it"><button type="button" data-how="a" aria-pressed="${how === "a"}">Type an amount</button><button type="button" data-how="t" aria-pressed="${how === "t"}">My transactions</button></div>
+    d.innerHTML = `<form class="stackv" id="usf"><div><h2>Add to your savings</h2><p class="dim">${how === "a" ? "Type the amount, then choose the bank app to save it in. It counts once you add proof." : "Tick the payments that were savings."}</p></div><div class="seg bseg" role="group" aria-label="How to add it"><button type="button" data-how="a" aria-pressed="${how === "a"}">Type an amount</button><button type="button" data-how="t" aria-pressed="${how === "t"}">My transactions</button></div>
   ${how === "a" ? `<div class="row" style="flex-wrap:nowrap"><label style="flex:1">Amount${inCur()}<input id="sa" inputmode="decimal" required></label><label style="flex:1">Date<input id="sd" type="date" value="${t}" max="${t}"></label></div><label>How are you keeping it?<select id="sty">${TYS.map((x) => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select></label><div id="styb" class="stackv"></div>` : `<input type="search" id="pq" placeholder="Search a name, bank or amount" aria-label="Search"><div id="pkl" class="pkl">${list()}</div>`}
   <label>What is it for?<select id="sg">${forOpts("", "Not sure yet")}</select></label><button class="go" id="usb">${how === "a" ? "Save and choose bank" : "Mark as savings"}</button><button type="button" id="sx">Close</button></form>`;
     tyWire2(ty, tz);
     if (set.wfor) pickOpt($("sg"), set.wfor);
+    const seFill = () => {
+      const q2 = $("se"), e = endOf($("sg").value);
+      if (q2 && (!q2.value || q2.dataset.own)) {
+        q2.value = e > tdy() ? e : "";
+        q2.dataset.own = 1;
+      }
+    };
+    if ($("se")) $("se").oninput = () => delete $("se").dataset.own;
+    seFill();
     $("sg").onchange = () => {
+      seFill();
       bankOther2($("sg"), () => {
       });
       const b = d.querySelector(".bko");
@@ -1586,8 +1910,17 @@ var _a;
           $("sa").focus();
           return;
         }
-        const z = tyRead2();
-        return z && pickBank2(a, z.ty === "i" ? "" : k, $("sd").value || t, z);
+        const z = tyRead2(), en = $("se") && $("se").value;
+        if (!z) return;
+        if (en && !k) {
+          $("sg").focus();
+          return toast2("Choose what it is for, so the end date has a name.");
+        }
+        if (en && !demo && en !== endOf(k)) {
+          setEnd2(k, en);
+          await store.settings();
+        }
+        return pickBank2(a, z.ty === "i" ? "" : k, $("sd").value || t, z);
       }
       const l = C.filter((r) => on.has(r.id));
       if (!l.length) return toast2("Tick at least one payment.");
@@ -1599,7 +1932,7 @@ var _a;
         goalAdd(k, l.reduce((x, r) => x + r.o, 0));
         await store.settings();
         draw2();
-        toast2(`Savings updated. ${amt(l.reduce((x, r) => x + r.o, 0))} added.`, async () => {
+        toast2(l.every(recOk) ? `Savings updated. ${amt(l.reduce((x, r) => x + r.o, 0))} added.` : "Marked. It stays outstanding until you add proof that it was saved.", async () => {
           try {
             await change(l.map((put) => ({ put })));
             set.goals = wg;
@@ -2186,20 +2519,20 @@ Keep it private.
       for (const r of list) if (r[t] && !NOT.has(r.c)) ((_b = m[_a2 = t === "i" ? recOf(r) : r.c]) != null ? _b : m[_a2] = []).push(r);
       return m;
     }, G = by(l), P = pv ? by(pv.l) : {}, sm = (x) => (x || []).reduce((a, r) => a + r[t], 0), L = Object.entries(G).map(([c, x]) => [c, sm(x), x]).sort((a, b) => b[1] - a[1]), all = t === "i" ? inn : out;
-    return `<section class="panel"><div class="seg two" role="group" aria-label="Choose what to see"><button data-abc="i" aria-pressed="${t === "i"}">Received</button><button data-abc="o" aria-pressed="${t === "o"}">Spent</button></div><div class="row flat sb cath"><h2>${t === "i" ? "Received" : "Spent"} by category</h2><b class="num">${esc(amt(all))}</b></div>${L.map(([c, v, x]) => {
+    return `<section class="panel"><div class="seg two" role="group" aria-label="Choose what to see"><button data-abc="i" aria-pressed="${t === "i"}">Received</button><button data-abc="o" aria-pressed="${t === "o"}">Spent</button></div><div class="row flat sb cath ${t === "i" ? "hdi" : ""}"><h2>${t === "i" ? "Received" : "Spent"} by category</h2><b class="num">${esc(amt(all))}</b></div>${L.map(([c, v, x]) => {
       anaL["k" + c] = [c, x];
       const d = v - sm(P[c]);
       return row(c, v, L[0][1], `${Math.round(v / (all || 1) * 100)}%${pv && P[c] ? `, ${d >= 0 ? "up" : "down"} ${esc(amt(Math.abs(d)))}` : `, ${x.length} payment${x.length > 1 ? "s" : ""}`}`, t === "i" ? RECI[c] || CI[c] : CI[c], `data-anl="k${esc(c)}"`);
     }).join("") || `<p class="dim">Nothing ${t === "i" ? "received" : "spent"} in this period.</p>`}</section>`;
   }, budCard2 = function(q) {
-    const bg = set.budget || {}, w = q.w ? 12 / 52 : 1, K = Object.keys(bg).filter((k) => k !== "_"), tot = (bg._ || K.reduce((t, k) => t + (+bg[k] || 0), 0)) * w, l = rows().filter((r) => r.d >= q.a && r.d <= q.b && r.o && !NOT.has(r.c)), per = q.w ? "week" : "month";
-    if (!tot) return `<section class="panel full stackv budc"><h2>Budget</h2><p>Set the most you want to spend, weekly, monthly or yearly.</p><button class="go" data-act="budget">Set a periodic budget</button></section>`;
+    const bg = set.budget || {}, w = q.w ? 12 / 52 : 1, K = Object.keys(bg).filter((k) => k !== "_"), tot = (bg._ || K.reduce((t, k) => t + (+bg[k] || 0), 0)) * w, l = rows().filter((r) => r.d >= q.a && r.d <= q.b && r.o && !NOT.has(r.c)), per = q.w ? "week" : "month", T = q.cur ? "This " : "That ", dd = `<select id="bvw" class="bvw" aria-label="Week or month">${[["w", "week"], ["m", "month"]].map((x) => `<option value="${x[0]}" ${x[0] === "w" === !!q.w ? "selected" : ""}>${T}${x[1]}</option>`).join("")}</select>`;
+    if (!tot) return `<section class="panel full stackv budc"><div class="row flat sb"><h2 style="margin:0">Budget</h2>${dd}</div><p>Set the most you want to spend, weekly, monthly or yearly.</p><button class="go" data-act="budget">Set a periodic budget</button></section>`;
     const used = l.reduce((t, r) => t + (bg._ || bg[r.c] ? r.o : 0), 0), left = tot - used, dl = q.cur ? Math.max(1, days(isoOf(/* @__PURE__ */ new Date()), q.b)) : 0;
-    return `<section class="panel full budc"><div class="row flat sb"><h2>Budget</h2><button class="txt" data-act="budget">Change</button></div><p class="big num ${left < 0 ? "bad" : ""}">${esc(amt(Math.abs(left)))}</p><p class="dim">${left < 0 ? "over" : "left"} of ${esc(amt(tot))} for ${q.cur ? "this " : "that "}${per}${dl && left > 0 ? `. Safe to spend: ${esc(amt(left / dl))} a day` : ""}</p><div class="meter ${left < 0 ? "over" : ""}"><i style="width:${Math.min(100, used / tot * 100)}%"></i></div>${K.map((k) => {
+    return `<section class="panel full budc"><div class="row flat sb"><h2 style="margin:0">Budget</h2>${dd}</div><p class="big num ${left < 0 ? "bad" : ""}">${esc(amt(Math.abs(left)))}</p><p class="dim">${left < 0 ? "over your" : "left of"} ${esc(amt(tot))} for ${q.cur ? "this " : "that "}${per}${dl && left > 0 ? `. Safe to spend: ${esc(amt(left / dl))} a day` : ""}</p><div class="meter ${left < 0 ? "over" : ""}"><i style="width:${Math.min(100, used / tot * 100)}%"></i></div>${K.map((k) => {
       const v = bg[k] * w, x = l.filter((r) => r.c === k), u = x.reduce((t, r) => t + r.o, 0);
       anaL["b" + k] = [k, x];
       return row(k, u, Math.max(v, u, 1), u > v ? `${esc(amt(u - v))} over ${esc(amt(v))}` : `${esc(amt(v - u))} left of ${esc(amt(v))}`, CI[k], `data-anl="b${esc(k)}"`);
-    }).join("")}</section>`;
+    }).join("")}<button data-act="budget" style="width:100%;margin-top:12px">Change my budget</button></section>`;
   }, vAna2 = function(all) {
     if (!all.length) return emptyPage("What did I spend on?", "This page breaks your spending down by week, month or year. Add your bank statement to fill it.");
     anaL = {};
@@ -2250,11 +2583,11 @@ Keep it private.
       return `<button data-say="${esc(t)}" title="${esc(t)}" aria-label="${esc(t)}"><span class="pr"><i style="background:var(--in);height:${b.i / mx * 100}%"></i><i style="background:var(--out);height:${b.o / mx * 100}%"></i></span><span>${bn(b.s)}</span></button>`;
     }).join("")}</div></div><p class="dim" id="say">${hiB && hiB.o ? `Highest: ${by === "w" ? "week of " : ""}${F(hiB.s, by === "m" ? { month: "long" } : { day: "numeric", month: "long" })}, ${esc(amt(hiB.o))} spent.` : "No spending here."} Tap a bar for its figures.</p></section>
   ${anaCats2(l, pv, inn, out)}</div>
-  <div class="col">${toKnow2(all)}<section class="panel"><h2>Who you paid most</h2>${pay2.map((p, n2) => {
+  <div class="col">${toKnow2(all)}<section class="panel"><h2>Spent the most</h2>${pay2.map((p, n2) => {
       anaL["p" + n2] = [payOf(p.l[0]).t, p.l];
       return row(payOf(p.l[0]).t.replace(/^To /, "").slice(0, 60), p.v, pay2[0].v, `${p.n} payment${p.n > 1 ? "s" : ""}`, CI[p.c], `data-anl="p${n2}"`);
     }).join("") || '<p class="dim">None.</p>'}</section>
-  <section class="panel"><h2>Who paid you most</h2>${src.map((p, n2) => {
+  <section class="panel hdg"><h2>Received the most</h2>${src.map((p, n2) => {
       anaL["s" + n2] = [payOf(p.l[0]).t, p.l];
       return row(payOf(p.l[0]).t.replace(/^From /, "").slice(0, 60), p.v, src[0].v, `${p.n} time${p.n > 1 ? "s" : ""}`, "down", `data-anl="s${n2}"`);
     }).join("") || '<p class="dim">Nothing received here.</p>'}</section>
@@ -3186,7 +3519,7 @@ Keep it private.
       ui.sel = s;
       return { a: `This week’s plan is to save ${amt(p.head.due)}, which is ${p.rate}% of what you received, spread over ${p.sp} week${p.sp > 1 ? "s" : ""}.${hidden}`, p: "save" };
     }
-    if (/\bsaved?\b|savings/.test(q)) return { a: `You saved ${A2(savedBetw(a, b))} ${n}.${stale(b)}${hidden}`, p: "save" };
+    if (/\bsaved?\b|savings/.test(q)) return { a: `You saved ${A2(savedBetw(a, b))} ${n}.${outEv(a, b).length ? ` Another ${A2(evSum(outEv(a, b)))} is outstanding, because it has no proof yet.` : ""}${stale(b)}${hidden}`, p: "save" };
     if (/receiv|\bearn|income|came in|money in|paid me/.test(q)) return { a: `You received ${A2(sum(l, "i"))} ${n}.${stale(b)}${hidden}`, p: "ana" };
     const out = l.filter((r) => r.o && !NOT.has(r.c));
     if (/biggest|largest|highest/.test(q) && !/category/.test(q)) {
@@ -3714,10 +4047,10 @@ Keep it private.
     if (t === "c") return madeOf2(v, big(all.filter((r) => r.c === v && r.o && r.d.slice(0, 7) === m)), [], "This month.");
     if (t === "p") {
       const [x, y] = span(ui.sel[ui.mode]);
-      return savList2(v, () => savEv2(x, y).filter((e) => (e.k || NOFOR) === v));
+      return savList2(v, () => savAll2(x, y).filter((e) => (e.k || NOFOR) === v));
     }
     const [a, b] = v.split("/");
-    savList2(`Saved, ${F(a, { day: "numeric", month: "short" })} to ${F(b, { day: "numeric", month: "short" })}`, () => savEv2(a, b));
+    savList2(`Saved, ${F(a, { day: "numeric", month: "short" })} to ${F(b, { day: "numeric", month: "short" })}`, () => savAll2(a, b));
   }, fixOld2 = function() {
     var _a2, _b;
     if (oldDone || demo || !ready || locked()) return;
@@ -3870,7 +4203,7 @@ Keep it private.
     });
     return m;
   };
-  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, move = move2, drift = drift2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, jobGuess = jobGuess2, jobMoney = jobMoney2, jobOffer = jobOffer2, jobAsk = jobAsk2, jobPlan = jobPlan2, jobDone = jobDone2, jobCard = jobCard2, saveCard = saveCard2, vHome = vHome2, weekBox = weekBox2, savedSay = savedSay2, toKnow = toKnow2, vHome1 = vHome12, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, ideas = ideas2, koloGuide = koloGuide2, savEv = savEv2, savedPanel = savedPanel2, savList = savList2, markSaved = markSaved2, commaIn = commaIn2, goBank = goBank2, keptIn = keptIn2, pickBank = pickBank2, waiting = waiting2, inRecords = inRecords2, mvAuto = mvAuto2, moneyIn = moneyIn2, datesIn = datesIn2, judge = judge2, askStill = askStill2, took = took2, checkFirst = checkFirst2, checkMark = checkMark2, scoreCard = scoreCard2, sharedIn = sharedIn2, payDay = payDay2, weeksRow = weeksRow2, weekAsk = weekAsk2, nudgeDue = nudgeDue2, nudgeCard = nudgeCard2, ndSkip = ndSkip2, calEv = calEv2, calAdd = calAdd2, calWire = calWire2, savWel = savWel2, siteOf = siteOf2, addPlace = addPlace2, tyWire = tyWire2, tyRead = tyRead2, invGo = invGo2, invPanel = invPanel2, invOne = invOne2, fixOne = fixOne2, howTo = howTo2, repOf = repOf2, repSay = repSay2, repCard = repCard2, repMail = repMail2, repShare = repShare2, repDue = repDue2, repPop = repPop2, saveForm = saveForm2, savRem = savRem2, vAdd = vAdd2, onPaper = onPaper2, flat = flat2, tilt = tilt2, lineOf = lineOf2, leanOf = leanOf2, agree = agree2, bookReview = bookReview2, vCheck = vCheck2, pasteBox = pasteBox2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, anaCats = anaCats2, budCard = budCard2, vAna = vAna2, sexSheet = sexSheet2, gtabs = gtabs2, vGrow = vGrow2, friendCard = friendCard2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, courseFind = courseFind2, courseSay = courseSay2, investSay = investSay2, abroadSay = abroadSay2, giftSay = giftSay2, plainSay = plainSay2, knows = knows2, listAsk = listAsk2, listBox = listBox2, listCheck = listCheck2, listResult = listResult2, listAct = listAct2, listGuide = listGuide2, chatter = chatter2, sums = sums2, budgetSay = budgetSay2, monthSay = monthSay2, recordAsk = recordAsk2, skills = skills2, amySay = amySay2, helpAct = helpAct2, amyHi = amyHi2, vAsk = vAsk2, review = review2, catPick = catPick2, billsLeft = billsLeft2, billCard = billCard2, bankOther = bankOther2, payFacts = payFacts2, madeOf = madeOf2, madeGo = madeGo2, fixOld = fixOld2, rvBank = rvBank2, rvRow = rvRow2, rvGroups = rvGroups2, edit = edit2, sampleData = sampleData2;
+  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, move = move2, drift = drift2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, jobGuess = jobGuess2, jobMoney = jobMoney2, jobOffer = jobOffer2, jobAsk = jobAsk2, jobPlan = jobPlan2, jobDone = jobDone2, jobCard = jobCard2, saveCard = saveCard2, vHome = vHome2, weekBox = weekBox2, savedSay = savedSay2, toKnow = toKnow2, vHome1 = vHome12, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, ideas = ideas2, koloGuide = koloGuide2, savAll = savAll2, savedPanel = savedPanel2, addPf = addPf2, savList = savList2, markSaved = markSaved2, firstSave = firstSave2, commaIn = commaIn2, goBank = goBank2, keptIn = keptIn2, pickBank = pickBank2, waiting = waiting2, editAmt = editAmt2, inRecords = inRecords2, mvAuto = mvAuto2, moneyIn = moneyIn2, datesIn = datesIn2, judge = judge2, askStill = askStill2, took = took2, checkFirst = checkFirst2, checkMark = checkMark2, scoreCard = scoreCard2, sharedIn = sharedIn2, payDay = payDay2, weeksRow = weeksRow2, weekAsk = weekAsk2, nudgeDue = nudgeDue2, nudgeCard = nudgeCard2, ndSkip = ndSkip2, calEv = calEv2, calAdd = calAdd2, calWire = calWire2, savWel = savWel2, siteOf = siteOf2, addPlace = addPlace2, tyWire = tyWire2, tyRead = tyRead2, invGo = invGo2, invPanel = invPanel2, invOne = invOne2, fixOne = fixOne2, howTo = howTo2, repOf = repOf2, repSay = repSay2, repCard = repCard2, repMail = repMail2, repShare = repShare2, repDue = repDue2, repPop = repPop2, setEnd = setEnd2, goalSync = goalSync2, savPick = savPick2, savUp = savUp2, offSav = offSav2, saveForm = saveForm2, savRem = savRem2, vAdd = vAdd2, onPaper = onPaper2, flat = flat2, tilt = tilt2, lineOf = lineOf2, leanOf = leanOf2, agree = agree2, bookReview = bookReview2, vCheck = vCheck2, pasteBox = pasteBox2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, anaCats = anaCats2, budCard = budCard2, vAna = vAna2, sexSheet = sexSheet2, gtabs = gtabs2, vGrow = vGrow2, friendCard = friendCard2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, courseFind = courseFind2, courseSay = courseSay2, investSay = investSay2, abroadSay = abroadSay2, giftSay = giftSay2, plainSay = plainSay2, knows = knows2, listAsk = listAsk2, listBox = listBox2, listCheck = listCheck2, listResult = listResult2, listAct = listAct2, listGuide = listGuide2, chatter = chatter2, sums = sums2, budgetSay = budgetSay2, monthSay = monthSay2, recordAsk = recordAsk2, skills = skills2, amySay = amySay2, helpAct = helpAct2, amyHi = amyHi2, vAsk = vAsk2, review = review2, catPick = catPick2, billsLeft = billsLeft2, billCard = billCard2, bankOther = bankOther2, payFacts = payFacts2, madeOf = madeOf2, madeGo = madeGo2, fixOld = fixOld2, rvBank = rvBank2, rvRow = rvRow2, rvGroups = rvGroups2, edit = edit2, sampleData = sampleData2;
   const $ = (id) => document.getElementById(id), S = Statement;
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const PDFJS = window.PWA ? "" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -4064,7 +4397,7 @@ Keep it private.
   }
   async function change(list) {
     var _a2, _b, _c, _d;
-    const by = {}, all = {};
+    const pr = twins(), by = {}, all = {};
     rows().forEach((r) => all[r.id] = r);
     for (const c of list) {
       const r = c.put || c.del, old = all[r.id];
@@ -4077,6 +4410,7 @@ Keep it private.
       for (const c of by[m]) c.put ? map.set(c.put.id, c.put) : map.delete(c.del.id);
       return [...map.values()];
     });
+    await follow(pr);
   }
   let mine = null;
   const endDemo = () => {
@@ -4274,7 +4608,12 @@ Keep it private.
         const k = S.norm(q.x);
         return k && set.rules && Object.prototype.hasOwnProperty.call(set.rules, k);
       }, mv = all.filter((q) => q.f !== "Cash" && !own(q) && (set.catv === 2 ? ["Other", "Transfers to people", "Money in"].includes(q.c) : q.c === S.legacy(q))).map((q) => [q, S.category(q)]).filter(([q, c]) => c !== q.c && (set.catv !== 2 || NOT.has(c)));
-      if (mv.length) await change(mv.map(([q, c]) => ({ put: { ...q, c } })));
+      noTwin = 1;
+      try {
+        if (mv.length) await change(mv.map(([q, c]) => ({ put: { ...q, c } })));
+      } finally {
+        noTwin = 0;
+      }
       set.catv = 3;
       await store.settings();
       if (mv.length) {
@@ -4297,8 +4636,12 @@ Keep it private.
     return ui.tab === "save" && t > a ? t : a;
   };
   const svgTick = '<svg viewBox="0 8 100 86" width="30" height="26" aria-hidden="true"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="var(--ink)"/></svg>';
+  const lastK = (all) => {
+    const l = lastKey(all), t = keyOf(isoOf(/* @__PURE__ */ new Date()));
+    return ui.tab === "save" && !demo && t > l ? t : l;
+  };
   const pager = (all) => {
-    const k = ui.sel[ui.mode], last = lastKey(all), first2 = keyOf(all[all.length - 1].d);
+    const k = ui.sel[ui.mode], last = lastK(all), first2 = keyOf(all[all.length - 1].d);
     return `<div class="per"><button data-go="-1" aria-label="Previous" ${k <= first2 ? "disabled" : ""}>${svg("M15 5l-7 7 7 7")}</button><b>${label(k)}</b><button data-go="1" aria-label="Next" ${k >= last ? "disabled" : ""}>${svg("M9 5l7 7-7 7")}</button></div>`;
   };
   const savedIn = (l) => l.reduce((t, r) => t + (r.c === SAVE ? r.o : 0), 0);
@@ -4390,7 +4733,7 @@ Keep it private.
       return { ...g, r, per: r / wk };
     });
   };
-  const targets = (need, end) => `<section class="full stackv"><h2 class="mhead" style="margin:4px 4px 0;color:var(--ink);font-size:18px">Savings targets</h2><div class="goals">${need.map((g, i) => `<button class="gcard ${["g0", "g1", "g2c", "g3"][i % 4]}" data-goal="${esc(g.id)}"><span>${esc(g.n)}</span><b class="num">${esc(amt(g.s))}</b><span class="meter"><i style="width:${Math.min(100, g.s / g.t * 100)}%"></i></span><small>${g.r ? `of ${esc(amt(g.t))} by ${F(g.by, { day: "numeric", month: "short", year: "numeric" })}. Needs ${esc(amt(g.per))} a week` : `Reached: ${esc(amt(g.t))}`}</small></button>`).join("")}<button class="gcard gnew" data-act="goal">${svg(I.plus)}<span>Add a target</span></button></div>
+  const targets = (need, end) => `<section class="full stackv"><h2 class="mhead" style="margin:4px 4px 0;color:var(--ink);font-size:18px">Savings targets</h2><div class="goals">${need.map((g, i) => `<button class="gcard ${["g0", "g1", "g2c", "g3"][i % 4]}" data-goal="${esc(g.id)}"><span>${esc(g.n)}${demo ? "" : `, Level ${lvOf(g)}`}</span><b class="num">${esc(amt(g.s))}</b><span class="meter"><i style="width:${Math.min(100, g.s / g.t * 100)}%"></i></span><small>${g.r ? `of ${esc(amt(g.t))} by ${F(g.by, { day: "numeric", month: "short", year: "numeric" })}. Save ${needSay(g)}` : demo ? `Reached: ${esc(amt(g.t))}` : `Level ${lvOf(g)} completed. Tap to start Level ${lvOf(g) + 1}`}</small></button>`).join("")}<button class="gcard gnew" data-act="goal">${svg(I.plus)}<span>Add a target</span></button></div>
   ${end}</section>`;
   const copy = (o) => typeof structuredClone === "function" ? structuredClone(o) : JSON.parse(JSON.stringify(o));
   const D = () => {
@@ -4411,18 +4754,32 @@ Keep it private.
     }
     draw2();
   }
-  const sbudM = () => Object.values(set.sbud || {}).reduce((t, v) => t + (+v || 0), 0), sbudW = () => sbudM() * 12 / 52;
+  const sbOn = (k) => {
+    const e = (set.sby || {})[k];
+    return !e || e >= tdy();
+  }, gPlan = () => demo ? [] : needOf().filter((g) => g.r > 0 && g.by > tdy()), sbudM = () => {
+    const G = gPlan(), H = new Set(demo ? [] : (set.goals || []).map((g) => g.n));
+    return Object.entries(set.sbud || {}).reduce((t, [k, v]) => t + (sbOn(k) && !H.has(k) ? +v || 0 : 0), 0) + G.reduce((t, g) => t + perF(g.r, g.by, fqOf(g)) * { d: 30.4375, w: 52 / 12, m: 1 }[fqOf(g)], 0);
+  }, sbudW = () => sbudM() * 12 / 52;
   const SAIM = [["Certification", "cap"], ["Rent", "home"], ["School fees", "cap"], ["Emergency money", "lock"], ["Study abroad", "globe"], ["Business", "bag"], ["Travel", "globe"], ["December", "gift"], ["Phone or laptop", "phone"], ["Car", "car"], ["Wedding", "heart"], ["Land or house", "home"]];
   const saimI = (k) => (SAIM.find((x) => x[0] === k) || [0, "save"])[1];
   const perAmt = (v) => `${esc(amt(set.bper === "w" ? v * 12 / 52 : set.bper === "y" ? v * 12 : v))}</b> a ${{ w: "week", y: "year" }[set.bper] || "month"}`;
   const AIMS = [["Rent", "home"], ["School fees", "cap"], ["Emergency money", "lock"], ["December", "gift"], ["Sallah", "gift"], ["Travel", "globe"], ["Business", "bag"], ["Phone or laptop", "phone"], ["Car", "car"], ["Wedding", "heart"], ["Land or house", "home"], ["Something else", "plus"]];
   const kolo = () => amyPic("af");
   const dGap = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5, NOFOR = "Not sorted yet";
-  const evSum = (l) => l.reduce((t, e) => t + e.a, 0), savedBetw = (a, b) => evSum(savEv2(a, b));
-  const goalAdd = (n, v) => {
-    if (n) set.goals = (set.goals || []).map((g) => g.n === n ? { ...g, s: Math.max(0, g.s + v) } : g);
+  const SVX = /piggy ?vest|piggytech|cowry ?wise|safe ?lock|safe ?box|rise ?vest|\bbamboo\b|\btrove\b|\bchaka\b|\bi-?invest|\binvest(ment|ments|ed|ing)?\b|\bauto[- ]?sav|\bowealth\b|\bvault\b|\bfixed\b|\bkolo\b|\bstash\b|\bsav(ed|ing|ings)\b|save ?(\+|and|&) ?spend|spend ?(\+|and|&) ?save|treasury|\bt-?bills?\b|money market|mutual fund|\bfunds?\b.{0,12}\bunits?\b|\btarget (sav|plan)|\besusu\b|\bajo\b/i;
+  const savSign = (t, b = "") => {
+    const s = String(t || "").replace(/\bsavings?\s*(bank\s*)?(account|accounts|acct?|a\/c)\b/gi, " ").replace(/\b(account|acct?|a\/c)\s*(type|name)?\s*[:\-]?\s*savings?\b/gi, " ").replace(/\bsaved?\s+(as|to|the|this|your)?\s*(beneficiar\w*|recipients?|receipts?|images?|gallery|photos?|device|cards?|pdf)\b/gi, " ").replace(/\b(beneficiary|receipt|image|picture)\s+saved\b/gi, " ").replace(/\bsavings? (on|in) (fees|charges)\b/gi, " ");
+    const q = BAPP.find((x) => x[0] === b), own = b && !/\bbank\b/i.test(b) && (!q || q[3] !== "b") && !["OPay", "PalmPay", "Kuda", "Moniepoint", "FairMoney"].includes(b);
+    return SVX.test(s) || !!own && s.toLowerCase().replace(/\s/g, "").includes(b.toLowerCase().replace(/\s/g, ""));
   };
-  const forList = (v) => [.../* @__PURE__ */ new Set([...(set.goals || []).map((g) => g.n), ...Object.keys(set.sbud || {}), ...savEv2().map((e) => e.k), ...v ? [v] : [], ...SAIM.map((s) => s[0])])].filter(Boolean);
+  const recOk = (r) => demo || savSign(`${r.x} ${r.who || ""} ${r.wb || ""}`) && isStm(r);
+  const isStm = (r) => !/^(Cash|Added|Photo|Pasted.*)$/i.test(r.f || "") && !/\.(docx?|txt|jpe?g|png|webp|heic)$/i.test(r.f || "") && (!/\.(xls[xmb]?|csv|ods|numbers)$/i.test(r.f || "") || !!bankOf(r));
+  const savEv = (a, b) => savAll2(a, b).filter((e) => e.ok), outEv = (a, b) => savAll2(a, b).filter((e) => !e.ok);
+  const evSum = (l) => l.reduce((t, e) => t + e.a, 0), savedBetw = (a, b) => evSum(savEv(a, b));
+  const goalAdd = () => {
+  };
+  const forList = (v) => [.../* @__PURE__ */ new Set([...(set.goals || []).map((g) => g.n), ...Object.keys(set.sbud || {}), ...savAll2().map((e) => e.k), ...v ? [v] : [], ...set.wfor ? [set.wfor] : [], ...SAIM.map((s) => s[0])])].filter(Boolean);
   const forOpts = (v, none) => `<option value="">${none}</option>${forList(v).map((k) => `<option ${k === v ? "selected" : ""}>${esc(k)}</option>`).join("")}<option value="+">Others, type it</option>`;
   const forVal = (s) => {
     const q = s.parentNode.querySelector(".bko");
@@ -4432,6 +4789,7 @@ Keep it private.
     if (demo) return toast2("This is sample data, so changes are not kept.");
     goalAdd(e.ex, -e.a);
     goalAdd(k, e.a);
+    if (e.w) set.mv = set.mv.map((m) => m === e.w ? { ...m, k: k || void 0 } : m);
     if (e.m) set.saved = set.saved.map((m) => m === e.m ? { ...m, k: k || void 0 } : m);
     try {
       if (e.r) await change([{ put: { ...e.r, sp: k || void 0 } }]);
@@ -4440,6 +4798,8 @@ Keep it private.
       toast2(why(x));
     }
   }
+  const lvG = (k) => (set.goals || []).find((g) => g.n === k && g.t > 0), lvOf = (g) => g.lv || 1, lvP = (g) => Math.min(100, Math.floor(g.s / g.t * 100)), lvSay = (g) => g.s >= g.t ? `Level ${lvOf(g)} completed` : `Level ${lvOf(g)}, ${lvP(g)}% done`;
+  const outFor = (k) => evSum(outEv().filter((e) => (e.k || NOFOR) === k));
   let savB = null;
   const isAmt = (e) => e && e.tagName === "INPUT" && /^(decimal|numeric)$/.test(e.inputMode);
   const commas = (v) => {
@@ -4454,9 +4814,9 @@ Keep it private.
       for (const e of n.matches("input") ? [n] : n.querySelectorAll("input[inputmode]")) if (isAmt(e)) commaIn2(e);
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
-  const BAPP = [["PiggyVest", "com.piggybankng.piggy", "1263117994", "s"], ["Cowrywise", "com.cowrywise.android", "1436590033", "s"], ["OPay", "team.opay.pay", "1463776084", "s"], ["PalmPay", "com.transsnet.palmpay", "1479656820", "s"], ["Kuda", "com.kudabank.app", "1467373738", "s"], ["Moniepoint", "com.moniepoint.personal", "6452756675", "s"], ["FairMoney", "ng.com.fairmoney.fairmoney", "6456485223", "s"], ["Raenest", "co.raenest.geegpay", "6443475780", "s"], ["Grey", "co.grey.mobile.android", "1611983085", "s"], ["Risevest", "com.rise.mobile", "1486295645", "i"], ["Bamboo", "com.invest.bamboo", "1474833078", "i"], ["Trove", "co.troveapp.android", "1463057240", "i"], ["Access Bank", "com.accessbank.nextgen", "1501024389", "b"], ["Ecobank", "com.ecobank.mobileapp5", "6477287047", "b"], ["FCMB", "com.appzonegroup.fcmb", "1444638628", "b"], ["Fidelity Bank", "com.interswitchng.www", "1051038075", "b"], ["First Bank", "com.firstbank.firstmobile", "1039809331", "b"], ["GTBank", "com.gtbank.gtworldv1", "1227647130", "b"], ["Standard Chartered", "", "650746202", "b"], ["Stanbic IBTC", "com.StanbicMobile", "6477922208", "b"], ["Sterling Bank", "com.sterlingng.sterlingmobile", "1489139430", "b"], ["UBA", "com.uba.vericash", "1000669926", "b"], ["UBA RedApp", "com.ubanquity.redd.uba", "", "b"], ["Union Bank", "com.unionbanknigeria.unionbankmobile", "1253595309", "b"], ["Wema, ALAT", "com.wemabank.alat.prod", "1222853161", "b"], ["Zenith Bank", "com.zenithBank.eazymoney", "732850254", "b"]];
+  const BAPP = [["PiggyVest", "com.piggybankng.piggy", "1263117994", "s"], ["Cowrywise", "com.cowrywise.android", "1436590033", "s"], ["OPay", "team.opay.pay", "1463776084", "s"], ["PalmPay", "com.transsnet.palmpay", "1479656820", "s"], ["Kuda", "com.kudabank.app", "1467373738", "s"], ["Moniepoint", "com.moniepoint.personal", "6452756675", "s"], ["FairMoney", "ng.com.fairmoney.fairmoney", "6456485223", "s"], ["Raenest", "co.raenest.geegpay", "6443475780", "s"], ["Grey", "co.grey.mobile.android", "1611983085", "s"], ["Risevest", "com.rise.mobile", "1486295645", "i"], ["Bamboo", "com.invest.bamboo", "1474833078", "i"], ["Trove", "co.troveapp.android", "1463057240", "i"], ["Access Bank", "com.accessbank.nextgen", "1501024389", "b"], ["Ecobank", "com.ecobank.mobileapp5", "6477287047", "b"], ["FCMB", "com.appzonegroup.fcmb", "1444638628", "b"], ["Fidelity Bank", "com.interswitchng.www", "1051038075", "b"], ["First Bank", "com.firstbank.firstmobile", "1039809331", "b"], ["GTBank", "com.gtbank.gtworldv1", "1227647130", "b"], ["PremiumTrust Bank", "com.ptb.mobile", "1645438315", "b"], ["Providus Bank", "com.providus.providusbank", "1566859972", "b"], ["Standard Chartered", "", "650746202", "b"], ["Stanbic IBTC", "com.StanbicMobile", "6477922208", "b"], ["Sterling Bank", "com.sterlingng.sterlingmobile", "1489139430", "b"], ["UBA", "com.uba.vericash", "1000669926", "b"], ["UBA RedApp", "com.ubanquity.redd.uba", "1529761664", "b"], ["Union Bank", "com.unionbanknigeria.unionbankmobile", "1253595309", "b"], ["Wema Bank (ALAT)", "com.wemabank.alat.prod", "1222853161", "b"], ["Zenith Bank", "com.zenithBank.eazymoney", "732850254", "b"]];
   const isDroid = /Android/i.test(navigator.userAgent), CASHB = "Cash at home", tdy = () => isoOf(/* @__PURE__ */ new Date());
-  const BINI = { GTBank: "GT", "First Bank": "FB", "Fidelity Bank": "Fd", "Stanbic IBTC": "SI", "Sterling Bank": "Sb", "UBA RedApp": "UBA", FCMB: "FC" }, bkInit = (b) => {
+  const BINI = { "PremiumTrust Bank": "PT", "Providus Bank": "Pv", "Wema Bank (ALAT)": "Wm", GTBank: "GT", "First Bank": "FB", "Fidelity Bank": "Fd", "Stanbic IBTC": "SI", "Sterling Bank": "Sb", "UBA RedApp": "UBA", FCMB: "FC" }, bkInit = (b) => {
     const w = b.replace(/[^A-Za-z ]/g, "").split(" ").filter((x) => x && !/^(bank|ibtc)$/i.test(x));
     return BINI[b] ? BINI[b] : b === "UBA" ? b : w.length > 1 ? w[0][0] + w[1][0].toUpperCase() : (w[0] || b).slice(0, 2);
   };
@@ -4577,10 +4937,13 @@ Keep it private.
     }
     checkMark2();
     draw2();
-    const wk = weeksRow2(), cp = !m.ty && calAsk() && remGuess();
-    const d = dlgv(`<div class="wd1"><span class="wdt">${svg(I.ok)}</span><h2>Well done${first() ? ", " + esc(first()) : ""}!</h2><p>${esc(amt(m.a))} is ${I9 ? "invested" : m.ty ? "fixed" : "saved"} in ${esc(m.b)}${m.ty === "f" ? ` until ${dShort(m.end)}` : ""}${forK(m.k)}. ${how.pf === "statement" ? "Your bank record proves it." : "Your proof was accepted."}</p><p class="pts">${n ? `+${n} points. ` : "You already earned today’s points. "}Your score is ${score()}.${wk > 1 ? ` ${wk} weeks in a row!` : ""}</p>${cp ? "" : '<p class="dim">Please leave it there. ' + (I9 ? "I will ask what it is worth once a month." : m.ty ? "I will ask you again when it is free." : "I will check with you every week.") + "</p>"}</div>${cp ? calBox(cp) : '<button class="go" id="wd2">Done</button>'}`);
+    const wk = weeksRow2(), lg = !I9 && m.k && lvG(m.k), ld = lg && lg.s >= lg.t, cp = !ld && !m.ty && calAsk() && remGuess();
+    const d = dlgv(`<div class="wd1"><span class="wdt">${svg(I.ok)}</span><h2>Well done${first() ? ", " + esc(first()) : ""}!</h2><p>${esc(amt(m.a))} is ${I9 ? "invested" : m.ty ? "fixed" : "saved"} in ${esc(m.b)}${m.ty === "f" ? ` until ${dShort(m.end)}` : ""}${forK(m.k)}. ${how.pf === "statement" ? "Your bank record proves it." : "Your proof was accepted."}</p>${ld ? `<p class="lvd">Level ${lvOf(lg)} of ${esc(m.k)} is completed!</p>` : lg ? `<p>${esc(m.k)} is now ${lvP(lg)}% through Level ${lvOf(lg)}.</p>` : ""}<p class="pts">${n ? `+${n} points. ` : "You already earned today’s points. "}Your score is ${score()}.${wk > 1 ? ` ${wk} weeks in a row!` : ""}</p>${cp ? "" : '<p class="dim">Please leave it there. ' + (I9 ? "I will ask what it is worth once a month." : m.ty ? "I will ask you again when it is free." : "I will check with you every week.") + "</p>"}</div>${cp ? calBox(cp) : `<button class="go" id="wd2">${ld ? `Start Level ${lvOf(lg) + 1}` : "Done"}</button>${ld ? '<button type="button" id="wd4">Later</button>' : ""}`}`);
     if (cp) calWire2(cp);
-    else $("wd2").onclick = () => d.close();
+    else {
+      $("wd2").onclick = () => ld ? savUp2(m.k) : d.close();
+      if (ld) $("wd4").onclick = () => d.close();
+    }
   }
   const checkAll = () => {
     const g = dueChk(7)[0] || keptIn2()[0];
@@ -4647,29 +5010,56 @@ Keep it private.
     a.click();
     a.remove();
   };
-  const tyBoxes = (ty, o = {}) => ty === "f" ? `<div class="row" style="flex-wrap:nowrap"><label style="flex:1">Free on<input id="fe" type="date" min="${plus(tdy(), 1)}" value="${o.end || ""}" required></label><label style="flex:1">Interest a year, %<input id="fr" inputmode="decimal" placeholder="Optional" value="${o.ir || ""}"></label></div>` : ty === "i" ? `<label>What are you investing in?<select id="ik">${IKS.map((x) => `<option ${x === o.ik ? "selected" : ""}>${x}</option>`).join("")}</select></label><p class="dim">${INVW}</p>` : "";
+  const tyBoxes = (ty, o = {}) => ty === "f" ? `<div class="row" style="flex-wrap:nowrap"><label style="flex:1">End date<input id="fe" type="date" min="${plus(tdy(), 1)}" value="${o.end || ""}" required></label><label style="flex:1">Interest a year, %<input id="fr" inputmode="decimal" placeholder="Optional" value="${o.ir || ""}"></label></div>` : ty === "i" ? `<label>What are you investing in?<select id="ik">${IKS.map((x) => `<option ${x === o.ik ? "selected" : ""}>${x}</option>`).join("")}</select></label><p class="dim">${INVW}</p>` : `<label>End date<input id="se" type="date" min="${plus(tdy(), 1)}"></label>`;
   const wNow = (x) => {
     var _a2;
     return (_a2 = x.v) != null ? _a2 : x.a;
   }, chg = (x) => Math.round((wNow(x) + (x.out || 0) - x.a) * 100) / 100, sg2 = (n) => (n > 0 ? "+" : n < 0 ? "-" : "") + amt(Math.abs(n));
   const invDue = () => demo ? [] : held1().filter((x) => dGap(tdy(), x.vd || x.d) >= 30);
+  const invPlan = () => {
+    const K = demo ? {} : set.ibud || {}, P = Object.values(K).reduce((t, v2) => t + (+v2 || 0), 0), m = tdy().slice(0, 7), v = invs().filter((x) => x.d.slice(0, 7) === m).reduce((t, x) => t + x.a, 0);
+    return P >= 1 ? `<div class="ivp"><div class="row flat sb"><b>Planned this month</b><b class="num">${esc(amt(P))}</b></div><span class="meter"><i style="width:${Math.min(100, v / P * 100)}%"></i></span><small>${esc(amt(v))} invested with proof. ${v >= P ? "You reached your plan." : `<i class="ou">${esc(amt(P - v))} outstanding</i>`}</small></div>` : "";
+  };
   const fixRows = () => fixd().sort((x, y) => x.end < y.end ? -1 : 1).map((m) => `<button class="tx scr invr" data-fx="${esc(m.id)}">${bkTile(m.b)}<span><b class="fi">${esc(m.b)}, fixed</b><span class="dim">${fDone(m) ? "Free now. Tap to choose" : `Until ${dShort(m.end)}`}</span></span><b class="num good">${esc(amt(m.a))}</b></button>`).join("");
+  const dueG = () => demo ? [] : (set.goals || []).filter((g) => left9(g) >= 1 && g.by && (Date.parse(g.by) - Date.parse(tdy())) / 864e5 <= 14).sort((x, y) => x.by < y.by ? -1 : 1);
+  let duK = "";
+  const dueMark = () => {
+    try {
+      const j = JSON.stringify((set.goals || []).filter((g) => left9(g) >= 1 && g.by).map((g) => ({ k: g.n, by: g.by })));
+      if (j === duK) return;
+      duK = j;
+      caches.open("ts-messages").then((c) => j === "[]" ? c.delete("plans") : c.put("plans", new Response(j))).catch(() => {
+      });
+    } catch {
+    }
+  };
   const moreDue = () => {
     const f = fixd().filter(fDone), v = invDue(), row2 = (at, b, t, s) => `<button class="panel full mvc" ${at}>${bkTile(b)}<span><b>${t}</b><small>${s}</small></span>${svg("M9 6l6 6-6 6")}</button>`;
-    return f.map((m) => row2(`data-fx="${esc(m.id)}"`, m.b, `${esc(amt(m.a))} fixed savings is free`, "Tap to choose what to do with it.")).join("") + (v.length ? row2(`data-iv="${esc(v[0].id)}"`, v[0].b, "Monthly investment check", `What is your ${esc(v[0].ik.toLowerCase())} worth now?`) : "");
+    return dueG().map((g) => `<button class="panel full mvc dug ${g.by <= tdy() ? "late" : ""}" data-act="saved" data-k="${esc(g.n)}">${tile("cal")}<span><b>${esc(g.n)} ${g.by < tdy() ? "was due" : "is due"} ${inDays(g.by)}</b><small>${esc(amt(left9(g)))} outstanding. Tap to save for it.</small></span>${svg("M9 6l6 6-6 6")}</button>`).join("") + f.map((m) => row2(`data-fx="${esc(m.id)}"`, m.b, `${esc(amt(m.a))} fixed savings is free`, "Tap to choose what to do with it.")).join("") + (v.length ? row2(`data-iv="${esc(v[0].id)}"`, v[0].b, "Monthly investment check", `What is your ${esc(v[0].ik.toLowerCase())} worth now?`) : "");
   };
   document.addEventListener("click", (e) => {
     const q = e.target.closest && e.target.closest("[data-iv],[data-fx]");
     if (q) q.dataset.iv ? invOne2(q.dataset.iv) : fixOne2(q.dataset.fx);
   });
   const GD = {
-    PiggyVest: { s: ["Choose Piggybank for regular saving, Targets for a goal, or Flex if you may need it soon.", "Tap to add money and paste the amount."], f: ["Choose Safelock. The money stays locked until the date you pick.", "Paste the amount, choose the date, and check it before you confirm."] },
-    Cowrywise: { s: ["Create a Regular Savings plan, or an Emergency plan.", "Check how long it is locked. Regular Savings is at least 3 months.", "Paste the amount and confirm."], f: ["Create a savings plan and choose the end date.", "Paste the amount and confirm."] },
+    PiggyVest: { i: ["Open Investify to see what is available.", "Check the company, the return and how long the money is tied up.", "Paste the amount and confirm."], s: ["Choose Piggybank for regular saving, Targets for a goal, or Flex if you may need it soon.", "Tap to add money and paste the amount."], f: ["Choose Safelock. The money stays locked until the date you pick.", "Paste the amount, choose the date, and check it before you confirm."] },
+    Cowrywise: { i: ["Tap Invest and look for Mutual Funds.", "Choose one that fits the risk you can take, and read its page.", "Paste the amount and confirm."], s: ["Create a Regular Savings plan, or an Emergency plan.", "Check how long it is locked. Regular Savings is at least 3 months.", "Paste the amount and confirm."], f: ["Create a savings plan and choose the end date.", "Paste the amount and confirm."] },
     OPay: { s: ["Open Finance and tap OWealth. You can take this money out any time.", "Paste the amount and confirm."], f: ["Open Finance and look for the Fixed plan.", "Paste the amount, choose how long, and confirm."] },
     PalmPay: { s: ["Open Wealth. Choose Cash Box to take it out any time, or Target Savings for a goal.", "Paste the amount and confirm."], f: ["Open Wealth and choose Fixed Savings.", "Paste the amount, choose how many days, and confirm."] },
     Kuda: { s: ["Tap Save, then Add Pocket, then Frequently.", "Give the Pocket a name and paste the amount.", "Check the summary and confirm."], f: ["Tap Save, then Add Pocket, then Fixed Deposit.", "Give it a name, paste the amount and choose how long."] },
     Moniepoint: { s: ["Tap Savings, then Flexible Savings, or Target Savings for a goal.", "Read the terms, paste the amount and confirm."], f: ["Tap Savings, then Fixed Savings.", "Read the terms, paste the amount, choose how long and confirm."] },
-    "Wema, ALAT": { s: ["Look for Savings Goals and choose Flexi Goal.", "Set the target, paste the amount and confirm."], f: ["Look for Savings Goals and choose Fixed Goal.", "Set the target, paste the amount and confirm."] },
+    FairMoney: { s: ["Tap Savings at the bottom right of the home page.", "Choose FairSave if you want to take it out any time. Tap Save and paste the amount.", "For a goal, tap Create Plan under FairTarget instead."], f: ["Put the money in FairSave first.", "Go to FairLock and tap Create a new plan.", "Paste the amount, choose how long, and confirm."] },
+    Raenest: { s: ["Raenest saves through a Vault, which is locked until a date.", "Open Vault and choose NGN Vault. The smallest amount is ₦50,000.", "Paste the amount, choose how long, name it and confirm."], f: ["Open Vault and choose NGN Vault. The smallest amount is ₦50,000.", "Paste the amount and choose 1, 3, 6, 9 or 12 months.", "Name it, choose the wallet to pay from, check the details and confirm."], i: ["Add money to your Trading Wallet.", "Pick a US stock or fund. You can start from $2.", "Read about it first, then confirm."] },
+    Bamboo: { i: ["Tap the + beside Your Total Wealth and choose the Naira or dollar wallet.", "Send the money. It can take up to 1 hour to show.", "For Nigerian shares, tap Invest, then NG Stocks. For a fixed return, swipe left to Fixed Returns and tap Invest now.", "Read about it first, then type the amount and confirm."] },
+    Risevest: { i: ["Tap Fund on the home page and choose the wallet.", "Follow the steps to send the money.", "Choose a plan, read its risk, and put the money in it."] },
+    Trove: { i: ["Put money in your wallet by card or bank transfer. For a transfer, the app gives you an account number.", "Search for the share or fund and read about it.", "Type the amount and confirm."] },
+    "Access Bank": { s: ["In Access More, look for Target Savings.", "Set your goal and date, paste the amount and confirm."] },
+    "Zenith Bank": { s: ["Have a Zenith savings account? Tap Transfers, then Own Account Transfer, and move the money there.", "If not, ask the bank about SAVE4ME, its target savings account.", "Paste the amount and confirm."] },
+    FCMB: { s: ["In the FCMB app, look for iNest. It is their goal savings.", "Choose how much and when to save, then confirm."] },
+    "UBA RedApp": { s: ["Look for the part for saving towards your goals.", "Name your goal, paste the amount and confirm."] },
+    "Sterling Bank": { s: ["In OneBank, look for savings plans.", "Name your plan, paste the amount and confirm."] },
+    "Stanbic IBTC": { i: ["Open Stanbic IBTC Mobile 3.0 and look for Mutual Funds.", "Choose a fund and read its page: what it buys, the charges and the risk.", "Paste the amount and confirm."] },
+    "Wema Bank (ALAT)": { s: ["Look for Savings Goals and choose Flexi Goal.", "Set the target, paste the amount and confirm."], f: ["Look for Savings Goals and choose Fixed Goal.", "Set the target, paste the amount and confirm."] },
     GTBank: { f: ["The bank’s page says to visit a branch to open a fixed deposit.", "It runs from 30 to 180 days. Ask for the interest rate in writing.", "Ask for a receipt or a certificate."] },
     "Standard Chartered": { f: ["Open SC Mobile and look for Fixed Deposits.", "Paste the amount, choose how long, and confirm."], i: ["Open SC Mobile and look for investments.", "Read the fund’s page: what it buys, the charges and the risk.", "Paste the amount and confirm."] }
   };
@@ -4690,8 +5080,8 @@ Keep it private.
     return [m + "-01", mEnd(m)];
   };
   const repName = (k, a, b) => k === "m" ? F(a, { month: "long", year: "numeric" }) : `${F(a, { day: "numeric", month: "short" })} to ${F(b, { day: "numeric", month: "short" })}`;
-  const repAny = () => !demo && ((set.sc || []).length > 0 || savEv2().length > 0), repFirst = () => [...(set.sc || []).map((e) => e.d), ...savEv2().map((e) => e.d)].sort()[0] || tdy();
-  const repRows = (r) => [...r.pc != null ? [["My plan", `${r.pc}%`, r.pc, `${amt(r.sum)} of ${amt(r.plan)}`]] : [], ...r.wk > 1 ? [["Weeks I saved", `${r.wd} of ${r.wk}`, r.wd / r.wk * 100, r.sk ? `${r.sk} skipped` : ""]] : [], ...r.ps != null ? [["Saved with proof", `${r.ps}%`, r.ps, ""]] : [], ["Savings left alone", r.br ? `Broken ${r.br} time${r.br > 1 ? "s" : ""}` : "Not broken", r.br ? 0 : 100, ""]];
+  const repAny = () => !demo && ((set.sc || []).length > 0 || savAll2().length > 0), repFirst = () => [...(set.sc || []).map((e) => e.d), ...savEv().map((e) => e.d)].sort()[0] || tdy();
+  const repRows = (r) => [...r.pc != null ? [["My plan", `${r.pc}%`, r.pc, `${amt(r.sum)} of ${amt(r.plan)}`]] : [], ...r.wk > 1 ? [["Weeks I saved", `${r.wd} of ${r.wk}`, r.wd / r.wk * 100, r.sk ? `${r.sk} skipped` : ""]] : [], ...r.ps != null ? [["Saved with proof", `${r.ps}%`, r.ps, r.out ? `${amt(r.out)} outstanding` : ""]] : [], ["Savings left alone", r.br ? `Broken ${r.br} time${r.br > 1 ? "s" : ""}` : "Not broken", r.br ? 0 : 100, ""]];
   const repText = (k, i) => {
     const [a, b] = repSpan(k, i), r = repOf2(a, b), p = repOf2(...repSpan(k, i - 1));
     return `My savings report, ${repName(k, a, b)}
@@ -4757,6 +5147,81 @@ From my TRUESAVINGS app`;
     x.drawImage(lg, W / 2 - 260, H - 141, 520, 82);
     return new Promise((ok, no) => c.toBlob((q) => q ? ok(q) : no(new Error("picture")), "image/png"));
   }
+  const endOf = (k) => (set.sby || {})[k] || ((set.goals || []).find((g) => g.n === k) || {}).by || "", endSay = (d) => !d ? "No end date yet" : d < tdy() ? `Ended ${dShort(d)}` : `Ends ${dShort(d)}`;
+  const FQ = { d: ["Every day", "a day", 1], w: ["Every week", "a week", 7], m: ["Every month", "a month", 30.4375] }, fqOf = (g) => FQ[g && g.fq] ? g.fq : "w", fqSel = (id, v) => `<label>How often will you save?<select id="${id}">${Object.entries(FQ).map(([k, x]) => `<option value="${k}" ${k === v ? "selected" : ""}>${x[0]}</option>`).join("")}</select></label>`;
+  const perF = (r, by, f) => Math.ceil(r / Math.max(1, Math.ceil(days(tdy(), by) / FQ[f][2]))), needSay = (g) => `${esc(amt(g.by > tdy() ? perF(g.r, g.by, fqOf(g)) : g.r))} ${g.by > tdy() ? FQ[fqOf(g)][1] : "now"}`;
+  const left9 = (g) => Math.max(0, Math.round((g.t - g.s) * 100) / 100), inDays = (d) => {
+    const n = Math.round((Date.parse(d) - Date.parse(tdy())) / 864e5);
+    return n === 0 ? "today" : n === 1 ? "tomorrow" : n > 1 ? n < 60 ? `in ${n} days` : `in ${Math.round(n / 30.4)} months` : n === -1 ? "yesterday" : `${-n} days ago`;
+  };
+  const planLine = (t, s, by, f = "w") => {
+    const r = t - s;
+    if (!t || !by) return "";
+    if (r <= 0) return "You have reached this amount. Well done.";
+    if (by <= tdy()) return "";
+    return `<b>${esc(amt(r))}</b> outstanding. Save <b>${esc(amt(perF(r, by, f)))}</b> ${FQ[f][1]} to finish by ${dShort(by)}.`;
+  };
+  const evFor = (k) => evSum(savEv().filter((e) => e.ex === k));
+  const twin = {};
+  let noTwin = 0;
+  const twins = () => demo || noTwin || !(set.saved || []).length ? [] : savAll2().filter((e) => e.r && e.m).map((e) => [e.r, e.m]);
+  async function follow(P) {
+    if (demo || noTwin) return;
+    const R = new Map(rows().map((r) => [r.id, r]));
+    let S1 = set.saved || [], ch = 0;
+    for (const [was, m] of P) {
+      const r = R.get(was.id);
+      if (!S1.includes(m)) continue;
+      if (!r || r.c !== SAVE || !r.o) {
+        S1 = S1.filter((q) => q !== m);
+        twin[was.id] = [m, was.o, was.d];
+        ch = 1;
+      } else if (r.o !== was.o || r.d !== was.d) {
+        const n = { ...m, d: r.d === was.d ? m.d : r.d };
+        if (m.was) {
+          n.was = r.o;
+          n.a = Math.max(0, r.o - (m.was - m.a));
+        } else n.a = r.o;
+        S1 = S1.map((q) => q === m ? n : q);
+        ch = 1;
+      }
+    }
+    for (const id of Object.keys(twin)) {
+      const r = R.get(id), [m, o, d] = twin[id];
+      if (r && r.c === SAVE && r.o === o && r.d === d) {
+        if (!S1.includes(m)) {
+          S1 = [...S1, m];
+          ch = 1;
+        }
+        delete twin[id];
+      }
+    }
+    if (ch) {
+      set.saved = S1;
+      await store.settings();
+    }
+  }
+  const savNames = () => {
+    var _a2;
+    const G = {};
+    for (const e of savEv()) {
+      const k = e.k || NOFOR;
+      G[k] = (G[k] || 0) + e.a;
+    }
+    for (const k of [...savAll2().map((e) => e.k || NOFOR), ...Object.keys(set.sbud || {}), ...(set.goals || []).map((g) => g.n)]) (_a2 = G[k]) != null ? _a2 : G[k] = 0;
+    for (const g of set.goals || []) G[g.n] = g.s || 0;
+    return Object.entries(G).sort((x, y) => (x[0] === NOFOR) - (y[0] === NOFOR) || y[1] - x[1]);
+  };
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "bvw") {
+      const b = document.createElement("button");
+      b.dataset.mode = e.target.value;
+      b.hidden = true;
+      document.body.append(b);
+      b.click();
+      b.remove();
+    }
+  });
   const WDAY = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], remSay = (r) => `${r.k ? r.k + ", " : ""}${r.f === "m" ? r.day === "l" ? "last day of each month" : `day ${r.day} of each month` : "every " + WDAY[+r.day]}, ${r.at}`;
   const remRow = () => `<button class="panel full srem" data-act="savrem">${tile("cal", "g")}<span><b>${set.srem ? "Your savings reminder" : "Set a savings reminder"}</b><small class="dim">${set.srem ? esc(remSay(set.srem)) + ". Tap to change" : "On your phone’s calendar"}</small></span>${svg("M9 6l6 6-6 6")}</button>`;
   const askBtn = () => window.PWA ? "" : `<button data-act="ai">Ask Claude to read it instead</button><p class="dim">This sends the statement's contents to Claude and uses your Claude allowance.</p>`;
@@ -5168,7 +5633,7 @@ From my TRUESAVINGS app`;
       comeIn();
     }, calm() ? 700 : 1500);
   }
-  const VER = 71;
+  const VER = 74;
   async function checkVer() {
     toast2("Checking…");
     try {
@@ -6341,7 +6806,12 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
     btn.disabled = true;
     btn.textContent = "Saving…";
     try {
-      await change(l.map(({ on, dup, auto, ask, ...r }) => ({ put: r })));
+      noTwin = 1;
+      try {
+        await change(l.map(({ on, dup, auto, ask, ...r }) => ({ put: r })));
+      } finally {
+        noTwin = 0;
+      }
       const taught = rv.rows.filter((r) => r.auto);
       for (const r of taught) {
         const k = S.norm(r.x);
@@ -6424,11 +6894,13 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       if (fresh2.length) await change(fresh2.map((put) => ({ put })));
       const n = j.set, num = (v) => Number.isFinite(v) && v > 0;
       if (!have.size) {
+        if (n.ibud && typeof n.ibud === "object") set.ibud = Object.fromEntries(Object.entries(n.ibud).filter((e) => num(e[1])).map((e) => [e[0].slice(0, 40), e[1]]));
         if (n.budget) set.budget = Object.fromEntries(Object.entries(n.budget).filter((e) => num(e[1])));
         if (n.rkr && typeof n.rkr === "object") set.rkr = Object.fromEntries(Object.entries(n.rkr).slice(0, 2e3).map((e) => [e[0].slice(0, 160), String(e[1]).slice(0, 40)]));
         if (n.sbud) set.sbud = Object.fromEntries(Object.entries(n.sbud).filter((e) => num(e[1])).map((e) => [e[0].slice(0, 30), e[1]]));
         if (["w", "m", "y"].includes(n.bper)) set.bper = n.bper;
-        set.goals = (n.goals || []).filter((g) => g && num(g.t) && /^\d{4}-\d\d-\d\d$/.test(g.by)).map((g) => ({ id: String(g.id), n: String(g.n), t: g.t, s: num(g.s) ? g.s : 0, by: g.by }));
+        set.goals = (n.goals || []).filter((g) => g && num(g.t) && /^\d{4}-\d\d-\d\d$/.test(g.by)).map((g) => ({ id: String(g.id), n: String(g.n), t: g.t, s: num(g.s) ? g.s : 0, ...num(g.s0) ? { s0: g.s0 } : {}, ...num(g.used) ? { used: g.used } : {}, ...FQ[g.fq] ? { fq: g.fq } : {}, ...num(g.lv) ? { lv: Math.min(999, Math.round(g.lv)) } : {}, ...Array.isArray(g.dn) ? { dn: g.dn.filter((q) => q && num(q.l) && num(q.t) && /^\d{4}-\d\d-\d\d$/.test(q.d)).map((q) => ({ l: q.l, t: q.t, d: q.d })) } : {}, by: g.by }));
+        if (n.sby && typeof n.sby === "object") set.sby = Object.fromEntries(Object.entries(n.sby).filter((e) => /^\d{4}-\d\d-\d\d$/.test(e[1])).map((e) => [e[0].slice(0, 40), e[1]]));
         set.saved = (n.saved || []).filter((m) => m && num(m.a) && /^\d{4}-\d\d-\d\d$/.test(m.d));
         if (num(n.rate)) set.rate = Math.min(60, n.rate);
         if ([1, 2, 4, 8].includes(n.spread)) set.spread = n.spread;
@@ -6725,7 +7197,7 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
       mine = set;
       months = sampleData2();
       const t = isoOf(/* @__PURE__ */ new Date());
-      set = { ...set, sbud: void 0, bper: void 0, rules: {}, rate: void 0, spread: void 0, budget: { _: 5e5, "Food and groceries": 2e5, "Transport and fuel": 15e4 }, goals: [{ id: "d1", n: "Next year’s rent", t: 18e5, s: 64e4, by: plus(t, 210) }, { id: "d2", n: "Emergency fund", t: 5e5, s: 385e3, by: plus(t, 90) }], saved: [] };
+      set = { ...set, sbud: void 0, ibud: void 0, bper: void 0, rules: {}, rate: void 0, spread: void 0, budget: { _: 5e5, "Food and groceries": 2e5, "Transport and fuel": 15e4 }, goals: [{ id: "d1", n: "Next year’s rent", t: 18e5, s: 64e4, by: plus(t, 210) }, { id: "d2", n: "Emergency fund", t: 5e5, s: 385e3, by: plus(t, 90) }], saved: [] };
       ui.sel = { m: "", w: "" };
       draw2();
     },
@@ -6899,7 +7371,8 @@ YouVersion Bible app (NLT): ${nlt(v[0])}`)), "TRANSP:TRANSPARENT", "BEGIN:VALARM
     });
     else if (d.mode) {
       ui.mode = d.mode;
-      if (d.mode === "w" && ui.sel.m) {
+      if (d.mode === "w" && ui.sel.m === tdy().slice(0, 7) && !demo) ui.sel.w = monday(tdy());
+      else if (d.mode === "w" && ui.sel.m) {
         const a = rows(), h = a.find((r) => r.d.startsWith(ui.sel.m));
         if (h) ui.sel.w = monday(h.d);
       } else if (ui.sel.w) ui.sel.m = plus(ui.sel.w, 3).slice(0, 7);
