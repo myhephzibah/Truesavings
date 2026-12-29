@@ -3682,6 +3682,227 @@ Keep it private.
     if (lastTopic === "c" && n < 4 && courseFind2(q).m.length && !courseFind2(q).part) return courseSay2(q);
     if (n > 1 || !/^(yes|no|ok|okay|hi|hello|thanks?)$/.test(s.trim())) lastTopic = "";
     return null;
+  }, moneyOf2 = function(s) {
+    const o = [];
+    for (const m of s.matchAll(/(₦|\bngn\s?|\bn(?=\d))?(\d[\d,]*(?:\.\d+)?)\s*(thousand|million|billion|k|m|b)?(?![a-z\d])\s*(%|percent|per ?cent|days?\b|weeks?\b|months?\b|years?\b|yrs?\b|times?\b|people\b|(?:st|nd|rd|th)\b)?/g)) {
+      if (m[4]) continue;
+      const raw = parseFloat(m[2].replace(/,/g, "")), u = m[3] || "", v = raw * ({ thousand: 1e3, k: 1e3, million: 1e6, m: 1e6, billion: 1e9, b: 1e9 }[u] || 1);
+      if (!v || !m[1] && !u && /^20[2-4]\d$/.test(m[2]) || !m[1] && !u && v < 32) continue;
+      o.push({ v, i: m.index, e: m.index + m[0].length });
+    }
+    o.forEach((x, k) => {
+      const a = s.slice(k ? o[k - 1].e : 0, x.i), b = s.slice(x.e, k + 1 < o.length ? o[k + 1].i : s.length);
+      let best = -1;
+      for (const [r, re] of ROLE) for (const m of a.matchAll(re)) if (m.index > best) {
+        best = m.index;
+        x.r = r;
+      }
+      if (!x.r) for (const [r, re] of ROLE) {
+        const m = [...b.matchAll(re)][0];
+        if (m && (best < 0 || m.index < best)) {
+          best = m.index;
+          x.r = r;
+        }
+      }
+    });
+    return o;
+  }, untilOf2 = function(s) {
+    const t = tdy();
+    let m = /\b(?:in|for|within|over|next)\s+(?:the next\s+)?(\d+|a|an|one)\s*(day|week|month|year|yr)s?\b/.exec(s) || /\b(\d+)\s*(day|week|month|year|yr)s?\b/.exec(s);
+    if (m) {
+      const n = +m[1] || 1;
+      return m[2] === "day" ? plus(t, n) : m[2] === "week" ? plus(t, 7 * n) : (() => {
+        const k2 = addM(t.slice(0, 7) + "-01", m[2] === "month" ? n : 12 * n), l = plus(addM(k2, 1), -1), d = k2.slice(0, 8) + t.slice(8);
+        return d > l ? l : d;
+      })();
+    }
+    if (/\b(end of (the |this )?year|year ?end)\b/.test(s)) return t.slice(0, 4) + "-12-31";
+    if (/\bnext year\b/.test(s)) return +t.slice(0, 4) + 1 + "-12-31";
+    if (/\bnext month\b/.test(s)) return plus(addM(t.slice(0, 7) + "-01", 2), -1);
+    const L = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+    m = new RegExp(`\\b(?:by|before|until|till|in|on|for)\\s+(?:the\\s+)?(?:end of\\s+)?(\\d{1,2})?(?:st|nd|rd|th)?\\s*(?:of\\s+)?(${L.map((x) => x + "|" + x.slice(0, 3)).join("|")})\\b(?:\\s*(\\d{1,2})(?!\\d))?(?:,?\\s*(20\\d\\d))?`).exec(s);
+    if (!m) return "";
+    const k = L.findIndex((x) => x.slice(0, 3) === m[2].slice(0, 3)), dd = +(m[1] || m[3] || 0);
+    let y = +(m[4] || t.slice(0, 4));
+    const mk = (q) => {
+      const f = `${q}-${p2(k + 1)}-01`, l = plus(addM(f, 1), -1), w = dd ? f.slice(0, 8) + p2(dd) : l;
+      return w > l ? l : w;
+    };
+    if (!m[4] && (mk(y) <= t || !dd && mk(y) < plus(t, 21))) y++;
+    return mk(y);
+  }, usualM2 = function(k) {
+    const m0 = tdy().slice(0, 7), all = rows().filter((r) => !NOT.has(r.c) && r[k]), M = [...new Set(all.map((r) => r.d.slice(0, 7)))].filter((m) => m < m0).slice(0, 3), full2 = M.length > 0, L = full2 ? M : [m0], v = all.filter((r) => L.includes(r.d.slice(0, 7))).reduce((t, r) => t + r[k], 0) / L.length;
+    return { v, n: full2 ? `${M.length > 1 ? "on average " : ""}in your last ${M.length > 1 ? M.length + " full months" : "full month"}` : "so far this month" };
+  }, sayPct2 = function(pc, inc, own) {
+    const v = inc * pc / 100, left = inc - v, out = rows().length ? usualM2("o") : { v: 0 }, busy2 = sbudM();
+    mem = { kind: "pct", pc, inc: own ? 0 : inc };
+    return { a: own ? `You receive about ${amt(inc)} a month, ${own}. Saving ${share(pc)} of it is ${amt(v)} a month.` : `If you earn ${amt(inc)} a month, saving ${share(pc)} means putting aside ${amt(v)} every month.`, tb: [["Save each month", amt(v), "okk"], ["That is, each week", amt(v * 12 / 52)], ["Left for everything else", amt(left)], ...out.v > 0 && own ? [["You usually spend", amt(out.v), out.v > left ? "bad" : ""]] : []], pc: Math.min(100, pc), a2: out.v > left && own ? `You usually spend more than what would be left. Start with a smaller share, such as ${share(Math.max(5, Math.floor(pc / 2)))}, or cut some spending first.` : busy2 ? `Your savings plans already need about ${amt(busy2)} a month.` : pc > 50 ? "That is a big share. Make sure rent, food and transport are covered first." : own ? "If you earn a different amount, just tell me, like: I earn 500,000." : `In one year that is ${amt(v * 12)}.`, btn: [...busy2 ? [] : [[`Make ${share(pc)} my plan`, "hrate:" + pc, 1]], ["Save towards a goal", "hsavg", busy2 ? 1 : 0]] };
+  }, sayGood2 = function(inc, own, out) {
+    const o = out || (own && rows().length ? usualM2("o").v : 0), room = o ? inc - o : 0, good = o && room < inc * 0.2 ? Math.max(0, room * 0.8) : inc * 0.2, pc = good / inc * 100;
+    mem = { kind: "good", inc: own ? 0 : inc, out: out || 0 };
+    if (o && room <= 0) return { a: `${own ? `You receive about ${amt(inc)} a month and spend about ${amt(o)}` : `If you earn ${amt(inc)} and spend ${amt(o)}`}${own ? ", so" : ","} nothing is left to save yet.`, tb: [["Short each month", amt(-room), "bad"]], pc: -1, a2: "Begin with a very small amount, even 1%, and cut one thing you spend on. I can show you where the money goes.", btn: [["How can I spend less?", "hask:How can I spend less?", 1], ["Set my budget", "hbud", 0]] };
+    return { a: `${own ? `You receive about ${amt(inc)} a month, ${own}.` : `If you earn ${amt(inc)} a month,`} ${own ? "A" : "a"} good amount to save is about ${amt(rnd(good))} a month.`, tb: [["Save, " + Math.round(pc) + "%", amt(rnd(good)), "okk"], ...o ? [["Spending", amt(o)], ["Left over", amt(Math.max(0, inc - o - rnd(good)))]] : [["Needs, 50%", amt(inc * 0.5)], ["Wants, 30%", amt(inc * 0.3)]]], pc: Math.round(pc), a2: `A common guide is to save 20%. If that is hard now, start with 5%, ${amt(rnd(inc * 0.05))}, and raise it a little every few months. Save it the day money comes in.`, btn: [...sbudM() ? [] : [[`Make ${Math.max(1, Math.round(pc))}% my plan`, "hrate:" + Math.max(1, Math.round(pc)), 1]], ["Save towards a goal", "hsavg", 0]] };
+  }, sayTarget2 = function(t, by, k, have = 0, f = "") {
+    const r = t - have, n = Math.max(1, Math.round((Date.parse(by) - Date.parse(tdy())) / 864e5)), m1 = n / 30.44, mo = Math.max(1, Math.abs(m1 - Math.round(m1)) < 0.15 ? Math.round(m1) : m1);
+    mem = { kind: "target", t, by, k };
+    return { a: `To save ${amt(t)}${k ? ` for ${k}` : ""} by ${dShort(by)}, put aside ${amt(Math.ceil(r / (f === "d" ? n : f === "w" || mo < 1.5 ? Math.max(1, n / 7) : mo)))} a ${f === "d" ? "day" : f === "w" || mo < 1.5 ? "week" : "month"}.`, tb: [...n > 40 ? [["Each month", amt(Math.ceil(r / mo))]] : [], ["Each week", amt(Math.ceil(r / Math.max(1, n / 7)))], ["Each day", amt(Math.ceil(r / n))]], pc: -1, a2: "I can keep this plan for you, show what is outstanding and remind you before it is due.", btn: [["Start this plan", "hplan", 1], ["Not now", "hno", 0]], plan: { t, by, k } };
+  }, sayLong2 = function(t, s, f) {
+    const F1 = { d: 30.44, w: 52 / 12, m: 1 }[f || "m"], mo = t / (s * F1), n = Math.ceil(mo * 30.44), by = plus(tdy(), n);
+    mem = { kind: "long", t, s, f };
+    return { a: `Saving ${amt(s)} a ${{ d: "day", w: "week", m: "month" }[f || "m"]}, you will reach ${amt(t)} in about ${mo < 2 ? Math.ceil(n / 7) + " weeks" : mo < 24 ? Math.ceil(mo) + " months" : Math.round(mo / 12 * 10) / 10 + " years"}, around ${F(by, { month: "long", year: "numeric" })}.`, a2: "", tb: [["If you save double", mo / 2 < 2 ? Math.ceil(n / 14) + " weeks" : Math.ceil(mo / 2) + " months"]], pc: -1, btn: [["Start this plan", "hplan", 1], ["Not now", "hno", 0]], plan: { t, by, k: "" } };
+  }, think2 = function(q0) {
+    const s = wordNum(q0.toLowerCase().replace(/[’‘]/g, "'")), A2 = moneyOf2(s), pc = pctOf(s), f = freqOf(s), g = (r) => (A2.find((x) => x.r === r) || {}).v || 0, has = rows().length > 0, goals = demo ? [] : set.goals || [];
+    if (/\b(course|exam|certificat|pmp|sap|aws|ielts|msc|masters?|scholar|university|visa|client|forex|trad(e|er|ing))\b/.test(s) && !/\bsav/.test(s)) return null;
+    const isS = /\b(sav(e|es|ing|ings)|put aside|keep aside|set aside|put away)\b/.test(s), past = /\b(did|have|has) i\b|\bi (have )?(already )?saved\b|\bhow much i (have )?saved?\b|\bi'?ve saved\b/.test(s), inW = /\b(earn\w*|salary|income|take ?home|my pay|i make|i get paid|i receive|allowance)\b/.test(s), adv = /\b(how much|good|should|ideal|enough|recommend|advi[cs]e|suggest|best|reasonable|can i|okay|realistic)\b/.test(s), iff = /\b(if|suppose|assuming|say) (i|my|we)\b|\bwhat if\b/.test(s), short2 = s.split(/\s+/).length <= 7, budg = /\bbudgets?\b/.test(s);
+    if (/^(please )?(i )?(want|need|would like|wan|wanna|plan|ready) (to )?(start )?(to )?sav(e|ing)( some)?( money)?( please| now)?[.!]*$/.test(s)) return { a: `Great decision${NM()}! What are you saving for, how much do you need, and when? You can type it like: 300,000 for rent by June.`, btn: [["Save towards a goal", "hsavg", 1], ["How much should I save?", "hask:how much should I save a month", 0]] };
+    if (/\b(debts?|loans?|owe|owing)\b/.test(s) && (isS || /\b(pay|clear|first|should|how)\b/.test(s)) && !A2.length) return { a: "Do both, but not equally. First keep a small emergency amount, about one month of food and transport, so you do not borrow again. Then put most of your extra money on the debt with the highest interest, and pay at least the minimum on the others. Once it is cleared, save the same amount every month.", btn: [["Set my budget", "hbud", 1], ["Save towards a goal", "hsavg", 0]] };
+    if (/\bemergency\b/.test(s) && /\b(how much|should|need|enough|what is|why)\b/.test(s) && !untilOf2(s) && !g("sav")) {
+      const o = has ? usualM2("o") : 0;
+      mem = { kind: "target", t: o ? rnd(o.v * 3) : 0, k: "Emergency money" };
+      return o && o.v > 0 ? { a: `Aim for three months of spending. You spend about ${amt(o.v)} a month, ${o.n}.`, tb: [["Start with 1 month", amt(rnd(o.v))], ["Good: 3 months", amt(rnd(o.v * 3)), "okk"], ["Strong: 6 months", amt(rnd(o.v * 6))]], pc: -1, a2: "Keep it where you can reach it quickly, not in an investment.", btn: [["Start this plan", "hplan", 1], ["Not now", "hno", 0]], plan: { t: rnd(o.v * 3), by: "", k: "Emergency money" }, from: YOURREC } : { a: "Aim for three months of your usual spending. If you spend 200,000 a month, that is 600,000. Start with one month, and keep it where you can reach it quickly.", btn: [["Save towards a goal", "hsavg", 1]] };
+    }
+    if (/\b(interest|returns?|yield|invest\w*|fixed|treasury|t-?bills?|per annum|p\.?a)\b/.test(s) && pc && A2.length) {
+      const v = A2[0].v, by2 = untilOf2(s), y0 = by2 ? Math.max(1, (Date.parse(by2) - Date.parse(tdy())) / 864e5) / 365 : 1, y = Math.abs(y0 * 12 - Math.round(y0 * 12)) < 0.12 ? Math.round(y0 * 12) / 12 : y0, i = v * pc / 100 * y;
+      mem = {};
+      return { a: `${amt(v)} at ${share(pc)} a year for ${y > 0.98 && y < 1.02 ? "one year" : y < 1 ? Math.round(y * 12) + " months" : Math.round(y * 10) / 10 + " years"} would earn about ${amt(i)}.`, tb: [["You put in", amt(v)], ["Interest, about", amt(i), "okk"], ["Total", amt(v + i)]], pc: -1, a2: "This is simple interest before tax or charges. The real rate can change, and investments can also lose money. Be careful with anyone who guarantees high profit." };
+    }
+    if (isS && pc && !past) {
+      const own = g("inc") || (A2[0] || {}).v || (iff || short2 ? mem.inc : 0);
+      if (own) return sayPct2(pc, own);
+      const u = has ? usualM2("i") : 0;
+      if (u && u.v > 0) return { ...sayPct2(pc, u.v, u.n), from: YOURREC };
+      mem = { kind: "pct", pc };
+      return { a: `Good decision! How much do you earn in a month? Type it, like: I earn 200,000. I will work out ${share(pc)} for you.` };
+    }
+    if (isS && !past && /\b(this week|weekly|a week)\b/.test(s) && /\bhow much\b/.test(s) && !A2.length && !pc && sbudM() > 0) {
+      const w = sbudW(), a = monday(tdy()), d = savedBetw(a, plus(a, 6)), l = Math.max(0, w - d);
+      return { a: l >= 1 ? `Save ${amt(Math.ceil(l))} ${d ? "more " : ""}this week to stay on your plan.` : "You have reached your plan for this week. Well done!", tb: [["Your plan this week", amt(w)], ["Saved with proof", amt(d), "okk"]], pc: Math.min(100, d / w * 100), a2: "", btn: [["Open my savings", "hsavg", 1]], from: YOURREC };
+    }
+    if (mem.kind && short2 && !past && !/\b(spent|spend on|did i|receive[d]?)\b/.test(s) && (A2.length === 1 || pc || untilOf2(s)) && !/\b(yesterday|today|this morning|last night|last week|ago|just now)\b/.test(s) && !(isS && A2.length && (adv || f || untilOf2(s) || /\bfor\b/.test(s)))) {
+      const v = Math.max(0, ...A2.map((x) => x.v)), by2 = untilOf2(s), M = mem;
+      if (/\b(record|add|bought|paid|budget|afford)\b/.test(s)) mem = {};
+      else {
+        if (M.kind === "pct" && (v || pc)) {
+          const inc2 = v || M.inc, p = pc || M.pc;
+          if (inc2) return sayPct2(p, inc2);
+          const u = usualM2("i");
+          if (u.v > 0) return { ...sayPct2(p, u.v, u.n), from: YOURREC };
+        }
+        if (M.kind === "good" && (v || pc)) {
+          const inc2 = v || M.inc;
+          if (pc) {
+            if (inc2) return sayPct2(pc, inc2);
+            const u = usualM2("i");
+            if (u.v > 0) return sayPct2(pc, u.v, u.n);
+          }
+          if (inc2) return sayGood2(inc2);
+        }
+        if (M.kind === "target" && (v || by2)) {
+          const t = v || M.t, d = by2 || M.by;
+          if (t && d) return sayTarget2(t, d, M.k || "");
+          if (t) {
+            mem = { ...M, t };
+            return askWhen2(t, M.k);
+          }
+          mem = { ...M, by: d };
+          return { a: "How much do you need? Type the total, like 300,000." };
+        }
+        if (M.kind === "long" && v) return sayLong2(M.t, v, f || M.f);
+      }
+    }
+    const by = untilOf2(s), forS = A2.length === 1 && by && /\bfor\b/.test(s) && !/\b(spent|spend|paid|bought|received|budget|got|afford)\b/.test(s) && s.split(/\s+/).length < 12, k = isS || forS || /\b(target|goal|plan)\b/.test(s) ? forWhat(forS && !isS ? "save " + s : s) : "", inc = g("inc");
+    if (forS && !isS && !inc) return sayTarget2(A2[0].v, by, k);
+    if (inc && g("need") && g("need") !== inc && !g("out")) {
+      const t = g("need"), yr = /\b(year|yearly|annual\w*)\b/.test(s), n = by ? Math.max(1, Math.round((Date.parse(by) - Date.parse(tdy())) / 864e5 / 30.44)) : 12, m = Math.ceil(t / n), q = m / inc * 100;
+      mem = { kind: "target", t, by, k: forWhat(s) };
+      return { a: `${amt(t)} spread over ${n} month${n > 1 ? "s" : ""} is ${amt(m)} a month. That is ${share(q)} of ${amt(inc)}.`, tb: [["Put aside each month", amt(m), "okk"], ["Left for everything else", amt(inc - m), inc < m ? "bad" : ""]], pc: Math.min(100, q), a2: q > 50 ? "That is more than half of what you earn. If you can, give it more time or look for a smaller amount." : "Save it the day your money comes in, before you spend.", btn: [["Start this plan", "hplan", 1], ["Not now", "hno", 0]], plan: { t, by: by || (yr ? untilOf2("in 12 months") : ""), k: forWhat(s) } };
+    }
+    if (/\b(i|i'?ve) (have |just |already )*(saved|put aside|kept)\b/.test(s) && A2.length && !/\b(if|how|what|did|want)\b/.test(s)) return { a: `Well done${NM()}! To count ${amt(A2[0].v)} as saved, choose the plan, type the amount and where you saved it, then add your receipt or screenshot.`, btn: [["Record this saving", "hsavg", 1], ["Not now", "hno", 0]] };
+    if (inc && g("sav") && !by && !g("out") && /\bsav/.test(s)) {
+      const v = g("sav") * ({ d: 30.44, w: 52 / 12 }[f] || 1), q = v / inc * 100;
+      mem = { kind: "pct", pc: Math.round(q * 10) / 10, inc };
+      return { a: `${amt(v)} a month is ${share(q)} of ${amt(inc)}. ${q > 50 ? "That is a lot. Check that rent, food and transport are covered first." : q >= 20 ? "That is a strong habit. Keep it up!" : q >= 10 ? "That is a good start. Try to reach 20% over time." : "That is a start. Raise it a little when you can."}`, tb: [["Left for everything else", amt(inc - v), inc < v ? "bad" : ""], ["Saved in one year", amt(v * 12), "okk"]], pc: Math.min(100, q), a2: "", btn: [["Save towards a goal", "hsavg", 1], ["Not now", "hno", 0]] };
+    }
+    if (inc && g("out") && (iff || adv || isS || /\b(earn|salary|income)\b/.test(s)) && !/\b(yesterday|today)\b/.test(s)) return sayGood2(inc, "", g("out"));
+    if (/\bhow long\b|\bwhen (will|can) i\b|\bhow (soon|many (months|weeks|years))\b/.test(s) && A2.length >= 2) {
+      const a = A2.find((x) => x.r === "sav" && f) || [...A2].sort((x, y) => x.v - y.v)[0], t = Math.max(...A2.map((x) => x.v)), sv = Math.min(...A2.map((x) => x.v));
+      return a && t > sv ? sayLong2(t, sv, f) : null;
+    }
+    if (/\bhow long\b|\bwhen (will|can) i\b/.test(s) && A2.length === 1 && goals.length && f) {
+      const o = goals.find((x) => s.includes(x.n.toLowerCase().split(" ")[0])) || goals.find((x) => left9(x) > 0);
+      if (o && left9(o) > 0) return { ...sayLong2(left9(o), A2[0].v, f), btn: [["Open my plan", "hsavg", 1]] };
+    }
+    if (inc && !budg && !/\b(yesterday|today|received?|got)\b/.test(s) && !by) {
+      if (isS && adv || iff || /\b(i|my) (now )?(earn|salary|income|make)/.test(s) || adv) return sayGood2(inc);
+    }
+    if (isS && !past && A2.length && (by || f || /\b(want|plan|goal|target|need|how|can|help|trying|like to|going to|will|let me|start|save (up )?\S*\d)\b/.test(s)) && !/\bi (just )?(saved|put)\b/.test(s)) {
+      const t = Math.max(...A2.map((x) => x.v));
+      if (A2.length > 1 && f) return sayLong2(t, Math.min(...A2.map((x) => x.v)), f);
+      if (f && !by) {
+        const m = { d: 30.44, w: 52 / 12, m: 1 }[f], u = has ? usualM2("i").v : 0;
+        mem = { kind: "rate", s: t, f };
+        return { a: `Saving ${amt(t)} a ${{ d: "day", w: "week", m: "month" }[f]}${k ? ` for ${k}` : ""} adds up quickly.`, tb: [...f !== "m" ? [["In 1 month", amt(t * m)]] : [], ["In 6 months", amt(t * m * 6)], ["In 1 year", amt(t * m * 12), "okk"]], pc: -1, a2: u > 0 ? `That is about ${share(t * m / u * 100)} of what you usually receive.` : "Tell me your total and I can say when you will reach it.", btn: [["Start a plan", "hplan", 1], ["Not now", "hno", 0]], plan: { t: 0, by: "", k, f } };
+      }
+      if (by && f && /\b(for|over)\b/.test(s) && !/\b(need|target|goal|reach|total)\b/.test(s)) {
+        const n = (Date.parse(by) - Date.parse(tdy())) / 864e5, m = { d: 1, w: 7, m: 30.44 }[f];
+        return { a: `Saving ${amt(t)} a ${{ d: "day", w: "week", m: "month" }[f]} until ${dShort(by)} gives you about ${amt(t * Math.round(n / m))}.`, btn: [["Start a plan", "hplan", 1], ["Not now", "hno", 0]], plan: { t: t * Math.round(n / m), by, k, f } };
+      }
+      if (by) return sayTarget2(t, by, k, 0, f);
+      return askWhen2(t, k);
+    }
+    if (isS && !past && k && !A2.length && !by && !pc && !/\b(left to|still (need|have)|outstanding|remaining|how far|progress)\b/.test(s) && /\b(how|want|plan|help|start|need|like|going|save for|saving for)\b/.test(s) && !/\b(how much (is|was|have|did)|did i)\b/.test(s)) {
+      mem = { kind: "target", k };
+      return { a: `Let us plan for ${k}. How much do you need in total? Type it like 300,000, and add the date if you know it, like: 300,000 by June.` };
+    }
+    if (isS && !past && by && k && !A2.length && !/\bhow much (is|was|have)\b/.test(s)) {
+      mem = { kind: "target", by, k };
+      return { a: `Good. How much do you need for ${k} by ${dShort(by)}? Type the total, like 300,000.` };
+    }
+    if (/\b(outstanding|left to save|still (need|have) to save|remaining|how far|progress|how close|how much more|my (goals?|targets?|savings? plans?|levels?))\b/.test(s) && !/\b(what (does|do you mean by|is (an? |the )?(outstanding|levels?|targets?|goals?|plans?)\s*\??$)|mean|why|explain|budget|how do|how can|set|add|delete|create|start)\b/.test(s) || /\bwhen\b.*\bdue\b/.test(s) && !/\bbills?\b/.test(s) || /^(please )?(show|see|check|open|view|let me see)\b.*\bmy savings?\b/.test(s) || /\bhow (are|is) my savings?\b|\bhow is my (rent|goal|plan|target)\b/.test(s)) {
+      if (!goals.length) return { a: "You have no savings plan yet. Tell me what you are saving for, how much, and when you need it, like: save 300,000 for rent by June.", btn: [["Save towards a goal", "hsavg", 1]] };
+      const L = goals.filter((x) => s.includes(x.n.toLowerCase().split(" ")[0])), M = (L.length ? L : goals).slice(0, 5), t = M.reduce((n, x) => n + left9(x), 0);
+      return { a: M.length === 1 ? `${M[0].n} is ${lvP(M[0])}% done. You have saved ${amt(M[0].s)} with proof, and ${amt(left9(M[0]))} is outstanding.` : `You have ${amt(t)} outstanding across ${M.length} plans.`, tb: M.length === 1 ? [["Total", amt(M[0].t)], ["Saved with proof", amt(M[0].s), "okk"], ["Outstanding", amt(left9(M[0]))], ["Due", dShort(M[0].by)]] : M.map((x) => [x.n, amt(left9(x)), left9(x) ? "" : "okk"]), pc: M.length === 1 ? lvP(M[0]) : -1, a2: M.length === 1 && left9(M[0]) && M[0].by > tdy() ? `Save ${needSay(needOf().find((x) => x.id === M[0].id)).replace(/&[a-z#0-9]+;/g, "")} to finish on time.` : "", btn: [["Open my savings", "hsavg", 1]], from: YOURREC };
+    }
+    if (!A2.length && (/\b(save more|spend(ing)? less|reduce|cut (down|back)|stop (wasting|overspending|spending)|manage my money|control my (money|spending)|money (advice|tips)|sav\w* tips|tips? (on|for|to) (sav|manag|budget)\w*|waste (less|money))\b/.test(s) || /\bhow (can|do|should|will) i (start (to )?)?(save|saving)\b/.test(s) && !/\b(app|proof|record)\b/.test(s) && !k)) {
+      const all = rows().filter((r) => r.o && !NOT.has(r.c)), m = all.length ? [...new Set(all.map((r) => r.d.slice(0, 7)))][0] : "", c = byCat(all.filter((r) => r.d.slice(0, 7) === m)).filter((x) => !/Rent|School|Health|Loans|Tax/.test(x[0])).slice(0, 3);
+      mem = {};
+      return c.length ? { a: `Start with where most of it goes. These are your biggest areas ${m === tdy().slice(0, 7) ? "this month" : "in " + F(m + "-01", { month: "long" })}, and what one tenth less would give you.`, tb: c.map((x) => [`${x[0]}, ${amt(x[1])}`, amt(rnd(x[1] / 10)), "okk"]), pc: -1, a2: `Together that is about ${amt(rnd(c.reduce((t, x) => t + x[1] / 10, 0)))} a month to save. Save on the day money comes in, set a budget for the biggest one, and keep the savings where you cannot spend them easily.`, btn: [["Set my budget", "hbud", 1], ["Save towards a goal", "hsavg", 0]], from: YOURREC } : { a: "Three things work well. Save the day money comes in, before you spend. Give the money a name and a date, such as rent by June. Then add your statement here, so I can show you what to cut.", btn: [["Save towards a goal", "hsavg", 1], ["Add my statement", "hadd", 0]] };
+    }
+    if (isS && adv && !past && !/\bthis week\b/.test(s) && !A2.length && !pc && /\bhow much\b/.test(s) && /\b(month|monthly|income|salary|should|good|save)\b/.test(s) && !/\b(week|weekly)\b/.test(s) || isS && !A2.length && !pc && /\bwhat (percent\w*|per cent|share|part|portion)\b/.test(s)) {
+      const u = has ? usualM2("i") : 0;
+      if (u && u.v > 0) return { ...sayGood2(u.v, u.n), from: YOURREC };
+      mem = { kind: "good" };
+      return { a: "A common guide is to save 20% of what you earn. Tell me how much you earn in a month, like: I earn 200,000, and I will work it out for you." };
+    }
+    if (/\b(compare|more than last month|less than last month|than last month|vs last month|versus last month)\b/.test(s) && has && !A2.length) {
+      const t = tdy(), a = t.slice(0, 7) + "-01", b = addM(a, -1), e0 = plus(b, +t.slice(8) - 1), e = e0 < a ? e0 : plus(a, -1), X = (x, y) => rows().filter((r) => r.d >= x && r.d <= y), n = X(a, t), w = X(b, e), no = sum(n, "o"), wo = sum(w, "o");
+      if (!n.length && !w.length) return null;
+      return { a: no === wo ? "You have spent the same as at this point last month." : `You have spent ${amt(Math.abs(no - wo))} ${no > wo ? "more" : "less"} than at this point last month.`, tb: [["Spent this month", amt(no), no > wo ? "bad" : "okk"], ["Same days last month", amt(wo)], ["Received this month", amt(sum(n, "i"))], ["Received last month", amt(sum(w, "i"))]], pc: -1, a2: "", p: "ana", from: YOURREC };
+    }
+    if (/\b(which|what|best|safest|good|where)\b.*\b(bank|app|platform|place|company)\b.*\b(save|saving|savings|invest|money|fixed)\b|\bwhere (should|can|do) i (save|invest|keep)\b|\b(best|safest) (place|bank|app)\b/.test(s)) return { a: "I cannot pick one for you, but I can tell you what to check. For savings: is it a licensed bank or a company you can confirm, can you take the money out when you need it, and what does it charge? For investments: is the company registered with SEC Nigeria, and can you leave the money alone if the value drops? Avoid anyone who promises high profit. You can use any bank or app you like with TRUESAVINGS.", btn: [["Grow my money", "hinv", 1], ["Save towards a goal", "hsavg", 0]] };
+    if (iff && A2.length && !/\bbudget|afford\b/.test(s) && !isS) return sayGood2(A2[0].v);
+    return null;
+  }, askWhen2 = function(t, k) {
+    mem = { kind: "target", t, k };
+    const z = k ? ` for ${k}` : "";
+    return { a: `Good. When do you need the ${amt(t)}${z}? Pick one, or type a date like: by 30 June.`, btn: [["In 3 months", `hask:Save ${t}${z} in 3 months`, 1], ["In 6 months", `hask:Save ${t}${z} in 6 months`, 0], ["In 1 year", `hask:Save ${t}${z} in 12 months`, 0]] };
+  }, planGo2 = function(p) {
+    goal2();
+    const A2 = [...D().querySelectorAll("[data-aim]")], e = p.k && A2.find((x) => x.dataset.aim === p.k) || A2.find((x) => x.dataset.aim === "Something else");
+    if (e) e.click();
+    if (p.k) $("gn").value = p.k;
+    if (p.t) $("gt").value = Math.round(p.t).toLocaleString("en-GB");
+    if (p.by) $("gb").value = p.by;
+    if (p.f && $("gf2")) $("gf2").value = p.f;
+    $("gt").dispatchEvent(new Event("input"));
+  }, kbAsk2 = function(q0) {
+    const s = q0.toLowerCase().replace(/[’‘]/g, "'");
+    if (FAULT.test(s) && !/\b(proof|receipt|screenshot)\b.*\b(reject|refus)/.test(s) && !/\b(categor|budget is not|error in (my )?spending)\b/.test(s)) return { a: `I am sorry about that${NM()}. Please email our team at ${SUPM}. Say what you tapped and what you saw, and add a screenshot with your name, balance and account number covered.`, a3: 1, btn: EMAILB, from: `While you wait, close the app fully and open it again. Your version is ${VER}.` };
+    if (!HOWQ.test(s) && s.split(/\s+/).length > 7) return null;
+    if (/\b(left|remaining|remains)\b.*\bbudget\b|\b(within|over|above) my\b.*\bbudget\b/.test(s)) return null;
+    if (/\bhow much (did|do|have|has) i\b|\bdid i (spend|receive|earn|save)\b|\bhave i (spent|saved)\b/.test(s)) return null;
+    const h = KB.find((x) => x[0].test(s));
+    return h ? { a: typeof h[1] === "function" ? h[1](s) : h[1], p: h[2] || "", ...h[3] ? { btn: h[3].map((b) => [...b]), p: "" } : {}, from: "From the app guide" } : null;
   }, listAsk2 = function(q) {
     const s = q.toLowerCase().replace(/\bmay (20\d\d)/, "in may $1");
     listWant = MONQ.test(s) ? whenOf2(s) : null;
@@ -3775,12 +3996,12 @@ Keep it private.
     if (is(/\bhappy new year\b/)) return { a: `Happy New Year${NM()}! May this be your best saving year yet. How can I help you?`, btn: MENU };
     if (is(/\b(how are you|how you dey|how far|how is it going|how do you do|how'?s your day|wetin dey)\b/)) return { a: `I am ready to help${NM()}, thank you for asking! Shall I check how your money is doing?`, btn: [["Yes, check it", "hhow", 1], ["Not now", "hno", 0]] };
     if (is(/\b(who are you|what are you|your name|are you (a )?(human|real|robot|bot|person|ai))\b/)) return { a: "I am Amy, your TRUESAVINGS assistant. I am a computer helper, not a person. I can check your spending, record money, read your list and show you how to use the app.", btn: MENU };
-    if (is(/\b(what can you do|can you help|help me$|^help$|i need help|what do you do|how can you help)\b/)) return { a: "I can check your spending, record money for you, read your handwritten list, watch your budget and guide you through the app. What shall we do?", btn: MENU };
+    if (is(/\b(what can you do|can you help|help me$|^help$|i need help|what do you do|how can you help)\b/)) return { a: "I can work out how much to save, start a savings plan, check your spending, set your budget, record money, read a handwritten list, and explain anything in the app. What shall we do?", btn: MENU };
     if (is(/\b(bye|good ?night|see you|talk later|that'?s all|that is all|i'?m done)\b/, 7)) return { a: `${/night/.test(s) ? "Good night" : "Bye for now"}${NM()}! I am here whenever you need me.` };
     if (is(/\b(sorry|my bad|my mistake)\b/, 6)) return { a: "No problem at all. What would you like to do?", btn: MENU };
     if (is(/\b(love you|you('| a)?re (so )?(beautiful|pretty|sweet|nice|amazing|smart|the best|good|great)|well done|good job|nice one|great|wonderful|awesome|perfect|nice|amazing|excellent|correct)\b/, 6)) return { a: `Thank you${NM()}! I am glad I could help. Anything else?`, btn: [["Yes", "hmenu", 1], ["No, that is all", "hbye", 0]] };
     if (is(/\b(useless|stupid|foolish|nonsense|rubbish|you('| a)?re (wrong|bad)|that'?s wrong|that is wrong|not correct|didn'?t (answer|help)|did not (answer|help))\b/, 12)) return { a: "I am sorry I did not get that right. Tell me again in a few words, or pick one of these.", btn: MENU };
-    if (is(/\b(i'?m broke|i am broke|no money|in debt|owe (a lot|so much|people)|worried about money|money problems?|struggling|can'?t save|cannot save)\b/, 16)) return { a: `I am sorry, that is hard${NM()}. Let us take it one step at a time. First we see where the money goes, then we choose one thing to reduce.`, btn: [["Show where it goes", "hask:Where does most of my money go?", 1], ["Set a budget", "hbud", 0]] };
+    if (is(/\b(i'?m broke|i am broke|no money|no get money|money no dey|in debt|owe (a lot|so much|people)|worried about money|money problems?|struggling|can'?t save|cannot save)\b/, 16)) return { a: `I am sorry, that is hard${NM()}. Let us take it one step at a time. First we see where the money goes, then we choose one thing to reduce.`, btn: [["Show where it goes", "hask:Where does most of my money go?", 1], ["Set a budget", "hbud", 0]] };
     if (is(/^(hi|hello|hey|good (morning|afternoon|evening|day)|morning|amy|howdy|hi amy|hello amy|hey amy)( amy| there| dear)*$/, 5)) return { a: `${dayPart()}${NM()}! How can I help you today?`, btn: MENU };
     if (/^(yes|yes please|yeah|yep|sure|ok yes|go ahead|please do|yes amy)$/.test(s) || /^(no|nope|no thanks?|no thank you|not now|no amy)$/.test(s)) {
       const y = !/^no/.test(s), m = [...ui.chat || []].reverse().find((x) => x.a), b = m && m.btn && (y ? m.btn.find((x) => x[2]) : m.btn.find((x) => !x[2] && /no|bye/.test(x[1])));
@@ -3831,7 +4052,7 @@ Keep it private.
     const s = q.toLowerCase(), v = nairaOf(s.replace(/\b(20[2-3]\d)\b/g, ""));
     if (!v || /\b(how|should|can i|could|would|if|not|never|didn'?t|will|want to|plan|target|goal|budget|remind)\b/.test(s) || /\?\s*$/.test(s)) return null;
     const inn = /\b(received?|earned|sold|got paid|paid me|gave me|sent me|came in|salary|made)\b/.test(s), out = /\b(spent|spend|paid|bought|buy|gave|sent|record|add|used)\b/.test(s);
-    if (!inn && !out) return null;
+    if (!inn && !out && !(/\bfor\b/.test(s) && /\b(today|yesterday)\b/.test(s))) return null;
     const w = /\byesterday\b/.test(s) ? plus(isoOf(/* @__PURE__ */ new Date()), -1) : isoOf(/* @__PURE__ */ new Date());
     let x = q.replace(/(?:₦|\bn(?=\d)|\bngn\s*|#)?\s*\d[\d,]*(?:\.\d+)?\s*(?:k|m|thousand|million)?\b/i, " ").replace(/\b(i|have|just|please|amy|naira|today|yesterday|spent|spend|paid|record|add|used|bought|buy|worth|of|on|for|received?|earned|got|made|my|the|a|to|from|that|came in|as|it|cost|me)\b/gi, " ").replace(/[^a-z0-9' &-]+/gi, " ").replace(/\s+/g, " ").trim();
     x = x ? x[0].toUpperCase() + x.slice(1) : inn ? "Money received" : "Money spent";
@@ -3903,15 +4124,36 @@ Keep it private.
     };
     if (a === "hscan") return $("apic").click();
     if (a === "hbud") return budgets2();
+    if (a === "hinv") return go("inv");
+    if (a === "hsavg") return !demo && (set.goals || []).length ? savPick2() : goal2();
+    if (a === "hrep") return repCard2();
+    if (a === "htour") return tour2();
+    if (a === "hplan") return planGo2(m.plan || {});
+    if (a === "hmail") {
+      try {
+        navigator.clipboard.writeText(SUPM).catch(() => {
+        });
+      } catch {
+      }
+      toast2("Opening your email. The address is copied too.");
+      location.href = supUrl();
+      return;
+    }
     if (a === "hword") return dailyWord2(true);
     if (a === "hadd") return go("add");
     if (a === "hrec") return go("add", toCash);
     m.btn = null;
     if (a === "hhow") return talk(L[0], () => monthSay2());
-    if (a === "hask") return askNow(b);
+    if (a === "hask") return talk(L[0], () => answer(b));
     if (a === "hmenu") return talk(L[0], () => ({ a: "Good! What shall we do?", btn: MENU }));
     if (a === "hbye") return talk(L[0], () => ({ a: `Alright${NM()}. Have a blessed ${(/* @__PURE__ */ new Date()).getHours() < 17 ? "day" : "evening"}! I am here whenever you need me.` }));
     if (a === "hno") return talk(L[0], () => ({ a: "No problem. Is there anything else?" }));
+    if (a === "hrate") return talk(L[0], async () => {
+      set.rate = Math.min(60, Math.max(1, Math.round(+b)));
+      if (!demo) await store.settings();
+      mem = {};
+      return { a: `Done. Your plan is now to save ${set.rate}% of the money you receive. On Budget, you will see what to put aside each week.`, p: "save" };
+    });
     if (a === "hbset" && m.bud) return talk(L[0], async () => {
       set.budget = { ...set.budget || {}, [m.bud[0]]: m.bud[1] };
       if (!demo) await store.settings();
@@ -3933,21 +4175,29 @@ Keep it private.
       if (demo || !ready || locked() || tourOn || n > 12) return;
       if (document.hidden || D().open || $("story").open || $("spl") || mvNow) return amyHi2(n + 1);
       if (rv || busy) return;
-      const d = D(), vs = set.noverse ? null : verse(), l = [["paste", "i1", "Record money", "rec"], ["pic", "i2", "Scan my list", "scan"], ["sheet", "i3", "Check my month", "how"], ["chat", "i4", "Ask me anything", "ask"]];
-      d.innerHTML = `<div class="kg jq hi"><div class="ksay"><h2>${dayPart()}${esc(NM())}!</h2>${vs ? `<p>Here is Today’s word.</p><p class="hv${vs[1].length > 130 ? " long" : ""}">“${esc(vs[1])}”</p><p class="hr">${esc(vs[0])} (BSB)</p>` : ""}</div>${amyPic("af")}<p class="hq">How can I help you today?</p><div class="ways hiw">${l.map((w) => `<button data-hi="${w[3]}">${tile(w[0], w[1])}<span><b>${w[2]}</b></span></button>`).join("")}</div><button id="hx">Go to my Home</button></div>`;
+      const d = D(), vs = set.noverse ? null : verse(), l = [["save", "i2", "Save towards a goal", "goal"], ["sheet", "i3", "Track my spending", "how"], ["gear", "i1", "Set my budget", "bud"], ["up", "i4", "Grow my money", "inv"]], wp0 = mvs()[0];
+      d.innerHTML = `<div class="kg jq hi"><div class="ksay"><h2>${dayPart()}${esc(NM())}!</h2>${vs ? `<p>Here is Today’s word.</p><p class="hv${vs[1].length > 130 ? " long" : ""}">“${esc(vs[1])}”</p><p class="hr">${esc(vs[0])} (BSB)</p>` : ""}</div>${amyPic("af")}<p class="hq">How can I help you today?</p><div class="ways hiw">${l.map((w) => `<button data-hi="${w[3]}">${tile(w[0], w[1])}<span><b>${w[2]}</b></span></button>`).join("")}</div>${wp0 ? `<button class="go" data-hi="proof" style="width:100%">Add proof for ${esc(amt(wp0.a))}</button>` : ""}<div class="row hib"><button data-hi="ask">Ask me a question</button><button id="hx">Go to my Home</button></div></div>`;
       $("hx").onclick = () => d.close();
       d.querySelectorAll("[data-hi]").forEach((b) => {
         b.onclick = () => {
           const w = b.dataset.hi;
           d.close();
-          if (w === "scan") return $("apic").click();
-          if (w === "rec") {
-            ui.tab = "add";
+          const tab = (t) => {
+            ui.tab = t;
             draw2();
             toTop();
-            return toCash();
+          };
+          if (w === "proof") return waiting2(wp0.id);
+          if (w === "goal") {
+            tab("save");
+            return setTimeout(() => (set.goals || []).length ? savPick2() : goal2(), 350);
           }
-          if (w === "how") return talk("Check my month", () => monthSay2());
+          if (w === "how") return tab(rows().length ? "ana" : "add");
+          if (w === "bud") {
+            tab("save");
+            return setTimeout(() => budgets2(), 350);
+          }
+          if (w === "inv") return tab("inv");
           ui.tab = "ask";
           draw2();
           toTop();
@@ -3959,8 +4209,8 @@ Keep it private.
     }, n ? 700 : 450);
   }, vAsk2 = function() {
     hits.length = 0;
-    const c = ui.chat || [], ex = [...rows().length ? ["Where does most of my money go?", "How much should I save this week?"] : [], "Show me courses", "Can you read my handwritten list?", "How do I plan for a birthday, exam or study?", "How do I add my statement?"];
-    return `<div class="chat">${c.length ? c.map(askIt).join("") : `<div class="askt">${amyPic("ab")}<div class="it"><p>Hello${first() ? " " + esc(first()) : ""}! I’m Amy. I can check your spending, record money, read your list, find courses and prices, or show you how to do something.</p></div></div>`}
+    const c = ui.chat || [], ex = [...!demo && (set.goals || []).length ? ["What is left to save?"] : ["How much should I save a month?"], ...rows().length ? ["How can I spend less?", "Where does most of my money go?"] : ["How does this app work?"], "How do I add proof?", "How do levels work?", "Show me courses", "Can you read my handwritten list?", "How do I plan for a birthday, exam or study?", "How do I add my statement?"];
+    return `<div class="chat">${c.length ? c.map(askIt).join("") : `<div class="askt">${amyPic("ab")}<div class="it"><p>Hello${first() ? " " + esc(first()) : ""}! I’m Amy. Ask me how much to save, what is outstanding, where your money goes, or how anything in the app works.</p></div></div>`}
   <div class="row chips"><button data-act="tour" class="shw">${svg(I.eye2)}Show me around</button>${ex.slice(0, c.length ? 3 : 6).map((e) => `<button data-q="${esc(e)}">${esc(e)}</button>`).join("")}</div></div>
   <div class="sticky">${askBox("aq", "Type your question")}<p class="dim" style="margin-top:6px">${smart() ? "Questions about your records are answered on this device. Other questions are sent to an AI, without your records." : "Works offline. Your questions and records stay on this device."}</p></div>`;
   }, review2 = function(list, info) {
@@ -4242,7 +4492,7 @@ Keep it private.
     });
     return m;
   };
-  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, move = move2, drift = drift2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, jobGuess = jobGuess2, jobMoney = jobMoney2, jobOffer = jobOffer2, jobAsk = jobAsk2, jobPlan = jobPlan2, jobDone = jobDone2, jobCard = jobCard2, saveCard = saveCard2, vHome = vHome2, weekBox = weekBox2, savedSay = savedSay2, toKnow = toKnow2, vHome1 = vHome12, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, ideas = ideas2, koloGuide = koloGuide2, savAll = savAll2, savedPanel = savedPanel2, addPf = addPf2, savList = savList2, markSaved = markSaved2, firstSave = firstSave2, commaIn = commaIn2, goBank = goBank2, keptIn = keptIn2, near = near2, bkFind = bkFind2, bkWire = bkWire2, pickBank = pickBank2, waiting = waiting2, editAmt = editAmt2, inRecords = inRecords2, mvAuto = mvAuto2, moneyIn = moneyIn2, datesIn = datesIn2, judge = judge2, askStill = askStill2, took = took2, checkFirst = checkFirst2, checkMark = checkMark2, scoreCard = scoreCard2, sharedIn = sharedIn2, payDay = payDay2, weeksRow = weeksRow2, weekAsk = weekAsk2, nudgeDue = nudgeDue2, nudgeCard = nudgeCard2, ndSkip = ndSkip2, calEv = calEv2, calAdd = calAdd2, calWire = calWire2, savWel = savWel2, siteOf = siteOf2, addPlace = addPlace2, tyWire = tyWire2, tyRead = tyRead2, invGo = invGo2, invPanel = invPanel2, invOne = invOne2, fixOne = fixOne2, howTo = howTo2, repOf = repOf2, repSay = repSay2, repCard = repCard2, repMail = repMail2, repShare = repShare2, repDue = repDue2, repPop = repPop2, setEnd = setEnd2, goalSync = goalSync2, savPick = savPick2, savUp = savUp2, offSav = offSav2, saveForm = saveForm2, savRem = savRem2, vAdd = vAdd2, onPaper = onPaper2, flat = flat2, tilt = tilt2, lineOf = lineOf2, leanOf = leanOf2, agree = agree2, bookReview = bookReview2, vCheck = vCheck2, pasteBox = pasteBox2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, anaCats = anaCats2, budCard = budCard2, vAna = vAna2, sexSheet = sexSheet2, gtabs = gtabs2, vGrow = vGrow2, friendCard = friendCard2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, courseFind = courseFind2, courseSay = courseSay2, investSay = investSay2, abroadSay = abroadSay2, giftSay = giftSay2, plainSay = plainSay2, knows = knows2, listAsk = listAsk2, listBox = listBox2, listCheck = listCheck2, listResult = listResult2, listAct = listAct2, listGuide = listGuide2, chatter = chatter2, sums = sums2, budgetSay = budgetSay2, monthSay = monthSay2, recordAsk = recordAsk2, skills = skills2, amySay = amySay2, helpAct = helpAct2, amyHi = amyHi2, vAsk = vAsk2, review = review2, catPick = catPick2, billsLeft = billsLeft2, billCard = billCard2, bankOther = bankOther2, payFacts = payFacts2, madeOf = madeOf2, madeGo = madeGo2, fixOld = fixOld2, rvBank = rvBank2, rvRow = rvRow2, rvGroups = rvGroups2, edit = edit2, sampleData = sampleData2;
+  var toast = toast2, setDark = setDark2, barTint = barTint2, setTheme = setTheme2, viewSheet = viewSheet2, move = move2, drift = drift2, glide = glide2, runStrip = runStrip2, backStep = backStep2, draw = draw2, period = period2, balance = balance2, regulars = regulars2, facts = facts2, quick = quick2, todo = todo2, lite = lite2, jobGuess = jobGuess2, jobMoney = jobMoney2, jobOffer = jobOffer2, jobAsk = jobAsk2, jobPlan = jobPlan2, jobDone = jobDone2, jobCard = jobCard2, saveCard = saveCard2, vHome = vHome2, weekBox = weekBox2, savedSay = savedSay2, toKnow = toKnow2, vHome1 = vHome12, drawPace = drawPace2, vList = vList2, drawList = drawList2, plan = plan2, vSave = vSave2, budgets = budgets2, goal = goal2, ideas = ideas2, koloGuide = koloGuide2, savAll = savAll2, savedPanel = savedPanel2, addPf = addPf2, savList = savList2, markSaved = markSaved2, firstSave = firstSave2, commaIn = commaIn2, goBank = goBank2, keptIn = keptIn2, near = near2, bkFind = bkFind2, bkWire = bkWire2, pickBank = pickBank2, waiting = waiting2, editAmt = editAmt2, inRecords = inRecords2, mvAuto = mvAuto2, moneyIn = moneyIn2, datesIn = datesIn2, judge = judge2, askStill = askStill2, took = took2, checkFirst = checkFirst2, checkMark = checkMark2, scoreCard = scoreCard2, sharedIn = sharedIn2, payDay = payDay2, weeksRow = weeksRow2, weekAsk = weekAsk2, nudgeDue = nudgeDue2, nudgeCard = nudgeCard2, ndSkip = ndSkip2, calEv = calEv2, calAdd = calAdd2, calWire = calWire2, savWel = savWel2, siteOf = siteOf2, addPlace = addPlace2, tyWire = tyWire2, tyRead = tyRead2, invGo = invGo2, invPanel = invPanel2, invOne = invOne2, fixOne = fixOne2, howTo = howTo2, repOf = repOf2, repSay = repSay2, repCard = repCard2, repMail = repMail2, repShare = repShare2, repDue = repDue2, repPop = repPop2, setEnd = setEnd2, goalSync = goalSync2, savPick = savPick2, savUp = savUp2, offSav = offSav2, saveForm = saveForm2, savRem = savRem2, vAdd = vAdd2, onPaper = onPaper2, flat = flat2, tilt = tilt2, lineOf = lineOf2, leanOf = leanOf2, agree = agree2, bookReview = bookReview2, vCheck = vCheck2, pasteBox = pasteBox2, vReview = vReview2, getApp = getApp2, dropStatement = dropStatement2, vRec = vRec2, showCode = showCode2, bioSheet = bioSheet2, bioAuto = bioAuto2, splash = splash2, vLogin = vLogin2, lockDlg = lockDlg2, forgot = forgot2, aRange = aRange2, anaCats = anaCats2, budCard = budCard2, vAna = vAna2, sexSheet = sexSheet2, gtabs = gtabs2, vGrow = vGrow2, friendCard = friendCard2, vMore = vMore2, invSheet = invSheet2, vInv = vInv2, certAll = certAll2, certList = certList2, webCard = webCard2, webOk = webOk2, certPlan = certPlan2, addGoal = addGoal2, vAbr = vAbr2, vOcc = vOcc2, occEdit = occEdit2, vRem = vRem2, remOf = remOf2, icsOf = icsOf2, askCal = askCal2, clientEdit = clientEdit2, clientPay = clientPay2, clientMore = clientMore2, vFx = vFx2, vStm = vStm2, scripture = scripture2, season = season2, scene = scene2, comingUp = comingUp2, liveCard = liveCard2, lessonPages = lessonPages2, dayStories = dayStories2, playStory = playStory2, welcomeShow = welcomeShow2, tour = tour2, firstSteps = firstSteps2, dailyWord = dailyWord2, vLes = vLes2, lookSheet = lookSheet2, greet = greet2, wishPic = wishPic2, wish = wish2, vPay = vPay2, whenOf = whenOf2, figures = figures2, guide = guide2, courseFind = courseFind2, courseSay = courseSay2, investSay = investSay2, abroadSay = abroadSay2, giftSay = giftSay2, plainSay = plainSay2, knows = knows2, moneyOf = moneyOf2, untilOf = untilOf2, usualM = usualM2, sayPct = sayPct2, sayGood = sayGood2, sayTarget = sayTarget2, sayLong = sayLong2, think = think2, askWhen = askWhen2, planGo = planGo2, kbAsk = kbAsk2, listAsk = listAsk2, listBox = listBox2, listCheck = listCheck2, listResult = listResult2, listAct = listAct2, listGuide = listGuide2, chatter = chatter2, sums = sums2, budgetSay = budgetSay2, monthSay = monthSay2, recordAsk = recordAsk2, skills = skills2, amySay = amySay2, helpAct = helpAct2, amyHi = amyHi2, vAsk = vAsk2, review = review2, catPick = catPick2, billsLeft = billsLeft2, billCard = billCard2, bankOther = bankOther2, payFacts = payFacts2, madeOf = madeOf2, madeGo = madeGo2, fixOld = fixOld2, rvBank = rvBank2, rvRow = rvRow2, rvGroups = rvGroups2, edit = edit2, sampleData = sampleData2;
   const $ = (id) => document.getElementById(id), S = Statement;
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const PDFJS = window.PWA ? "" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -4474,7 +4724,7 @@ Keep it private.
       document.head.append(s);
     });
   };
-  const logo = (h, plate) => `${plate ? '<span class="lgw">' : ""}<svg class="logo" role="img" aria-label="TRUESAVINGS by HEPHZIBAH" viewBox="0 0 534.0 84" style="height:${h}px"><g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="#17171C"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="#17171C"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="#17171C" opacity=".8"/><path transform="translate(144.4 59) scale(.155)" fill-rule="evenodd" d="M0.5 0V96H26.1V59.1H37.5V96H63.2V0H37.5V34.8H26.1V0ZM71 0V96H122.8V73.5H96.7V57.6H121V36.1H96.7V22.2H122.5V0ZM127.7 0V96H153.4V65.2H157C178 65.2 189 53 189 32.5S178 0 157 0ZM153.4 21.8H156.2C161.8 21.8 163.8 25.2 163.8 32.6S161.8 43.4 156.2 43.4H153.4ZM192.1 0V96H217.7V59.1H228.7V96H254.3V0H228.7V34.8H217.7V0ZM260.8 0V22.2H287L259.9 74V96H315.1V73.6H288.2L314.2 22.2V0ZM320.5 0V96H344.4V0ZM351 0V96H381C402 96 413.2 86 413.2 67C413.2 56.5 409.5 49 401.5 45C408.5 41 412 35 412 25.5C412 8.5 401 0 380 0ZM376.5 21.3H380C384.8 21.3 386.6 23.6 386.6 28.6S384.8 35.9 380 35.9H376.5ZM376.5 57H380C385.5 57 387.7 59.9 387.7 65.7S385.5 74.4 380 74.4H376.5ZM430 0L412 96H436L440 81.4H453.8L457.2 96H481.5L465 0ZM447.4 29.5L451.8 59.9H443.2ZM485 0V96H510.7V59.1H521.3V96H546.9V0H521.3V34.8H510.7V0Z" fill="#00622C"/></svg>${plate ? "</span>" : ""}`;
+  const logo = (h, plate) => `${plate ? '<span class="lgw">' : ""}<svg class="logo" role="img" aria-label="TRUESAVINGS by TRUEHEPHZIBAH TECHNOLOGIES" viewBox="0 0 534.0 84" style="height:${h}px"><g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="#17171C"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="#17171C"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="#17171C" opacity=".8"/><path transform="translate(144.4 58.6) scale(.16)" d="M12.5 96V18.4H1.1V0H43.1V18.4H31.7V96ZM53.9 96V0H83.4Q90.8 0 94.5 3.4Q98.3 6.7 99.6 12.7Q100.8 18.8 100.8 26.9Q100.8 34.7 98.9 39.4Q96.9 44.1 91.4 45.9Q95.9 46.9 97.7 50.4Q99.5 54 99.5 59.7V96H80.6V58.4Q80.6 54.2 78.9 53.2Q77.2 52.2 73.4 52.2V96ZM73.5 35.6H78.1Q82.1 35.6 82.1 26.9Q82.1 21.3 81.2 19.5Q80.3 17.8 77.9 17.8H73.5ZM134.9 96.9Q122.9 96.9 117.2 90.1Q111.5 83.4 111.5 70.3V0H130.2V69.5Q130.2 71.9 130.5 74.2Q130.7 76.4 131.7 77.8Q132.7 79.2 134.9 79.2Q137.1 79.2 138.1 77.8Q139.1 76.4 139.3 74.2Q139.6 71.9 139.6 69.5V0H158.2V70.3Q158.2 83.4 152.5 90.1Q146.9 96.9 134.9 96.9ZM171.1 96V0H209.5V18.5H190.6V37.3H208.7V55.3H190.6V77.3H210.7V96ZM222.6 96V0H241.7V34.3H250.7V0H269.8V96H250.7V52.5H241.7V96ZM283.8 96V0H322.2V18.5H303.3V37.3H321.4V55.3H303.3V77.3H323.5V96ZM335.3 96V0H360.7Q368.6 0 373.3 3.5Q377.9 7.1 380 13.6Q382 20.2 382 29.2Q382 38 380.3 44.4Q378.6 50.9 374.3 54.4Q369.9 58 362 58H354.2V96ZM354.2 40.7H355.3Q360.6 40.7 361.8 37.7Q363 34.7 363 28.9Q363 23.5 361.8 20.5Q360.7 17.5 356.3 17.5H354.2ZM393.5 96V0H412.6V34.3H421.7V0H440.8V96H421.7V52.5H412.6V96ZM452.3 96V78.5L474.3 17.7H454.4V0H494.5V16.8L472.1 78.3H493.6V96ZM505.2 96V0H523.8V96ZM536.9 96V0H562.9Q573.4 0 578.2 5.1Q582.9 10.2 582.9 21.9V26.1Q582.9 32.9 580.5 37.1Q578.1 41.3 573.1 42.6Q579.6 44.2 581.8 50.3Q584 56.3 584 65Q584 74.3 582.3 81.3Q580.5 88.3 576 92.1Q571.4 96 562.9 96ZM555.7 36.2H559.6Q562.3 36.2 563 34.1Q563.8 32 563.8 29.1V19.5Q563.8 14.8 559.7 14.8H555.7ZM557.6 79.1Q565.1 79.1 565.1 72V60Q565.1 55.9 563.8 53.5Q562.6 51.2 559.2 51.2H555.7V79Q556.9 79.1 557.6 79.1ZM593.2 96 602.5 0H635.1L644.2 96H626L624.7 80.5H613.1L611.9 96ZM614.5 65.2H623.2L619 16.4H618.1ZM655.6 96V0H674.7V34.3H683.7V0H702.8V96H683.7V52.5H674.7V96ZM749 96V18.4H737.6V0H779.6V18.4H768.2V96ZM790.5 96V0H828.9V18.5H810V37.3H828.1V55.3H810V77.3H830.1V96ZM864.3 96.9Q853.9 96.9 847.5 90.4Q841.2 83.9 841.2 72.2V27.9Q841.2 14 846.7 6.5Q852.2 -0.9 864.7 -0.9Q871.6 -0.9 876.9 1.6Q882.2 4.1 885.2 9.1Q888.3 14.1 888.3 21.7V38.3H869.2V24.1Q869.2 19.8 868.1 18.3Q867 16.8 864.7 16.8Q862.1 16.8 861.1 18.7Q860.2 20.7 860.2 23.9V71.9Q860.2 75.9 861.4 77.6Q862.6 79.2 864.7 79.2Q867.2 79.2 868.2 77.2Q869.2 75.2 869.2 71.9V54.7H888.5V72.8Q888.5 85.5 882.1 91.2Q875.8 96.9 864.3 96.9ZM900.4 96V0H919.5V34.3H928.5V0H947.6V96H928.5V52.5H919.5V96ZM961.6 96V0H981.4L990.2 46V0H1008.8V96H990L980.4 48V96ZM1045.7 96.9Q1034.2 96.9 1028.1 89.9Q1022 83 1022 69.8V24.2Q1022 11.9 1028 5.5Q1034.1 -0.9 1045.7 -0.9Q1057.3 -0.9 1063.3 5.5Q1069.4 11.9 1069.4 24.2V69.8Q1069.4 83 1063.3 89.9Q1057.2 96.9 1045.7 96.9ZM1045.9 79.2Q1050.2 79.2 1050.2 70.7V23.9Q1050.2 16.8 1046 16.8Q1041.2 16.8 1041.2 24.1V70.9Q1041.2 75.3 1042.3 77.3Q1043.3 79.2 1045.9 79.2ZM1082.6 96V0H1101.8V79.6H1121.6V96ZM1155.4 96.9Q1143.9 96.9 1137.8 89.9Q1131.7 83 1131.7 69.8V24.2Q1131.7 11.9 1137.8 5.5Q1143.8 -0.9 1155.4 -0.9Q1167 -0.9 1173.1 5.5Q1179.1 11.9 1179.1 24.2V69.8Q1179.1 83 1173 89.9Q1166.9 96.9 1155.4 96.9ZM1155.6 79.2Q1159.9 79.2 1159.9 70.7V23.9Q1159.9 16.8 1155.7 16.8Q1150.9 16.8 1150.9 24.1V70.9Q1150.9 75.3 1152 77.3Q1153.1 79.2 1155.6 79.2ZM1212.1 96.9Q1191.6 96.9 1191.6 67.4V26Q1191.6 -0.9 1215.1 -0.9Q1224.8 -0.9 1230 3Q1235.2 6.9 1237.2 14.4Q1239.1 21.9 1239.1 32.6H1220.4V24.1Q1220.4 21 1219.5 18.9Q1218.7 16.8 1216 16.8Q1212.7 16.8 1211.6 19Q1210.6 21.3 1210.6 23.9V70.5Q1210.6 74.3 1211.6 76.8Q1212.6 79.2 1215.5 79.2Q1218.6 79.2 1219.6 76.8Q1220.6 74.3 1220.6 70.4V56.7H1215.5V40.1H1238.9V96H1231.2L1228 87.9Q1222.9 96.9 1212.1 96.9ZM1251.1 96V0H1269.7V96ZM1282.8 96V0H1321.2V18.5H1302.3V37.3H1320.4V55.3H1302.3V77.3H1322.5V96ZM1357.1 96.9Q1343.9 96.9 1338.1 90.3Q1332.3 83.8 1332.3 69.5V60.1H1351.3V72.1Q1351.3 75.4 1352.3 77.3Q1353.3 79.2 1355.8 79.2Q1358.5 79.2 1359.5 77.7Q1360.5 76.1 1360.5 72.7Q1360.5 68.2 1359.6 65.3Q1358.7 62.3 1356.6 59.6Q1354.4 56.9 1350.6 53.3L1342 45.1Q1332.3 36 1332.3 24.3Q1332.3 12 1338 5.6Q1343.7 -0.9 1354.5 -0.9Q1367.7 -0.9 1373.3 6.2Q1378.8 13.2 1378.8 27.5H1359.3V20.9Q1359.3 19 1358.2 17.9Q1357 16.8 1355.1 16.8Q1352.8 16.8 1351.8 18.1Q1350.7 19.4 1350.7 21.4Q1350.7 23.4 1351.8 25.7Q1352.9 28.1 1356.1 31.1L1367.2 41.8Q1370.5 44.9 1373.3 48.5Q1376.1 52 1377.8 56.6Q1379.5 61.3 1379.5 68Q1379.5 81.5 1374.5 89.2Q1369.5 96.9 1357.1 96.9Z" fill="#00622C"/></svg>${plate ? "</span>" : ""}`;
   const svg = (p) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
   const I = {
     lock: "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4",
@@ -5677,7 +5927,7 @@ From my TRUESAVINGS app`;
     draw2();
     toast2("Turned off. Use your password to sign in.");
   }
-  const SPL = '<svg role="img" aria-label="TRUESAVINGS by HEPHZIBAH" xmlns="http://www.w3.org/2000/svg" viewBox="-18.28 -25.78 578.09 134.05" ><g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="#17171C"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="#17171C"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="#17171C" opacity=".8"/><path transform="translate(144.4 59) scale(.155)" fill-rule="evenodd" d="M0.5 0V96H26.1V59.1H37.5V96H63.2V0H37.5V34.8H26.1V0ZM71 0V96H122.8V73.5H96.7V57.6H121V36.1H96.7V22.2H122.5V0ZM127.7 0V96H153.4V65.2H157C178 65.2 189 53 189 32.5S178 0 157 0ZM153.4 21.8H156.2C161.8 21.8 163.8 25.2 163.8 32.6S161.8 43.4 156.2 43.4H153.4ZM192.1 0V96H217.7V59.1H228.7V96H254.3V0H228.7V34.8H217.7V0ZM260.8 0V22.2H287L259.9 74V96H315.1V73.6H288.2L314.2 22.2V0ZM320.5 0V96H344.4V0ZM351 0V96H381C402 96 413.2 86 413.2 67C413.2 56.5 409.5 49 401.5 45C408.5 41 412 35 412 25.5C412 8.5 401 0 380 0ZM376.5 21.3H380C384.8 21.3 386.6 23.6 386.6 28.6S384.8 35.9 380 35.9H376.5ZM376.5 57H380C385.5 57 387.7 59.9 387.7 65.7S385.5 74.4 380 74.4H376.5ZM430 0L412 96H436L440 81.4H453.8L457.2 96H481.5L465 0ZM447.4 29.5L451.8 59.9H443.2ZM485 0V96H510.7V59.1H521.3V96H546.9V0H521.3V34.8H510.7V0Z" fill="#00622C"/></svg>';
+  const SPL = '<svg role="img" aria-label="TRUESAVINGS by TRUEHEPHZIBAH TECHNOLOGIES" xmlns="http://www.w3.org/2000/svg" viewBox="-18.28 -25.78 578.09 134.05" ><g transform="translate(0 -10)"><path d="M8 50L26 66V92H8Z" fill="#F7A93B"/><path d="M30 69.5L37 75.5L48 62.5V92H30Z" fill="#F05323"/><path d="M52 57.8L70 36.5V92H52Z" fill="#E8383D"/><path d="M74 31.8L92 10.5V92H74Z" fill="#17171C"/></g><path transform="translate(112 4) scale(0.62)" d="M25.2 70V2H36.7V70ZM2.4 10.5V0H59.5V10.5ZM75.4 40.3V30.8H93.1Q98.4 30.8 101.4 28Q104.3 25.3 104.3 20.4Q104.3 16 101.4 13Q98.5 10 93.2 10H75.4V0H93.7Q100.3 0 105.3 2.6Q110.3 5.3 113.1 9.8Q115.8 14.4 115.8 20.2Q115.8 26.3 113.1 30.8Q110.3 35.3 105.3 37.8Q100.3 40.3 93.7 40.3ZM67.5 70V0H79V70ZM105.9 70 81.4 39.6 92.1 35.7 120.4 70ZM155.3 71Q147.4 71 141.1 67.4Q134.8 63.8 131.2 57.5Q127.5 51.3 127.5 43.4V0H139V43.3Q139 48.4 141.2 52.1Q143.3 55.9 147 58Q150.7 60 155.3 60Q160 60 163.6 58Q167.2 55.9 169.3 52.1Q171.4 48.4 171.4 43.4V0H182.9V43.5Q182.9 51.4 179.3 57.6Q175.7 63.8 169.5 67.4Q163.3 71 155.3 71ZM195.3 70V0H206.8V70ZM203.2 70V59.5H242.4V70ZM203.2 39.3V29.2H239V39.3ZM203.2 10.5V0H241.9V10.5ZM273.2 71.1Q264.3 71.1 257.8 68.4Q251.2 65.7 245.8 59.9L257.1 48.5Q260.8 52.4 265 54.5Q269.2 56.5 274.5 56.5Q279 56.5 281.5 55Q283.9 53.4 283.9 50.7Q283.9 48.2 282.1 46.5Q280.3 44.9 277.4 43.6Q274.4 42.4 270.9 41.2Q267.3 40.1 263.8 38.4Q260.2 36.8 257.2 34.4Q254.3 32 252.5 28.4Q250.7 24.8 250.7 19.5Q250.7 12.7 254 7.9Q257.2 3.1 263 0.5Q268.8 -2.1 276.5 -2.1Q284.2 -2.1 290.7 0.5Q297.2 3.1 301.4 7.7L290 19Q286.8 15.8 283.5 14.2Q280.2 12.6 276.3 12.6Q272.6 12.6 270.5 13.9Q268.4 15.2 268.4 17.6Q268.4 20 270.2 21.5Q272 23 275 24.1Q277.9 25.3 281.5 26.5Q285 27.7 288.5 29.3Q292 30.9 295 33.4Q297.9 35.9 299.7 39.7Q301.5 43.5 301.5 48.9Q301.5 59.5 294.1 65.3Q286.6 71.1 273.2 71.1ZM303.4 70 330.9 -0.9H348.2L375.4 70H356.7L336.2 10.4H342.7L321.7 70ZM320.1 57.6V43.4H359.2V57.6ZM402.3 70 375.6 -0.9H394.7L414.7 56.4H406.5L426.8 -0.9H445.5L418.5 70ZM451 70V-0.9H468.9V70ZM479.5 70V-0.9H492L497.4 13.6V70ZM528.4 70 487 17.4 492 -0.9 533.5 51.7ZM528.4 70 523.8 55.1V-0.9H541.7V70ZM586.6 71.1Q578.5 71.1 571.6 68.3Q564.8 65.6 559.6 60.6Q554.5 55.6 551.6 49Q548.8 42.3 548.8 34.5Q548.8 26.6 551.8 19.9Q554.7 13.3 560 8.3Q565.3 3.4 572.3 0.6Q579.4 -2.1 587.4 -2.1Q596.9 -2.1 604.6 1.2Q612.3 4.6 617.1 10.5L605.1 22.5Q601.5 18.2 597.2 16Q592.9 13.9 587.2 13.9Q581.4 13.9 576.8 16.4Q572.3 19 569.6 23.6Q566.9 28.2 566.9 34.4Q566.9 40.6 569.5 45.3Q572 50 576.5 52.6Q580.9 55.2 586.7 55.2Q592.5 55.2 596.5 53Q600.6 50.8 602.8 46.6Q604.9 42.4 604.9 36.6L617 44.4L584.7 43.6V29H622.9V31.7Q622.9 44.4 618.3 53.2Q613.7 62 605.5 66.5Q597.4 71.1 586.6 71.1ZM651.6 71.1Q642.7 71.1 636.2 68.4Q629.6 65.7 624.2 59.9L635.5 48.5Q639.2 52.4 643.4 54.5Q647.6 56.5 652.9 56.5Q657.4 56.5 659.9 55Q662.3 53.4 662.3 50.7Q662.3 48.2 660.5 46.5Q658.7 44.9 655.8 43.6Q652.8 42.4 649.2 41.2Q645.7 40.1 642.2 38.4Q638.6 36.8 635.7 34.4Q632.7 32 630.9 28.4Q629.1 24.8 629.1 19.5Q629.1 12.7 632.4 7.9Q635.6 3.1 641.4 0.5Q647.2 -2.1 654.9 -2.1Q662.6 -2.1 669.1 0.5Q675.6 3.1 679.8 7.7L668.4 19Q665.2 15.8 661.9 14.2Q658.6 12.6 654.7 12.6Q651 12.6 648.9 13.9Q646.8 15.2 646.8 17.6Q646.8 20 648.6 21.5Q650.4 23 653.4 24.1Q656.3 25.3 659.9 26.5Q663.4 27.7 666.9 29.3Q670.4 30.9 673.4 33.4Q676.3 35.9 678.1 39.7Q679.9 43.5 679.9 48.9Q679.9 59.5 672.5 65.3Q665 71.1 651.6 71.1Z" fill="#17171C"/><path transform="translate(112 54) scale(.24)" d="M31.8 71Q26.3 71 22 68.7Q17.7 66.3 15.2 62.2Q12.8 58.1 12.8 52.9V39.1Q12.8 33.9 15.3 29.8Q17.8 25.7 22.1 23.3Q26.4 21 31.8 21Q38.3 21 43.6 24.3Q48.8 27.7 51.9 33.3Q54.9 39 54.9 46.1Q54.9 53.1 51.9 58.8Q48.8 64.4 43.6 67.7Q38.3 71 31.8 71ZM6.1 70V-2H17.1V33.8L15.2 45.4L17.1 57.1V70ZM30 60.6Q34 60.6 37 58.8Q40.1 56.9 41.9 53.6Q43.6 50.3 43.6 46Q43.6 41.7 41.9 38.4Q40.1 35.1 37 33.2Q34 31.4 30 31.4Q26 31.4 22.9 33.2Q19.8 35.1 18.1 38.4Q16.4 41.7 16.4 46Q16.4 50.3 18.1 53.6Q19.8 56.9 22.9 58.8Q26 60.6 30 60.6ZM79.6 70.5 59.1 22H71.2L85.2 57.6H81.7L96.5 22H108.7L86.4 70.5ZM65.3 90 80.2 59.3 86.4 70.5 77.5 90Z" fill="#17171C" opacity=".8"/><path transform="translate(144.4 59) scale(.155)" fill-rule="evenodd" d="M0.5 0V96H26.1V59.1H37.5V96H63.2V0H37.5V34.8H26.1V0ZM71 0V96H122.8V73.5H96.7V57.6H121V36.1H96.7V22.2H122.5V0ZM127.7 0V96H153.4V65.2H157C178 65.2 189 53 189 32.5S178 0 157 0ZM153.4 21.8H156.2C161.8 21.8 163.8 25.2 163.8 32.6S161.8 43.4 156.2 43.4H153.4ZM192.1 0V96H217.7V59.1H228.7V96H254.3V0H228.7V34.8H217.7V0ZM260.8 0V22.2H287L259.9 74V96H315.1V73.6H288.2L314.2 22.2V0ZM320.5 0V96H344.4V0ZM351 0V96H381C402 96 413.2 86 413.2 67C413.2 56.5 409.5 49 401.5 45C408.5 41 412 35 412 25.5C412 8.5 401 0 380 0ZM376.5 21.3H380C384.8 21.3 386.6 23.6 386.6 28.6S384.8 35.9 380 35.9H376.5ZM376.5 57H380C385.5 57 387.7 59.9 387.7 65.7S385.5 74.4 380 74.4H376.5ZM430 0L412 96H436L440 81.4H453.8L457.2 96H481.5L465 0ZM447.4 29.5L451.8 59.9H443.2ZM485 0V96H510.7V59.1H521.3V96H546.9V0H521.3V34.8H510.7V0Z" fill="#00622C"/></svg>';
   {
     const s0 = $("spl");
     if (s0) setTimeout(() => {
@@ -5685,7 +5935,7 @@ From my TRUESAVINGS app`;
       comeIn();
     }, calm() ? 700 : 1500);
   }
-  const VER = 76;
+  const VER = 77;
   async function checkVer() {
     toast2("Checking…");
     try {
@@ -6561,18 +6811,147 @@ Please do not send your password, PIN, card details or recovery code.`);
     [/\bscam|\bfraud|\bponzi|\bdouble your\b/, "Be careful with anyone who promises a sure or very high profit, or rushes you to pay. Check the company with the SEC first, and never share your PIN, password or codes. If you have already paid, call your bank at once.", "inv", "See registered options"]
   ];
   const knowRows = (m) => m.act ? `<button class="go" data-act="${m.act}" ${m.gn ? `data-gn="${esc(m.gn)}"` : ""}>${esc(m.al)}</button>` : !m.cs && m.addc == null ? "" : `${(m.cs || []).map((x) => `<div class="kr"><p>${x[2] ? A(x[0], x[2]) : `<b>${esc(x[0])}</b>`}<br><span class="dim">${esc(x[1])}</span></p>${x[3] ? `<button data-cert="${hits.push(x[3]) - 1}">Save for it</button>` : x[4] >= 0 ? `<button data-inv="${x[4]}">See more</button>` : ""}</div>`).join("")}${m.a3 ? `<p>${esc(m.a3)}</p>` : ""}${m.addc != null ? `<button class="go" data-cert="${hits.push({ n: m.addc[0].toUpperCase() + m.addc.slice(1), ngn: m.addv || 0 }) - 1}">Save for it</button>` : ""}${m.more ? `<button class="go" data-kall="${esc(m.more)}">See them all</button>` : ""}`;
+  let mem = {};
+  const WN = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  const wordNum = (s) => s.replace(/\bhalf (?:of )?a million\b/g, "500000").replace(/\ba million\b/g, "1 million").replace(/\ba thousand\b/g, "1 thousand").replace(/\b(one|two|three|four|five|six|seven|eight|nine) hundred(?: and (\w+))?(?= (?:thousand|million|k\b))/g, (m, a, b) => String(WN[a] * 100 + (WN[b] || 0))).replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?= (?:thousand|million|percent|per cent|days?|weeks?|months?|years?)\b)/g, (m) => WN[m]).replace(/\b(?:a|an|one) (?=(?:day|week|month|year)\b)/g, (m) => m);
+  const ROLE = [["inc", /\b(earn\w*|salary|income|make|makes|receiv\w*|paid|take ?home|collect|get)\b/g], ["out", /\b(spend\w*|spent|expenses?|cost of living|use up)\b/g], ["sav", /\b(sav\w*|put aside|keep aside|set aside|put away)\b/g], ["need", /\b(needs?|cost\w*|target|goal|reach|worth|price|total|fees?|rent|buy)\b/g]];
+  const pctOf = (s) => {
+    const m = /(\d+(?:\.\d+)?)\s*(?:%|percent|per ?cent)/.exec(s);
+    return m ? +m[1] : /\bhalf of\b/.test(s) ? 50 : /\b(a )?quarter of\b/.test(s) ? 25 : /\b(a )?(tenth|tithe) of\b/.test(s) ? 10 : /\b(a )?third of\b/.test(s) ? 33.3 : 0;
+  };
+  const freqOf = (s) => /\b(daily|a day|per day|each day|every ?day)\b/.test(s) ? "d" : /\b(weekly|a week|per week|each week|every week)\b/.test(s) ? "w" : /\b(monthly|a month|per month|each month|every month)\b/.test(s) ? "m" : "";
+  const forWhat = (s) => {
+    if (/\b(laptop|phone|iphone)\b/.test(s)) return "Phone or laptop";
+    if (/\b(land|house)\b/.test(s) && !/house rent/.test(s)) return "Land or house";
+    const k = SAIM.find((x) => new RegExp("\\b" + x[0].toLowerCase().split(" ")[0] + "\\b").test(s));
+    if (k) return k[0];
+    const m = /\b(?:save|saving|target|plan)\b.*?\b(?:for|towards|to buy|to get)\s+(?:a |an |my |the |our )?(?!\d|how|next|the next)([a-z][a-z ]{2,24}?)(?=\s+(?:in|by|before|within|for|every|monthly|weekly|worth|of|that|which|how|and|at)\b|[?.!,]|$)/.exec(s);
+    return m && !/^(income|salary|month|year|week|me|future|it|this|that|long|\w+ months?)$/.test(m[1]) ? m[1][0].toUpperCase() + m[1].slice(1) : "";
+  };
+  const rnd = (v) => {
+    const p = v >= 1e6 ? 1e4 : v >= 1e5 ? 1e3 : v >= 1e4 ? 500 : v >= 1e3 ? 50 : 1;
+    return Math.round(v / p) * p;
+  }, share = (v) => Math.round(v * 10) / 10 + "%";
+  const PLANB = (n, t, by, f) => ["Start this plan", "hplan", 1];
+  const YOURREC = "From your own records";
+  const HOWQ = /\b(how|what|whats|why|where|which|when|who|can|could|does|do|is|are|will|explain|tell|meaning|mean|help me|show me how|teach|steps?|way to|i (want|need) to|unable|don'?t (know|understand|see))\b/;
+  const FAULT = /\b((is|are|it'?s|does|did|do|has|have|will|would|can|could)(n'?t| not) (work|working|open|opening|load|loading|save|saving|respond|responding|show|showing|update|updating|read|reading|let me)|(stopped|keeps?|kept) (working|crashing|closing|freezing|loading)|crash\w*|froze|frozen|freez\w*|hang(s|ing)?|bugs?|glitch\w*|errors?|broken|blank (page|screen)|(page|screen|app) (is |went |goes )?(blank|white|black|empty)|white screen|black screen|\bno (dey )?(open|work|load|gree|respond)\b|stuck|not (working|opening|loading|responding|saving|updating|showing)|went wrong|something is wrong|(app|software|page|button) (problem|issue|fault)|(problem|issue|fault) with (the |this |my )?(app|software|page|button)|technical (issue|problem|fault)|(lost|missing|disappeared|vanished|gone).{0,24}(records?|data|savings|transactions|plan)|(records?|data|savings|transactions|plan).{0,24}(lost|missing|disappeared|vanished|gone)|complain(t|ts)?|report (a |an )?(problem|issue|bug|fault))\b/;
+  const EMAILB = [["Email support", "hmail", 1]];
+  const KB = [
+    [/\b(difference|different|compare)\b.*\b(saving|savings)\b.*\binvest|\b(difference|different)\b.*\binvest\w*\b.*\bsav|\bsav\w* (or|vs|versus) invest/, "Savings is money you keep safe for something soon, such as rent. Its value does not drop, and you can plan its due date. Investment is money you can leave for longer, because its value can go up or down. Keep emergency money first, then invest what you can leave alone.", "", [["Save towards a goal", "hsavg", 1], ["Grow my money", "hinv", 0]]],
+    [/\b(insured|insurance|ndic|guaranteed)\b.*\b(money|savings?)\b|\b(money|savings?)\b.*\b(insured|ndic|guaranteed)\b/, "TRUESAVINGS does not hold your money, so any protection comes from where you save it. Ask your bank or savings app if your money is covered by NDIC, or if the company is registered with SEC Nigeria for investments.", ""],
+    [/\bwho (can|will) (see|know|view)\b|\b(anyone|people|others|somebody) (can )?(see|know|view)\b.*\bmy\b/, "Only someone who can open the app on your phone. Your records are not sent to us. Set a password in Profile and settings, and tap the eye to hide your amounts.", "rec"],
+    [/\b(any|charge|charges|hidden|monthly) (a |any )?(fees?|charges?)\b(?!.*\b(bank|did|spent|last|this)\b)|\bdo you charge\b/, () => PAY ? `The app costs ₦${PAY.price.toLocaleString("en-GB")} once, with no monthly fee.` : "No. TRUESAVINGS is free to use right now. Your bank or savings app may have its own charges.", ""],
+    [/\bsave in (dollars?|pounds?|usd|foreign)/, "Yes, if your savings app offers it. In TRUESAVINGS, tap the currency sign on Home to choose how amounts are shown. Add a receipt that shows the same amount you typed.", "home"],
+    [/\b(every time|always|each time|all the time)\b.*\b(proof|receipt|screenshot|upload)|\b(proof|receipt|screenshot|upload)\b.*\b(every time|always|each time|all the time)\b|\bwhy (do|does|must|should|is|are)\b.*\b(proof|receipt)\b(?!.*\b(reject|refus|accept))/, "Yes, each saving needs its own proof. It keeps the record honest, so your total shows money you have really put away. If you add your bank statement and it shows the payment to your savings app, it is ticked for you.", "save"],
+    [/\b(proof|receipt|screenshot)\b.*\b(later|tomorrow|after)\b|\bdon'?t have (the |a |my )?(proof|receipt)\b/, "Yes. Tap I will add it later. It waits for you on Home and stays outstanding until you add the proof.", "save"],
+    [/\b(miss|missed|pass|passes|passed|late|overdue|fail)\b.*\b(due|date|deadline|target|goal|plan)\b/, "Nothing is lost. The plan shows as late, with what is outstanding. Open it, choose a new end date, and carry on from what you have already saved.", "save", [["Open my savings", "hsavg", 1]]],
+    [/\b(more than one|many|several|multiple|two|another|different|how many)\b.*\b(plans?|goals?|targets?)\b/, "Yes, you can have as many plans as you need, such as rent, school fees and travel. Each one has its own amount, due date and level.", "save", [["Start a plan", "hsavg", 1]]],
+    [/\b(target|goal) savings?\b|\bwhat is a (target|goal|plan|savings plan)\b/, "A plan is money you are saving for one thing by a date. Target savings on Budget shows how much your plans need this week and how much you have saved with proof.", "save"],
+    [/\b(correct|fix|undo) (a |my |the )?(mistake|error)\b/, "For a transaction, open Transactions, tap it and correct it. For a saving with no proof yet, tap it and choose Change the amount. For a plan, tap Update savings and choose it.", "list"],
+    [/\b(human|person|agent|someone|customer (care|service)|support|contact|helpline|phone number|email address|reach you|talk to|speak to|your team)\b(?!.*\b(save|savings|spend)\b)/, () => `You can write to our team at ${SUPM}. Please don’t send your password, PIN or card details.`, "", EMAILB],
+    [/\b(is|are) (this|the app|this app|it|truesavings|you) (a |an )?(real|legit|genuine|scam|fake|safe|trusted|trustworthy)|\bcan i trust\b|\bscam\b/, "TRUESAVINGS never holds or moves your money, and never asks for your bank PIN, password or card number. Your records stay on your phone. You save in your own bank or savings app, so your money stays there.", ""],
+    [/\b(are you|is (this|it|truesavings)|truesavings) (a )?(bank|lender|savings app|investment (app|platform|company)|financial institution)\b|\b(hold|keep|collect|store|take)\w* my money\b|\bwhere (is|does) my money\b|\bwho (has|holds|keeps) my money\b/, "TRUESAVINGS is not a bank or an investment platform. Your money stays in your own bank, savings app or investment platform. The app keeps you in check: it holds your plan, asks for proof and reminds you.", ""],
+    [/\bwithdraw|\btake (my )?money out|\bcash ?out\b|\bget my money\b|\bsend money\b|\btransfer money\b/, "I do not hold your money, so you withdraw or send it in your own bank or savings app. If you take out money you had saved, tell the app truthfully in the weekly check by choosing I took some out, so your figures stay correct.", "save"],
+    [/\b(give|lend|get|offer|need|want|apply)\w*\b.*\bloan\b|\bborrow\b/, "TRUESAVINGS does not give loans. It helps you save and see where your money goes.", ""],
+    [/\bwhat is (truesavings|this app|the app)|\bwhat does (truesavings|this app|the app|it) do\b|\babout (truesavings|the app|this app)\b|\bhow does (truesavings|this app|the app|it) work\b|\bhow (do|can|to) (i )?use (truesavings|this app|the app|it|this)\b|\bexplain (the app|truesavings)\b|\bwhat can i do (here|with this)\b/, "TRUESAVINGS keeps you in check while your money stays in your own bank or savings app. You make a plan, such as rent by June. You save in your own app, then add a receipt or screenshot as proof. The app shows what is saved and what is outstanding, reminds you, and shows where your money goes. You can also set budgets and keep a record of investments.", "", [["Save towards a goal", "hsavg", 1], ["Show me around", "htour", 0]]],
+    [/\bwho (made|owns|built|created|developed|is behind)\b|\btruehephzibah\b|\bhephzibah\b/, "TRUESAVINGS is made by Truehephzibah Technologies.", ""],
+    [/\bprivacy|\bprivate\b|\b(see|access|share|sell|steal) my (data|records?|information|details|statement)\b|\b(my )?(data|records?|information|details) (safe|secure|private|stored|kept)\b|\bis (it|this|my .*) (safe|secure)\b|\bsecurity\b|\bwhere (is|are) my (data|records?)\b/, "Your records stay on your phone. We do not collect them, see them or sell them. Statements and receipts are read on your phone and are not kept. The app never needs your bank PIN, password or card number.", "rec"],
+    [/\b(connect|link|sync)\w*\b.*\b(bank|account|piggyvest|opay|card)\b|\bbvn\b|\bnin\b|\baccount number\b|\bcard (number|details)\b/, "The app does not connect to your bank, and it never needs your BVN, PIN, password or card number. You add a statement or a receipt yourself, so you stay in control.", "add"],
+    [/\b(free|price|pay for|cost of (the app|truesavings)|how much is (the app|truesavings|this app|it)|subscription fee|charge me|do i pay)\b(?!.*\b(save|spend|rent)\b)/, () => PAY ? `The app costs ₦${PAY.price.toLocaleString("en-GB")} once, with no monthly fee.` : "TRUESAVINGS is free to use right now.", ""],
+    [/\b(offline|without (internet|data|network)|no (internet|network)|use (my )?data\b|need (internet|data))/, "Yes, it works offline once it is installed. You need internet to install or update it, to open other apps and websites, and the first time you read a picture.", ""],
+    [/\b(app ?store|play ?store|google play)\b/, "It is coming soon to the App Store and Google Play. For now, open the web link and add the app to your home screen. It works the same way.", "more"],
+    [/\b(install|download|add to (my )?home ?screen|get the app|put (it|the app) on)\b(?!.*\b(statement|receipt|pdf)\b)/, (s) => isIos || /iphone|ipad|ios/.test(s) ? "Open the link in Safari, tap the Share button, then Add to Home Screen, then Add." : "Open Grow and tap Get the app. If you do not see it, open the menu in Chrome and choose Install app or Add to Home screen.", "more"],
+    [/\b(update|new version|latest version|version)\b.*\b(app|software|truesavings)?\b(?!.*\b(savings|saving|plan|budget|record|amount|profile|worth|investment)\b)/, () => `Open Grow, then Click for Updates under Software Update. You have version ${VER}. If a new one is ready, tap Update. Your records stay as they are.`, "more"],
+    [/\b(two|2|another|other|new|both|second|different|multiple|change|changing|changed|switch\w*) (?:my |a |to a )?(phones?|devices?|computers?|laptops?)\b|\bsync\b|\bmove my records\b|\bback ?up\b|\brestore\b/, "Records stay on one device and do not copy to another by themselves. In Profile and settings, tap Back up my records and keep the file safe. On the other device, install the app and tap Restore a backup. Do this before you change phones.", "rec"],
+    [/\b(delete|clear|erase|wipe|remove) (all|everything|my (data|account|records?|transactions))\b|\bstart (again|afresh|over)\b|\buninstall\b/, "In Profile and settings, choose Delete all transactions. Budgets and plans stay. To remove everything, clear the app’s data in your phone settings. Back up first, because deleted records cannot be brought back.", "rec"],
+    [/\b(password|locked|protected)\b.*\b(pdf|statement|file)\b|\b(pdf|statement|file)\b.*\b(password|locked|protected)\b/, "Choose the file as normal and the app will ask for its password. It is used once and not saved.", "add"],
+    [/\b(husband|wife|spouse|partner|family|friend|brother|sister|child|children|someone else|two people|joint|share (my|an|the) account)\b.*\b(use|share|see|same|together|join|account)\b|\b(use|share)\b.*\b(together|joint)\b/, "Records stay on one phone, so an account is not shared between phones. It is best for each person to install the app on their own phone and keep their own plan. To show someone your progress, share your savings report as a picture.", ""],
+    [/\b(work|works|compatible|use it|available) with\b/, "Yes, it works with any bank, savings or investment app, because it does not connect to them. You save there yourself, then add your receipt here as proof.", "save"],
+    [/\b(i want to |how (do|can) i |can i )?(join|register|get started|start using|begin)\b(?!.*\b(invest|sav|budget)\w*)/, "You are already in. Start with a plan: tell me what you are saving for, how much you need and when. Then add your bank statement, so I can show you where your money goes.", "", [["Save towards a goal", "hsavg", 1], ["Show me around", "htour", 0]]],
+    [/\b(forgot|forgotten|lost|reset|recover)\b.*\b(password|code|sign ?in|login)\b|\bcan'?t (sign|log) ?in\b/, "On the sign-in screen, tap Forgot your password and use your recovery code to set a new one. Check the passwords saved in your phone or browser too. We cannot see or reset your password, so keep the recovery code safe.", ""],
+    [/\b(finger ?print|face ?id|face unlock|biometric)\b/, "After you set a password, open Profile and settings and turn on fingerprint or face unlock, if your phone supports it. Your phone does the checking, and we never receive it.", "rec"],
+    [/\b(sign ?up|sign ?in|log ?in|sign ?out|log ?out|password|account|recovery code)\b(?!.*\b(bank|savings account|money)\b)/, "Signing up puts a password on the app on this phone. You can choose Not now and use it without one. In Profile and settings you can change your password, sign out or make a new recovery code.", "rec"],
+    [/\b(what|which|kind|type|sort|good|valid|accept\w*|count)\b.*\b(proof|receipts?|screenshots?|evidence)\b|\bproof\b.*\b(mean|need|show|accept)/, "Good proof shows the exact amount and that it was saved. For example, your savings page in the app, a receipt that says savings, or a bank statement showing the payment to a savings app. The words “savings account” alone are not enough. Use one picture or PDF, clear and recent.", "save"],
+    [/\b(reject\w*|refus\w*|not accept\w*|won'?t accept|didn'?t accept|doesn'?t accept)\b|\bwhy\b.*\b(proof|receipt|screenshot)\b/, "A receipt is refused when the amount is different, nothing on it shows the money was saved, the date does not match, it says failed or pending, or it was used before. Take a clear screenshot of your savings page showing the same amount. If you saved a different amount, tap Change the amount first.", "save"],
+    [/\b(add|upload|send|give|submit|show|attach|provide)\w*\b.*\b(proof|receipts?|screenshots?|evidence)\b|\b(proof|receipt|screenshot)\b.*\b(how|where)\b|\b(how|where)\b.*\bproof\b/, "On Home or Budget, tap the saving that is not recorded yet, then tap Add proof and choose the picture or PDF. For money you typed earlier, open it under Saved this month and tap Add proof.", "save"],
+    [/\boutstanding\b/, "Outstanding is what is still left to save. If rent is 1,000,000 and you have saved 200,000 with proof, 800,000 is outstanding. Money with no proof yet stays outstanding too.", "save"],
+    [/\bwhy\b.*\b(not (counted|recorded|saved|showing)|isn'?t|doesn'?t|still open|zero|0)\b.*|\bsaved\b.*\bnot (counted|showing|recorded)\b/, "Only money with proof counts as saved. If it is missing, look under Outstanding, tap it, and add your receipt or screenshot.", "save"],
+    [/\blevels?\b/, "Each plan has levels. When proven savings reach your target, Level 1 is complete. You can then set a new target and date for Level 2, such as next year’s rent. Anything extra carries over.", "save"],
+    [/\b(score|points?|score ?board|rank|growing saver|strong keeper|new saver)\b/, () => `Your score is ${score()}. Saving with proof gives +10, once a day. The weekly check gives +5 with proof or +1 without. Breaking your savings takes 15 away. It is there to encourage you and has no cash value.`, "save"],
+    [/\b(weekly|savings) check\b|\bstill there\b|\bwhy (do|does|are) (you|it) (keep )?ask/, "Every week I ask if your savings are still where you put them. Add a screenshot of your balance for +5 points, or say you took some out. It helps you leave the money alone.", "save"],
+    [/\b(took|take|taken|removed?|broke|break|spent)\b.*\b(my )?savings\b|\bbroke (my|the) (plan|savings)\b/, "It is all right. On the savings score board, tap Check now, then I took some out, and type the amount. Your saved total and score will be corrected. Then start again, even with a small amount.", "save"],
+    [/\b(change|edit|correct|reduce|increase|wrong)\b.*\b(amount|figure)\b/, "Before you add proof, tap the waiting saving and choose Change the amount. For a transaction, open Transactions, tap it and correct the amount. For a target, tap Update savings and choose the plan.", "save"],
+    [/\b(change|edit|extend|update|move)\b.*\b(date|due|target|goal|plan|frequency)\b/, "On Budget, tap Update savings and choose the plan. You can change the target amount, the end date and how often you save. Then tap Save changes.", "save", [["Open my savings", "hsavg", 1]]],
+    [/\b(delete|remove|cancel|stop|close)\b.*\b(plan|goal|target)\b/, "On Budget, tap Update savings, choose the plan, then tap Delete this plan. The savings you already proved stay in your records.", "save", [["Open my savings", "hsavg", 1]]],
+    [/\b(delete|remove|cancel)\b.*\bsavings?\b/, "Savings with proof stay in your records. A saving with no proof can be removed: open it under Saved this month and tap the cross. A bank record can be corrected in Transactions.", "save"],
+    [/\b(start|create|make|set|add|open|new)\b.*\b(savings? )?(plan|goal|target)\b|\bsave (for|towards) (a goal|something)\b/, "On Budget, tap New savings plan. Choose what it is for, type how much you need, when it is due and how often you will save. I will show the amount to put aside each time.", "save", [["Start a plan", "hsavg", 1]]],
+    [/\bfixed (savings?|deposit)\b|\block(ed)? (my )?(money|savings?)\b/, "Yes. When you add to your savings, open How are you keeping it and choose Fixed savings. Type the end date and the interest if you know it. I will ask you again on the day it is free.", "save"],
+    [/\b(add|record|update|save|put)\b.*\b(savings?|money i saved|what i saved)\b|\bhow\b.*\b(record|log)\b.*\bsav/, "On Budget, tap Update savings and choose the plan. Type the amount, then type your bank or savings app. Send the money there, come back and add your proof. It counts as saved once the proof is accepted.", "save", [["Open my savings", "hsavg", 1]]],
+    [/\b(which|what|supported|list of|my) (banks?|apps?)\b|\b(bank|app) (is )?not (listed|there|on the list|found|showing)\b|\bcan'?t find my (bank|app)\b/, "You can use any bank, savings or investment app. Start typing its name and suggestions will appear. If yours does not, tap Use and the name you typed. It is kept for next time after your proof is accepted.", "save"],
+    [/\b(open|opens|go to|take me to|launch)\w*\b.*\b(piggyvest|bank app|my bank|savings app|opay|cowrywise)\b/, "When you choose where to save, I copy the amount and open that app. If it is not on your phone, its store page opens instead. On iPhone, the App Store page opens first, then tap Open.", "save"],
+    [/\b(cash|at home|piggy ?bank|kolo)\b.*\b(sav|keep)|\bkeeping it as cash\b/, "You can choose I am keeping it as cash, but it stays outstanding because cash has no proof. When you put it in a bank or savings app, add the receipt and it will count.", "save"],
+    [/\b(update|change|worth|value)\b.*\binvestments?\b|\binvestments?\b.*\b(worth|value|update)\b/, "On Budget, open My investments and tap the investment. Type what it is worth now, or tap I took money out. The value is what you type, not a live price.", "save"],
+    [/\b(record|add|track|start|how|where|can|do)\b.*\binvest(ment|ments|ing)?\b/, "In your budget, open Investment and type what you plan to invest. Then tap I want to invest, answer two questions, choose what and where, and add proof. Investments are kept apart from savings, because their value can fall. To learn first, open Invest and learn.", "inv", [["Grow my money", "hinv", 1]]],
+    [/\b(spending|savings?|investment)\b.*\bbudget\b.*\b(differen|mean)|\bthree (groups|parts)\b/, "Your budget has three groups. Spending is the most you want to spend. Savings is what to put aside, each with a due date. Investment is what you plan to invest.", "save"],
+    [/\b(what|how|where|why|can|explain|help me|change|edit|delete|remove)\b.*\bbudgets?\b(?!.*\b(left|remaining|doing)\b)(?!.*\d)/, "On Budget, tap Set a periodic budget, or Change my budget. Choose weekly, monthly or yearly. Open Spending, Savings or Investment, pick what you want and type an amount. The page then shows what is left and what is safe to spend each day. Use the drop-down for this week or this month.", "save", [["Set my budget", "hbud", 1]]],
+    [/\bsafe to spend\b/, "Safe to spend is what is left in your budget, divided by the days left in the week or month. Staying under it each day keeps you within your budget.", "save"],
+    [/\b(scanned|picture|photo) (statement|of my statement)\b/, "A PDF downloaded from your bank app is read best. If you only have pictures, tap Add, then Scan your records, and check each line before you save.", "add"],
+    [/\bwhere\b.*\b(get|find|download)\b.*\bstatement\b|\b(get|download) (my |a )?(bank )?statement\b/, "Download it as a PDF from your bank app. I have the steps for OPay, PalmPay, Moniepoint and other banks.", "stm"],
+    [/\b(twice|duplicate\w*|double|repeated|same transaction)\b/, "You can add the same statement again. Transactions already saved are recognised and not counted twice. A saving with both a bank record and a receipt is counted once.", "list"],
+    [/\bhow often\b.*\b(statement|add|upload)\b/, "Once a week is best. Download the last 7 days as a PDF and add it, so your figures stay up to date.", "stm"],
+    [/\b(change|wrong|correct|edit|fix|move)\b.*\bcategor(y|ies)\b|\bcategor(y|ies)\b.*\b(wrong|change|incorrect)\b/, "Tap the category under the transaction and choose the right one. Similar ones can change with it, and new records will follow.", "list"],
+    [/\bown transfers?\b|\bbetween my (own )?accounts\b/, "Money moved between your own accounts is not income or spending. Tap that transaction and choose Own transfers, so it is not counted.", "list"],
+    [/\b(delete|remove|edit|change|correct|undo)\b.*\b(transactions?|records?|payment|entry|expenses?)\b/, "Open Transactions, tap the one you want, then correct it or tap Delete. Every total changes with it. You can tap Undo straight after.", "list"],
+    [/\b(record|add|enter|type|log|input)\b.*\b(cash|expenses?|spending|income|money|transactions?|manually)\b(?!.*\d{3})/, "Tap Add and use Input Manually. You can also tell me here, like: I spent 2,000 on transport.", "add"],
+    [/\b(received the most|spent the most|by category|week by week|read the (chart|graph)|analysis (page|show|mean|work))/, "Analysis shows what came in and went out for any week, month, quarter, year or dates you choose. Tap Received or Spent, then a category, to see its payments. Spent the most and Received the most show the people and places with the biggest amounts.", "ana"],
+    [/\b(hide|show|cover)\b.*\b(amounts?|balance|figures|money)\b|\beye (icon|button|sign)\b/, "Tap the eye at the top to hide or show your amounts. It helps when someone is near you.", ""],
+    [/\b(currency|dollars?|pounds?|euros?|cedis?)\b.*\b(change|use|show|switch|set)\b|\b(change|switch|use|show|other|different)\b.*\b(currency|dollars?|pounds?|euros?|cedis?)\b/, "Tap the currency sign at the top of Home, then choose the one you want. It changes how your amounts are shown.", "home"],
+    [/\b(dark|light|black|colou?r|theme|background)\b.*\b(mode|theme|change|choose|app|use|turn)?\b(?!.*\bcar\b)/, "Open Profile and settings and tap Choose your colour. You can have light, blue, emerald, ruby, purple or black.", "rec"],
+    [/\b(change|add|edit|set)\b.*\b(name|photo|picture|avatar)\b/, "You can change your name, photo and avatar in Profile and settings.", "rec"],
+    [/\b(turn (on|off)|stop|enable|disable|get)\b.*\b(notifications?|messages?|alerts?)\b|\bnotifications?\b/, "Open Profile and settings to turn messages on or off. Your phone will ask you to allow them. They can tell you when a plan is almost due. On iPhone, add the app to your home screen first.", "rec"],
+    [/\bemail (me|reminders?|alerts?)\b|\breminders?\b.*\bemail\b/, "I cannot send emails by myself yet. You can email your savings report to yourself, and use calendar reminders for due dates.", "save"],
+    [/\b(remind|reminders?|alarm|calendar)\b/, "I remind you in three ways. Home shows a plan from 14 days before it is due. Set a savings reminder puts a repeating one on your calendar. Inside a plan, Remind me before it is due adds that date.", "save"],
+    [/\b(report|summary)\b.*\b(savings?|email|share|download|send|see|get)\b|\bsavings? report\b|\bmy report\b/, "On Budget, open My savings report on the score board. It shows what you saved, your plan, your points and how much has proof. You can share it as a picture or email it to yourself.", "save", [["Open my report", "hrep", 1]]],
+    [/\b(share|invite|refer|recommend)\b.*\b(app|friends?|link|card)\b/, "Open Grow, then Share link, or Share customized card with your friend’s name on it.", "more"],
+    [/\btrader book|\bclient money\b/, "Trader book keeps client money and your own trading apart. Record who sent you money and when to return it, and your profits, losses and costs.", "fx"],
+    [/\b(gifts?|birthdays?|anniversar\w*|special moments?)\b/, "Open Special Moments, add the day and a gift idea with its price. I work out what to save each week and remind you.", "occ"],
+    [/\b(turn off|stop|disable|don'?t want)\b.*\b(bible|scripture|word|verse)\b/, "You can turn the daily scripture off in Profile and settings.", "rec"],
+    [/\b(computer|laptop|pc|windows|mac|iphone|ipad|android|tablet)\b/, "TRUESAVINGS works on Android, iPhone and computer, with the same web link. Each device keeps its own records, so use Back up and Restore to move them.", ""],
+    [/\bcan you (chat|answer anything|answer any)\b|\bwhat (do|can) you know\b/, "I know how every part of TRUESAVINGS works, and I can work out savings, budgets and goals with you. For things outside money and this app, I may not know the answer.", ""]
+  ];
   async function answer(q0) {
+    if (mem.kind && /\d/.test(q0)) {
+      const z = think2(q0);
+      if (z) return z;
+    }
     const t = chatter2(q0);
     if (t && t.care) return t;
     const q = q0.replace(POL, "").trim();
     if (t && (!q || q.split(" ").length < 4 || !/\d|how|what|where|can|which|when|show|set|scan|read|add/i.test(q))) return t;
     if (LISTQ.test(q.toLowerCase())) return listAsk2(q);
+    const ft = FAULT.test(q.toLowerCase()) && kbAsk2(q);
+    if (ft && ft.a3) {
+      delete ft.a3;
+      return ft;
+    }
+    const th = think2(q);
+    if (th) return th;
+    const kq = kbAsk2(q);
+    if (kq) {
+      mem = {};
+      return kq;
+    }
     const k = skills2(q);
-    if (k) return k;
+    if (k) {
+      mem = {};
+      return k;
+    }
     const kn = knows2(q);
     if (kn) return kn;
-    const f = figures2(q);
+    const wh = /\b(if i|what if|suppose|i want to|i plan to|i would like|i need to|planning to|good to)\b/i.test(q), f = !wh && figures2(q);
     if (f) {
+      mem = {};
       lastFig = q;
       return { ...f, from: "From your own records" };
     }
@@ -6594,7 +6973,6 @@ Please do not send your password, PIN, card details or recovery code.`);
         if (!g.h) return { a: c === "not_granted" ? "The AI was not allowed to answer. I can still help with your own records and how the app works." : "I could not reach the AI just now. Check your connection, or ask about your records, which works offline.", p: "" };
       }
     }
-    if (g.h) return { a: "This may help. " + g.h.a, p: g.h.p, from: "From the app guide" };
     return t || lost();
   }
   async function askNow(q) {
@@ -6610,11 +6988,11 @@ Please do not send your password, PIN, card details or recovery code.`);
     ui.chat = [...ui.chat || [], m].slice(-15);
     return m;
   }, chatOf = (k) => (ui.chat || []).find((m) => m.k === k);
-  const showChat = (n) => {
+  const showChat = (n, ask) => {
     if (ui.tab !== "ask") return;
     draw2();
     const l = document.querySelectorAll(".ami"), e = l[l.length - (n || 1)];
-    if (n && e) scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - (innerWidth < 900 && document.querySelector("header") ? document.querySelector("header").offsetHeight + 12 : 84)));
+    if (n && e) scrollTo(0, Math.max(0, (ask && e.previousElementSibling || e).getBoundingClientRect().top + scrollY - (innerWidth < 900 && document.querySelector("header") ? document.querySelector("header").offsetHeight + 12 : 84)));
     else bottom();
   };
   const FOODS = "rice beans tomatoes tomato garri onions onion pepper chicken plantain yam fish meat eggs bread sugar milk salt flour semo spaghetti indomie noodles crayfish vegetables carrots potatoes groundnut palm oil maggi soap detergent water butter okra ogbono egusi stockfish ponmo turkey beef goat cabbage cucumber banana oranges apples transport".split(" ");
@@ -6681,7 +7059,7 @@ Please do not send your password, PIN, card details or recovery code.`);
     return [s, plus(addM(s, 1), -1), "in " + F(s, { month: "long", year: "numeric" })];
   })();
   const askIt = (m) => m.ans ? `<p class="me">${esc(m.me)}</p>` : `${m.pic ? `<img class="mepic" src="${m.pic}" alt="The picture you sent">` : ""}${m.q || m.yes ? `<p class="me">${esc(m.q || m.yes)}</p>` : ""}<div class="it${m.k ? " ami" : ""}">${m.k ? amyPic("ab") : ""}${m.a ? `<p>${esc(m.a)}</p>${m.lst ? listBox2(m) : ""}${m.tb ? `<div class="ll">${m.tb.map((r) => `<label><span>${esc(r[0])}</span><b class="num ${r[2] || ""}">${esc(r[1])}</b></label>`).join("")}</div>${m.pc >= 0 ? `<span class="meter"><i class="${m.ov ? "ov" : ""}" style="width:${m.pc}%"></i></span>` : ""}${m.a2 ? `<p>${esc(m.a2)}</p>` : ""}` : ""}${knowRows(m)}${m.ab >= 0 ? `<button class="go" data-ab="${m.ab}" data-abgo="1">See the steps</button>` : ""}${m.need && m.am && !m.dn ? `<form class="row flat" data-bud="${m.need}"><input inputmode="numeric" placeholder="80,000" aria-label="Your budget" style="flex:1;min-width:0"><button class="go">Check</button></form>` : ""}${m.btn ? `<div class="row">${m.btn.map((b) => `<button class="${b[2] ? "go" : ""}" data-la="${m.k}:${b[1]}">${b[2] && /^guide/.test(b[1]) ? svg("M5 12.500l4.500 4.500L19 7.500") : ""}${esc(b[0])}</button>`).join("")}</div>` : ""}${m.p ? `<button class="go" data-tab="${m.p}">Take me to ${esc(PAGES[m.p])}</button>` : ""}${m.from ? `<p class="dim">${esc(m.from)}</p>` : ""}` : `<p role="status" class="typ"><span id="lw">${esc(m.w || "Amy is typing")}</span><i></i><i></i><i></i></p>`}</div>`;
-  const MENU = [["Check my month", "hhow", 1], ["Record money", "hrec", 0], ["Scan my list", "hscan", 0], ["Set a budget", "hbud", 0]], NM = () => first() ? ", " + first() : "", dayPart = () => {
+  const MENU = [["Save towards a goal", "hsavg", 1], ["Track my spending", "hhow", 0], ["Set my budget", "hbud", 0], ["Grow my money", "hinv", 0]], NM = () => first() ? ", " + first() : "", dayPart = () => {
     const h = (/* @__PURE__ */ new Date()).getHours();
     return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   };
@@ -6700,7 +7078,8 @@ Please do not send your password, PIN, card details or recovery code.`);
     return rows().filter((r) => r.d >= m && r.d <= e);
   }, spentOf = (l, c) => l.filter((r) => r.o && !NOT.has(r.c) && (!c || c === "_" || r.c === c)).reduce((t, r) => t + r.o, 0);
   const noRec = () => ({ a: "You have no records yet, so I cannot see that. Add some and I will work it out for you.", btn: [["Add a statement", "hadd", 1], ["Scan my list", "hscan", 0], ["Record money", "hrec", 0]] });
-  const lost = () => ({ a: "I did not quite get that. You can say it another way, or pick one of these.", btn: MENU });
+  let lostN = 0;
+  const lost = () => ++lostN % 3 === 0 ? { a: `I am sorry, I still do not have that one. If it is about a problem with the app, write to ${SUPM}. Otherwise, pick one of these.`, btn: [...MENU.slice(0, 3), ["Email support", "hmail", 0]] } : { a: "I do not have an answer for that one. I know this app and money matters best. You can ask, for example: how much should I save if I earn 200,000, how do I add proof, or what is left to save for rent.", btn: MENU };
   async function talk(q, fn) {
     const me = { q, k: "m" + ++listN };
     ui.tab = "ask";
@@ -6725,12 +7104,7 @@ Please do not send your password, PIN, card details or recovery code.`);
     Object.assign(me, r);
     me.k = r.k || k;
     if (ui.tab === "ask") {
-      if (r.cs || r.btn && r.btn.length > 4) {
-        showChat(1);
-      } else {
-        draw2();
-        bottom();
-      }
+      showChat(1, 1);
     }
   }
   const toCash = () => setTimeout(() => {

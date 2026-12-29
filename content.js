@@ -7,8 +7,8 @@ const CONTENT = {
 
   // Shown to every user when they open the app on these days. {name} becomes their own name.
   greetings: {
-    christmas: { title: 'Merry Christmas, {name}!', body: 'Christmas is a season to share love. May your home be full of peace, laughter and good food today, and may you have enough to share. Thank you for letting us walk with you this year.', from: 'With love, from TRUESAVINGS by HEPHZIBAH' },
-    newyear: { title: 'Happy New Year, {name}!', body: 'A new year, a clean page. May the work of your hands be blessed, may you owe less, save more and give gladly. One small step this week is enough to begin.', from: 'With love, from TRUESAVINGS by HEPHZIBAH' }
+    christmas: { title: 'Merry Christmas, {name}!', body: 'Christmas is a season to share love. May your home be full of peace, laughter and good food today, and may you have enough to share. Thank you for letting us walk with you this year.', from: 'With love, from TRUESAVINGS by TRUEHEPHZIBAH TECHNOLOGIES' },
+    newyear: { title: 'Happy New Year, {name}!', body: 'A new year, a clean page. May the work of your hands be blessed, may you owe less, save more and give gladly. One small step this week is enough to begin.', from: 'With love, from TRUESAVINGS by TRUEHEPHZIBAH TECHNOLOGIES' }
   },
   // Ready-made wishes a user can edit and send to people they love
   wishes: {
