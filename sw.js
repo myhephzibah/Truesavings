@@ -1,6 +1,6 @@
 // Saves the app on the device so it opens with no internet.
 // When you change any file, change the version so every device picks it up.
-const CACHE = 'my-spending-v77';
+const CACHE = 'my-spending-v83';
 const FILES = ['./', 'app.js', 'parse.js', 'content.js', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'pdf.min.js', 'pdf.worker.min.js', 'christmas.png', 'newyear.png'];
 
@@ -43,7 +43,7 @@ function words(day) {
   const d = new Date(), md = day || String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), m = (CONTENT.messages || {})[md] || (!day && d.getDay() === 5 && (CONTENT.messages || {}).friday);
   if (m) return m;
   const v = CONTENT.verses.day, n = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5) + 1, w = v[((n % v.length) + v.length) % v.length];
-  return { title: !w[3] || w[3] === 'Money' ? '{name}, a word for your money today' : '{name}, a word on ' + (w[3] === 'Christ' ? 'Christ' : w[3].toLowerCase()) + ' for you today', body: `“${w[1]}” ${w[0]}.${w[2] ? ' ' + w[2] : ''}` };
+  return { title: 'Today’s word', body: `“${w[1]}” ${w[0]}` };
 }
 async function say(m, daily) {
   if (daily) { const c = await caches.open('ts-messages'); await c.put('last', new Response(new Date().toDateString())); }
@@ -62,7 +62,7 @@ self.addEventListener('push', e => e.waitUntil(todays()));
 self.addEventListener('periodicsync', e => {
   if (e.tag === 'daily') e.waitUntil((async () => { const h = new Date().getHours(), r = await (await caches.open('ts-messages')).match('last'); if (h >= 6 && h < 22 && (!r || await r.text() !== new Date().toDateString())) await todays(); })());
 });
-self.addEventListener('message', e => { if (e.data === 'christmas') e.waitUntil(say(words('12-25'))); else if (e.data === 'hello') e.waitUntil(say({ title: 'Messages are on', body: 'You will get one message a day with a scripture and a saving step.' })); });
+self.addEventListener('message', e => { if (e.data === 'christmas') e.waitUntil(say(words('12-25'))); else if (e.data === 'hello') e.waitUntil(say({ title: 'Messages are on', body: 'You will get one message a day with a Bible verse.' })); });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => l.length ? l[0].focus() : clients.openWindow('./')));
 });

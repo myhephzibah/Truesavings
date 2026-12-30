@@ -55,5 +55,10 @@
         }
       ]
     }
-  }
+  },
+  "description": "Personal budget and savings tracker. See where your money goes and what to save each week. TRUESAVINGS does not hold your money, sell investments or give financial advice.",
+  "categories": [
+    "productivity",
+    "lifestyle"
+  ]
 }
